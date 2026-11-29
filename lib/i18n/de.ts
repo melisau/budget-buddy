@@ -921,4 +921,6 @@ export const de: Record<string, string> = {
   "No upcoming payments": "Keine anstehenden Zahlungen",
   "No subscriptions yet.": "Noch keine Abos.",
   "Popular subscriptions": "Beliebte Abos",
+  "FAQ": "FAQ",
+  "Main menu": "Hauptmenü",
 };
