@@ -899,4 +899,6 @@ export const de: Record<string, string> = {
   "Housewarming": "Einzug",
   "New Year": "Neujahr",
   "Other": "Sonstiges",
+  "Category selection": "Kategorieauswahl",
+  "Scroll to see all": "Scrollen, um alle zu sehen",
 };
