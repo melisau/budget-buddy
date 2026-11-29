@@ -128,7 +128,7 @@ class DueReminders extends ConsumerWidget {
           Card(
             margin: const EdgeInsets.only(bottom: 12),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -170,25 +170,30 @@ class DueReminders extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: () => _settle(context, ref, item, false),
-                        child: Text(
-                          item['type'] == 'income'
-                              ? t('Bu sefer gelmedi')
-                              : t('Bu sefer ödemedim'),
-                        ),
+                  // Stacked and full width: the theme makes filled buttons as
+                  // wide as they can be, which a Row cannot lay out.
+                  FilledButton.icon(
+                    onPressed: () => _settle(context, ref, item, true),
+                    icon: const Icon(Icons.check_rounded),
+                    label: Text(
+                      item['type'] == 'income' ? t('Geldi') : t('Ödedim'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      side: BorderSide(color: context.line),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        onPressed: () => _settle(context, ref, item, true),
-                        child: Text(
-                          item['type'] == 'income' ? t('Geldi') : t('Ödedim'),
-                        ),
-                      ),
-                    ],
+                    ),
+                    onPressed: () => _settle(context, ref, item, false),
+                    child: Text(
+                      item['type'] == 'income'
+                          ? t('Bu sefer gelmedi')
+                          : t('Bu sefer ödemedim'),
+                    ),
                   ),
                 ],
               ),
