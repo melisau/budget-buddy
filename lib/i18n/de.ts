@@ -925,4 +925,6 @@ export const de: Record<string, string> = {
   "Freelance work": "Freiberufliche Arbeit",
   "Quick pick": "Schnellauswahl",
   "Popular subscriptions": "Beliebte Abos",
+  "FAQ": "FAQ",
+  "Main menu": "Hauptmenü",
 };
