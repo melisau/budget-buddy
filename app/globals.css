@@ -504,3 +504,27 @@ body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !importa
   form .recurring-presets { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
   form .recurring-presets button { flex: none; }
 }
+
+/* Landing: headings and feature cards */
+.landing h1, .landing h2 { font-weight: 700; }
+.landing h3 { font-weight: 650; }
+.landing .section h2 { letter-spacing: -.035em; line-height: 1.15; text-wrap: balance; }
+.landing .section > header p { margin: 0; font-size: 1.05rem; line-height: 1.6; }
+.landing .features article { display: flex; flex-direction: column; align-items: flex-start; min-height: 0; padding: 28px; }
+.landing .features article > svg { flex: none; width: 22px; height: 22px; padding: 11px; }
+.landing .features h3 { margin: 20px 0 0; font-size: 1.15rem; line-height: 1.35; letter-spacing: -.01em; }
+.landing .features p { margin: 8px 0 0; font-size: .95rem; line-height: 1.6; }
+.landing .features .wide { min-height: 260px; padding-right: 52%; }
+.landing .features .ai-card { grid-row: auto; }
+.landing .features .ai-card p { color: var(--c-t-c4cada); }
+.landing .ai-card > div { width: 100%; margin-top: auto; padding: 14px; font-size: .88rem; font-weight: 600; line-height: 1.45; }
+.landing .ai-card > div span { align-items: flex-start; font-weight: 400; }
+.landing .ai-card > div span svg { flex: none; margin-top: 2px; }
+.landing .ai-card > p { padding-bottom: 22px; }
+@media (max-width: 900px) {
+  .landing .features article { padding: 24px; }
+  .landing .features .wide { min-height: 320px; padding-right: 24px; }
+  .landing .features .bars { left: 24px; right: 24px; width: auto; }
+}
+.landing .how h3 { margin: 10px 0 0; font-size: 1.1rem; }
+.landing .how article p { margin: 6px 0 0; line-height: 1.6; }
