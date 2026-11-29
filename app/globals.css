@@ -391,6 +391,12 @@ body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !importa
 .category-chips button:focus-visible { outline: 2px solid var(--c-s-4258d5); outline-offset: 2px; }
 .category-chips button.active { border-color: var(--c-s-4258d5); background: var(--c-s-4258d5); color: var(--c-s-ffffff); box-shadow: 0 2px 5px #4258d526; }
 @media (max-width: 480px) { .category-chips { margin-inline: -2px; padding-inline: 2px; } }
+/* Wide screens have room for every category: wrap instead of scrolling. */
+@media (min-width: 768px) {
+  .category-chips { flex-wrap: wrap; overflow-x: visible; }
+  .category-shortcuts-heading small { display: none; }
+}
+.form-grid.tx-pair.tx-amount-title { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 
 /* Wishlists: calmer card layout. */
 .wishlist-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }

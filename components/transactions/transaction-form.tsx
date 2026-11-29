@@ -17,7 +17,7 @@ import type { StoredTransaction, TransactionOption } from "@/types/finance";
 import { localized } from "@/lib/i18n/localized";
 
 const NO_ACCOUNT = "none";
-/** Default category names shown first in the horizontal category rail. */
+/** Default category names shown first among the category chips. */
 const QUICK_CATEGORIES = {
   expense: ["Groceries", "Dining", "Transport", "Utilities", "Entertainment", "Shopping"],
   income: ["Salary", "Freelance income", "Other income"],
@@ -145,7 +145,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
     setPickedByRule(true);
   }
   const availableCategories = categories.filter((item) => !item.type || item.type === type);
-  // One-tap chips for the most common categories; the list below still has every category.
+  // Every category is a chip; the most common ones come first.
   const quickCategories = QUICK_CATEGORIES[type]
     .map((name) => availableCategories.find((item) => item.name === name))
     .filter((item): item is (typeof availableCategories)[number] => Boolean(item));
@@ -188,6 +188,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
         {type === "expense" ? (tr ? "− Bu işlem harcama olarak sayılacak." : localized("− This transaction will count as spending.")) : (tr ? "+ Bu işlem kazanç olarak sayılacak." : localized("+ This transaction will count as income."))}
       </p>
 
+      <div className="form-grid tx-pair tx-amount-title">
       <label>
         <span className="field-label">{tr ? "Tutar" : localized("Amount")}<RequiredMark /></span>
         <Input inputMode="decimal" placeholder="₺0.00" {...form.register("amount")} aria-invalid={!!form.formState.errors.amount} />
@@ -198,6 +199,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
         <Input placeholder={tr ? "Haftalık market alışverişi" : localized("Weekly groceries")} {...titleField} onChange={(event) => { void titleField.onChange(event); applyRule(event.target.value, type); }} aria-invalid={!!form.formState.errors.title} />
         {form.formState.errors.title && <small className="field-error">{form.formState.errors.title.message}</small>}
       </label>
+      </div>
       {hasStoredReceipt && <div className="receipt-field">
         <p className="receipt-visibility"><ReceiptText />{tr ? "Bu işlemde kayıtlı bir fiş görseli var." : localized("This transaction already has a saved receipt image.")}<button type="button" disabled={isRemovingReceipt} onClick={() => void removeStoredReceipt()}><Trash2 />{isRemovingReceipt ? (tr ? "Kaldırılıyor…" : localized("Removing…")) : (tr ? "Kaldır" : localized("Remove"))}</button></p>
       </div>}
@@ -212,6 +214,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
         {pickedByRule && <small>{tr ? "Kategori kurallarına göre seçildi." : localized("Picked from your category rules.")}</small>}
         {form.formState.errors.category && <small className="field-error">{form.formState.errors.category.message}</small>}
       </section>}
+      <div className="form-grid tx-pair">
       <label>
           {tr ? "Hesap (isteğe bağlı)" : localized("Account (optional)")}
           <Select onValueChange={(value) => { const next = value === NO_ACCOUNT ? "" : value; setAccount(next); form.setValue("account", next, { shouldValidate: true }); }} value={account || NO_ACCOUNT}>
@@ -225,6 +228,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
         <Input type="date" {...form.register("date")} aria-invalid={!!form.formState.errors.date} />
         {form.formState.errors.date && <small className="field-error">{form.formState.errors.date.message}</small>}
       </label>
+      </div>
       <label>
         {tr ? "Not" : localized("Note")} <small>{tr ? "İsteğe bağlı" : localized("Optional")}</small>
         <Input placeholder={tr ? "İsteğe bağlı not" : localized("Optional note")} {...form.register("note")} />
