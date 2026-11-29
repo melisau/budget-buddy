@@ -97,7 +97,7 @@ export function RecurringReminder() {
     <AlertDialog open={confirming !== null} onOpenChange={(open) => { if (!open && !busy) setConfirming(null); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{confirming === "paid" ? (tr ? "Ödendi olarak kaydedilsin mi?" : localized("Record as paid?")) : (tr ? "Bu dönem atlansın mı?" : localized("Skip this time?"))}</AlertDialogTitle>
+          <AlertDialogTitle>{confirming === "paid" ? (income ? (tr ? "Gelir kaydedilsin mi?" : localized("Record this income?")) : tr ? "Ödendi olarak kaydedilsin mi?" : localized("Record as paid?")) : (tr ? "Bu dönem atlansın mı?" : localized("Skip this time?"))}</AlertDialogTitle>
           <AlertDialogDescription>
             {confirming === "paid"
               ? (tr ? `“${reminder.title}” · ${money} · ${date}. İşlemlerine eklenecek.` : germanOr(`„${reminder.title}“ · ${money} · ${date}. Sie wird zu deinen Transaktionen hinzugefügt.`, `“${reminder.title}” · ${money} · ${date}. It will be added to your transactions.`))

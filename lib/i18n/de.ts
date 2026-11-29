@@ -927,6 +927,7 @@ export const de: Record<string, string> = {
   "Set a rule once and stop choosing the category by hand. Works when adding a transaction and importing a CSV; past transactions stay as they are.": "Lege einmal eine Regel fest und wähle die Kategorie nicht mehr von Hand. Gilt beim Hinzufügen und beim CSV-Import; frühere Transaktionen bleiben unverändert.",
   "Choose the word and the category to see the result here.": "Wähle Wort und Kategorie, um das Ergebnis hier zu sehen.",
   "No rules yet. Add the example above or change it.": "Noch keine Regeln. Füge das Beispiel oben hinzu oder ändere es.",
+  "Record this income?": "Diese Einnahme erfassen?",
   "Background color": "Hintergrundfarbe",
   "No color": "Keine Farbe",
   "Color changed.": "Farbe geändert.",
