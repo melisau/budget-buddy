@@ -22,6 +22,8 @@ import 'features/auth_screens.dart';
 import 'features/allowance.dart';
 import 'features/category_rules.dart';
 import 'features/finance_screens.dart';
+import 'features/goals.dart';
+import 'features/recurring.dart';
 import 'features/more.dart';
 import 'features/notifications.dart';
 import 'features/onboarding.dart';
