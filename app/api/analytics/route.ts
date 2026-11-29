@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
 import { calculateBudgetUsage, calculateSavingsRate, getBudgetStatus } from "@/lib/finance/calculations";
+import { analyticsOverview } from "@/lib/finance/analytics-overview";
 import { analyticsSeries } from "@/lib/finance/analytics-series";
 import { fetchAllRows } from "@/lib/supabase/query";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -45,12 +46,14 @@ export async function GET(request: Request) {
     const monthly = keys.map((key) => { const items = ranged.filter((item) => item.transaction_date.startsWith(key)); return { month: key, income: items.filter((item) => item.type === "income").reduce((sum, item) => sum + Number(item.amount), 0), expense: items.filter((item) => item.type === "expense").reduce((sum, item) => sum + Number(item.amount), 0) }; });
     const current = monthly.at(-1) ?? { income: 0, expense: 0 }; const currentItems = ranged.filter((item) => item.transaction_date.startsWith(endMonth));
     const largest = currentItems.filter((item) => item.type === "expense").sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 5).map((item) => ({ id: item.id, title: item.title, category: relation(item.category)?.name ?? "Uncategorized", amount: Number(item.amount), date: item.transaction_date }));
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
+    const overview = analyticsOverview(filtered.map((item) => ({ id: item.id, title: item.title, type: item.type, amount: item.amount, transaction_date: item.transaction_date, category: relation(item.category)?.name ?? "Uncategorized" })), endMonth, period, today);
     let budgets: { id: string; categoryName: string; spent: number; limit: number; usage: number; status: ReturnType<typeof getBudgetStatus> }[] = [];
     if (!familyId && userResult.data.currency === effectiveCurrency) {
       const { data: rows, error } = await supabase.from("budgets").select("id, category_id, amount_limit, category:categories(name)").eq("user_id", user.id).is("family_group_id", null).eq("start_date", `${endMonth}-01`);
       if (error) throw error;
       budgets = (rows ?? []).map((budget) => { const spent = currentItems.filter((item) => item.type === "expense" && relation(item.category)?.id === budget.category_id).reduce((sum, item) => sum + Number(item.amount), 0); const limit = Number(budget.amount_limit); const usage = calculateBudgetUsage({ category: "", spent, limit }); return { id: budget.id, categoryName: relation(budget.category)?.name ?? "Uncategorized", spent, limit, usage, status: getBudgetStatus(usage) }; });
     }
-    return NextResponse.json({ filters: { month: endMonth, period, scope: familyId ? scope : "personal", accountId: selectedAccount?.id ?? "all", currency: effectiveCurrency, budgetCurrency: userResult.data.currency, accounts: availableAccounts, familyGroups, currencies }, summary: { income: current.income, expenses: current.expense, savingsRate: calculateSavingsRate(current.income, current.expense) }, monthly, series: analyticsSeries(ranged, endMonth, period), largest, budgets });
+    return NextResponse.json({ filters: { month: endMonth, period, scope: familyId ? scope : "personal", accountId: selectedAccount?.id ?? "all", currency: effectiveCurrency, budgetCurrency: userResult.data.currency, accounts: availableAccounts, familyGroups, currencies }, summary: { income: current.income, expenses: current.expense, savingsRate: calculateSavingsRate(current.income, current.expense) }, monthly, series: analyticsSeries(ranged, endMonth, period), overview, largest, budgets });
   } catch (error) { return errorResponse(error); }
 }
