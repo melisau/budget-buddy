@@ -58,18 +58,30 @@ void main() {
     expect(form.currentState!.validate(), isTrue);
   });
 
-  testWidgets('"Tümü" shows the rest', (tester) async {
-    await pump(tester, GlobalKey<FormState>());
-    expect(find.text(categoryLabel('Insurance')), findsNothing);
-    await tester.tap(find.text('Tümü'));
-    await tester.pump();
-    expect(find.text(categoryLabel('Insurance')), findsOneWidget);
-  });
-
-  testWidgets('a chosen category outside the first ones stays visible', (
+  testWidgets('every category is in one sideways-scrolling row', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pump(tester, GlobalKey<FormState>());
+    expect(find.byType(ChoiceChip), findsNWidgets(names.length));
+    final tops = tester
+        .widgetList(find.byType(ChoiceChip))
+        .indexed
+        .map((c) => tester.getTopLeft(find.byType(ChoiceChip).at(c.$1)).dy)
+        .toSet();
+    expect(tops, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the chosen category is scrolled into view', (tester) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pump(tester, GlobalKey<FormState>(), initial: 'Insurance');
-    expect(find.text(categoryLabel('Insurance')), findsOneWidget);
+    await tester.pumpAndSettle();
+    final chip = find.text(categoryLabel('Insurance'));
+    expect(tester.getTopLeft(chip).dx, inInclusiveRange(0, 375));
   });
 }

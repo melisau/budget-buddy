@@ -593,38 +593,51 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
             ],
             if (_scan != null) ..._scanSummary(_scan!),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _amount,
-              autofocus: !_editing,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: TextFormField(
+                    controller: _amount,
+                    autofocus: !_editing,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
+                    decoration: InputDecoration(
+                      errorMaxLines: 3,
+                      labelText: i18n.t('Tutar'),
+                      prefixText: '₺ ',
+                    ),
+                    validator: (v) {
+                      final amount = parseAmount(v ?? '');
+                      return amount != null && amount > 0
+                          ? null
+                          : i18n.t('Geçerli bir tutar girin.');
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 3,
+                  child: TextFormField(
+                    controller: _title,
+                    maxLength: 160,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      errorMaxLines: 3,
+                      labelText: i18n.t('Açıklama'),
+                      counterText: '',
+                    ),
+                    validator: (v) => (v ?? '').trim().length >= 2
+                        ? null
+                        : i18n.t('Kısa bir açıklama girin.'),
+                  ),
+                ),
               ],
-              decoration: InputDecoration(
-                labelText: i18n.t('Tutar'),
-                prefixText: '₺ ',
-              ),
-              validator: (v) {
-                final amount = parseAmount(v ?? '');
-                return amount != null && amount > 0
-                    ? null
-                    : i18n.t('Geçerli bir tutar girin.');
-              },
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _title,
-              maxLength: 160,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: i18n.t('Açıklama'),
-                counterText: '',
-              ),
-              validator: (v) => (v ?? '').trim().length >= 2
-                  ? null
-                  : i18n.t('Kısa bir açıklama girin.'),
             ),
             const SizedBox(height: 12),
             CategoryChips(

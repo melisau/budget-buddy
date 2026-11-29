@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 
-/// Most used first, the same categories the web form offers as chips.
+/// Most used first, the same order as the web form.
 const _popular = [
   'Groceries',
   'Dining',
@@ -15,9 +15,6 @@ const _popular = [
   'Freelance income',
   'Other income',
 ];
-
-/// Chips shown before "Tümü" is tapped.
-const collapsedCategoryCount = 6;
 
 /// [options] (id to label) with the most used categories first.
 List<MapEntry<String, String>> orderCategories(Map<String, String> options) {
@@ -33,8 +30,7 @@ List<MapEntry<String, String>> orderCategories(Map<String, String> options) {
   ];
 }
 
-/// Picks one category with chips. The most used ones are always visible;
-/// the rest open with "Tümü". A chosen category never hides.
+/// Picks one category from a row of chips that scrolls sideways.
 class CategoryChips extends StatefulWidget {
   const CategoryChips({
     super.key,
@@ -54,68 +50,77 @@ class CategoryChips extends StatefulWidget {
 }
 
 class _CategoryChipsState extends State<CategoryChips> {
-  bool _showAll = false;
+  final _selected = GlobalKey();
 
   @override
-  Widget build(BuildContext context) {
-    final ordered = orderCategories(widget.options);
-    final visible = _showAll
-        ? ordered
-        : [
-            for (final (index, option) in ordered.indexed)
-              if (index < collapsedCategoryCount || option.key == widget.value)
-                option,
-          ];
-    return FormField<String>(
-      validator: (_) => widget.required && widget.value == null
-          ? tx('Kategori seçin', 'Choose a category', 'Wähle eine Kategorie')
-          : null,
-      builder: (state) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            t('Kategori'),
-            style: TextStyle(color: context.muted, fontSize: 13),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
+  void initState() {
+    super.initState();
+    // Editing an item: bring its category into view.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = _selected.currentContext;
+      if (chip != null) {
+        Scrollable.maybeOf(chip)?.position
+            .ensureVisible(chip.findRenderObject()!, alignment: 0.5);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => FormField<String>(
+    validator: (_) => widget.required && widget.value == null
+        ? tx('Kategori seçin', 'Choose a category', 'Wähle eine Kategorie')
+        : null,
+    builder: (state) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                t('Kategori'),
+                style: TextStyle(color: context.muted, fontSize: 13),
+              ),
+            ),
+            Text(
+              tx(
+                'Kaydırarak tümünü gör',
+                'Scroll to see all',
+                'Scrollen, um alle zu sehen',
+              ),
+              style: TextStyle(color: context.muted, fontSize: 11),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
             children: [
-              for (final option in visible)
-                ChoiceChip(
-                  label: Text(option.value),
-                  selected: option.key == widget.value,
-                  onSelected: (_) {
-                    widget.onChanged(option.key);
-                    state.didChange(option.key);
-                  },
-                ),
-              if (ordered.length > collapsedCategoryCount)
-                ActionChip(
-                  avatar: Icon(
-                    _showAll ? Icons.expand_less : Icons.expand_more,
-                    size: 18,
+              for (final option in orderCategories(widget.options))
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    key: option.key == widget.value ? _selected : null,
+                    label: Text(option.value),
+                    selected: option.key == widget.value,
+                    onSelected: (_) {
+                      widget.onChanged(option.key);
+                      state.didChange(option.key);
+                    },
                   ),
-                  label: Text(
-                    _showAll
-                        ? tx('Daha az', 'Less', 'Weniger')
-                        : tx('Tümü', 'All', 'Alle'),
-                  ),
-                  onPressed: () => setState(() => _showAll = !_showAll),
                 ),
             ],
           ),
-          if (state.hasError)
-            Text(
-              state.errorText!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
-                fontSize: 12,
-              ),
+        ),
+        if (state.hasError)
+          Text(
+            state.errorText!,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.error,
+              fontSize: 12,
             ),
-        ],
-      ),
-    );
-  }
+          ),
+      ],
+    ),
+  );
 }
