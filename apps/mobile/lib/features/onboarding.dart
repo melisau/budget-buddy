@@ -241,7 +241,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       padding: const EdgeInsets.fromLTRB(28, 12, 24, 20),
       child: Row(
         children: [
-          Expanded(
+          SizedBox(
+            width: 88,
             child: Semantics(
               label: '${_page + 1} / ${_last + 1}',
               child: FittedBox(
@@ -265,23 +266,34 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
             ),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 56),
-              padding: const EdgeInsets.symmetric(horizontal: 26),
-              shape: const StadiumBorder(),
-            ),
-            onPressed: onPrefs ? _finish : _next,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 10,
-              children: [
-                Text(onPrefs ? t('Başla') : t('İleri')),
-                Icon(
-                  onPrefs ? Icons.check_rounded : Icons.arrow_forward_rounded,
-                  size: 21,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 56),
+                  padding: const EdgeInsets.symmetric(horizontal: 26),
+                  shape: const StadiumBorder(),
                 ),
-              ],
+                onPressed: onPrefs ? _finish : _next,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 10,
+                    children: [
+                      Text(onPrefs ? t('Başla') : t('İleri')),
+                      Icon(
+                        onPrefs
+                            ? Icons.check_rounded
+                            : Icons.arrow_forward_rounded,
+                        size: 21,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ],
