@@ -37,11 +37,15 @@ export async function GET() {
     const ids = visibleLists.map((list) => list.id);
     const items = ids.length ? await supabase.from("wishlist_items").select("id, wishlist_id, name, note, product_url, reserved_by_user_id").in("wishlist_id", ids).order("created_at") : { data: [], error: null };
     if (items.error) throw items.error;
+    // Before migration 0035 wishes have no price or priority.
+    const details = ids.length ? await supabase.from("wishlist_items").select("id, price, price_currency, is_priority").in("wishlist_id", ids) : { data: [], error: null };
+    if (details.error && !isMissingSchemaError(details.error)) throw details.error;
+    const detailOf = new Map((details.data ?? []).map((row) => [row.id, { price: row.price === null ? null : Number(row.price), priceCurrency: row.price_currency as string | null, priority: row.is_priority === true }]));
     return NextResponse.json({ lists: visibleLists.map((list) => ({
       id: list.id, familyGroupId: list.family_group_id, mine: list.owner_user_id === user.id,
       title: list.title, occasion: list.occasion, eventDate: list.event_date, surprise: list.surprise, color: colorOf.get(list.id) ?? null,
       shareToken: list.owner_user_id === user.id ? list.share_token ?? null : null,
-      items: (items.data ?? []).filter((item) => item.wishlist_id === list.id).map((item) => visibleWishlistItem(item, list.owner_user_id, user.id, list.surprise)),
+      items: (items.data ?? []).filter((item) => item.wishlist_id === list.id).map((item) => ({ price: null, priceCurrency: null, priority: false, ...detailOf.get(item.id), ...visibleWishlistItem(item, list.owner_user_id, user.id, list.surprise) })),
     })) });
   } catch (error) { return fail(error); }
 }
