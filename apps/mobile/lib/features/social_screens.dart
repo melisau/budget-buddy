@@ -8,6 +8,8 @@ import '../core/theme.dart';
 import 'common.dart';
 import 'data.dart';
 import 'family_shared.dart';
+import 'plan_math.dart';
+import 'plan_widgets.dart';
 import '../core/i18n.dart';
 
 const _invitationsPath = 'family/invitations';
@@ -604,6 +606,34 @@ const wishlistColors = {
   'purple': Color(0xFF7A5BE0),
 };
 
+const _occasionColors = {
+  'birthday': Color(0xFFD4538A),
+  'housewarming': Color(0xFF249779),
+  'new_year': Color(0xFF4258D5),
+  'other': Color(0xFF7A5BE0),
+};
+
+const _occasionIcons = {
+  'birthday': Icons.cake_outlined,
+  'housewarming': Icons.home_outlined,
+  'new_year': Icons.ac_unit,
+  'other': Icons.card_giftcard,
+};
+
+/// Nearest occasion first, then lists without a date; past ones apart, latest first.
+({List<Map<String, dynamic>> current, List<Map<String, dynamic>> past})
+splitWishlists(List<Map<String, dynamic>> lists, DateTime today) {
+  bool isPast(Map<String, dynamic> l) =>
+      (daysLeft(l['eventDate'], today) ?? 0) < 0;
+  String key(Map<String, dynamic> l) => '${l['eventDate'] ?? '9999'}';
+  return (
+    current: lists.where((l) => !isPast(l)).toList()
+      ..sort((a, b) => key(a).compareTo(key(b))),
+    past: lists.where(isPast).toList()
+      ..sort((a, b) => key(b).compareTo(key(a))),
+  );
+}
+
 String wishlistColorName(String name) => switch (name) {
   'blue' => tx('Mavi', 'Blue', 'Blau'),
   'green' => tx('Yeşil', 'Green', 'Grün'),
@@ -690,6 +720,40 @@ class WishlistsScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _editList(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> list,
+  ) => showFormSheet(
+    context,
+    title: tx('Listeyi düzenle', 'Edit list', 'Liste bearbeiten'),
+    fields: [
+      FieldSpec('title', t('Liste adı'), initial: list['title']),
+      FieldSpec(
+        'occasion',
+        t('Vesile'),
+        kind: FieldKind.choice,
+        options: (_) => _occasions,
+        initial: list['occasion'],
+      ),
+      FieldSpec(
+        'eventDate',
+        t('Tarih'),
+        kind: FieldKind.date,
+        required: false,
+        initial: list['eventDate'],
+      ),
+    ],
+    onSubmit: (v) async {
+      await ref.read(apiProvider).patch('wishlists/${list['id']}', {
+        'action': 'edit',
+        ...v,
+        'eventDate': v['eventDate'] ?? '',
+      });
+      ref.invalidate(pageProvider(_path));
+    },
+  );
+
   Future<void> _share(
     BuildContext context,
     WidgetRef ref,
@@ -753,26 +817,49 @@ class WishlistsScreen extends ConsumerWidget {
   void _addWish(
     BuildContext context,
     WidgetRef ref,
-    Map<String, dynamic> list,
-  ) => showFormSheet(
+    Map<String, dynamic> list, [
+    Map<String, dynamic>? wish,
+  ]) => showFormSheet(
     context,
-    title: t('Dilek ekle'),
+    title: wish == null
+        ? t('Dilek ekle')
+        : tx('Dileği düzenle', 'Edit wish', 'Wunsch bearbeiten'),
     fields: [
-      FieldSpec('name', t('Dilek')),
-      FieldSpec('note', t('Not'), required: false),
+      FieldSpec('name', t('Dilek'), initial: wish?['name']),
+      FieldSpec('note', t('Not'), required: false, initial: wish?['note']),
       FieldSpec(
         'productUrl',
         t('Ürün bağlantısı (https://…)'),
         required: false,
+        initial: wish?['productUrl'],
+      ),
+      FieldSpec(
+        'price',
+        tx('Yaklaşık fiyat', 'Approximate price', 'Ungefährer Preis'),
+        kind: FieldKind.amount,
+        required: false,
+        initial: wish?['price'],
+      ),
+      FieldSpec(
+        'priority',
+        tx('Ne kadar istiyorsun?', 'How much do you want it?', 'Wie sehr wünschst du es dir?'),
+        kind: FieldKind.choice,
+        options: (_) => {
+          'false': tx('Olsa güzel olur', 'Nice to have', 'Wäre schön'),
+          'true': tx('Çok istiyorum', 'Most wanted', 'Am liebsten'),
+        },
+        initial: '${wish?['priority'] == true}',
       ),
     ],
     onSubmit: (v) async {
-      final url = '${v['productUrl'] ?? ''}';
       await ref.read(apiProvider).patch('wishlists/${list['id']}', {
-        'action': 'add',
+        'action': wish == null ? 'add' : 'editItem',
+        if (wish != null) 'itemId': wish['id'],
         'name': v['name'],
         'note': v['note'] ?? '',
-        if (url.isNotEmpty) 'productUrl': url,
+        'productUrl': v['productUrl'] ?? '',
+        'price': v['price'] ?? '',
+        'priority': v['priority'] == 'true',
       });
       ref.invalidate(pageProvider(_path));
     },
@@ -788,6 +875,8 @@ class WishlistsScreen extends ConsumerWidget {
     switch (action) {
       case 'add':
         _addWish(context, ref, list);
+      case 'edit':
+        await _editList(context, ref, list);
       case 'surprise':
         await runAction(
           context,
@@ -900,96 +989,423 @@ class WishlistsScreen extends ConsumerWidget {
         ),
       );
 
-  String _subtitle(Map<String, dynamic> l, Map<String, String> groups) {
-    final parts = <String>[
-      _occasions[l['occasion']] ?? '${l['occasion']}',
-      if (l['eventDate'] != null) shortDate('${l['eventDate']}'),
-      l['familyGroupId'] == null
-          ? t('Yalnızca sen')
-          : (groups['${l['familyGroupId']}'] ?? 'Aile'),
-      if (l['mine'] == true && l['surprise'] == true) t('Sürpriz'),
-      if (l['shareToken'] != null) t('Bağlantıyla paylaşıldı'),
-    ];
-    return parts.join(' · ');
-  }
+  Widget _tag(BuildContext context, IconData icon, String text, [Color? color]) =>
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: context.surface,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 5,
+          children: [
+            Icon(icon, size: 13, color: color ?? context.muted),
+            Flexible(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: color ?? context.muted,
+                  fontWeight: color == null ? FontWeight.w400 : FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  String _countdown(int days) => days < 0
+      ? tx('Geçti', 'Past', 'Vorbei')
+      : days == 0
+      ? tx('Bugün', 'Today', 'Heute')
+      : tx(
+          '$days gün kaldı',
+          days == 1 ? '1 day left' : '$days days left',
+          days == 1 ? 'Noch 1 Tag' : 'Noch $days Tage',
+        );
 
   Widget _item(
     BuildContext context,
     WidgetRef ref,
     Map<String, dynamic> l,
     Map<String, dynamic> i,
+    Color tint,
   ) {
     final note = '${i['note'] ?? ''}';
     final url = '${i['productUrl'] ?? ''}';
+    final host = Uri.tryParse(url)?.host.replaceFirst(RegExp(r'^www\.'), '') ?? '';
     final mine = l['mine'] == true;
-    return ListTile(
-      dense: true,
-      leading: const Icon(Icons.card_giftcard_outlined),
-      title: Text('${i['name']}'),
-      subtitle: note.isEmpty && url.isEmpty
-          ? null
-          : Text(
-              [if (note.isNotEmpty) note, if (url.isNotEmpty) url].join('\n'),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
+    final taken = i['reserved'] == true;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
+      child: Row(
+        spacing: 12,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: tint.withValues(alpha: .16),
+              borderRadius: BorderRadius.circular(12),
             ),
-      onLongPress: url.isEmpty
-          ? null
-          : () async {
-              await Clipboard.setData(ClipboardData(text: url));
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(t('Ürün bağlantısı kopyalandı.'))),
-                );
-              }
-            },
-      trailing: mine
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Icon(
+              taken ? Icons.check : Icons.card_giftcard_outlined,
+              size: 20,
+              color: tint,
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 3,
               children: [
-                if (i['reserved'] == true)
-                  Text(t('Alınıyor'), style: TextStyle(color: context.muted)),
-                IconButton(
-                  tooltip: t('Dileği sil'),
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () async {
-                    if (await confirmDelete(context, '${i['name']}') &&
-                        context.mounted) {
-                      await runAction(
-                        context,
-                        ref,
-                        _path,
-                        (api) => api.delete('wishlists/${l['id']}', {
-                          'itemId': i['id'],
-                        }),
-                      );
-                    }
-                  },
+                Text(
+                  '${i['name']}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: taken ? context.muted : context.ink,
+                    decoration: taken ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                if (note.isNotEmpty)
+                  Text(
+                    note,
+                    style: TextStyle(color: context.muted, fontSize: 13),
+                  ),
+                if (i['priority'] == true ||
+                    i['price'] != null ||
+                    host.isNotEmpty ||
+                    taken)
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (i['priority'] == true)
+                        PlanBadge(
+                          '★ ${tx('Çok istiyorum', 'Most wanted', 'Am liebsten')}',
+                          color: PlanBadge.soon(context),
+                        ),
+                      if (i['price'] != null)
+                        PlanBadge(
+                          money(
+                            asNum(i['price']),
+                            '${i['priceCurrency'] ?? 'TRY'}',
+                          ),
+                        ),
+                      if (taken)
+                        PlanBadge(
+                          i['reservedByMe'] == true
+                              ? tx('Sen alıyorsun', 'You are getting this', 'Du besorgst das')
+                              : t('Alınıyor'),
+                          color: income,
+                        ),
+                      if (host.isNotEmpty)
+                        InkWell(
+                          onTap: () async {
+                            await Clipboard.setData(ClipboardData(text: url));
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(t('Ürün bağlantısı kopyalandı.')),
+                                ),
+                              );
+                            }
+                          },
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 4,
+                            children: [
+                              Icon(Icons.copy, size: 13, color: context.accent),
+                              Flexible(
+                                child: Text(
+                                  host,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: context.accent,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          if (mine)
+            PopupMenuButton<String>(
+              icon: Icon(Icons.more_vert, color: context.muted),
+              tooltip: '${i['name']}',
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'edit', child: Text(t('Düzenle'))),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text(t('Sil'), style: const TextStyle(color: expense)),
                 ),
               ],
+              onSelected: (action) async {
+                if (action == 'edit') return _addWish(context, ref, l, i);
+                if (!await confirmDelete(context, '${i['name']}') ||
+                    !context.mounted) {
+                  return;
+                }
+                await runAction(
+                  context,
+                  ref,
+                  _path,
+                  (api) =>
+                      api.delete('wishlists/${l['id']}', {'itemId': i['id']}),
+                );
+              },
             )
-          : TextButton(
-              onPressed: i['reserved'] == true && i['reservedByMe'] != true
-                  ? null
-                  : () => runAction(
-                      context,
-                      ref,
-                      _path,
-                      (api) => api.patch('wishlists/${l['id']}', {
-                        'action': i['reservedByMe'] == true
-                            ? 'release'
-                            : 'reserve',
-                        'itemId': i['id'],
-                      }),
-                    ),
+          else if (!taken || i['reservedByMe'] == true)
+            TextButton(
+              onPressed: () => runAction(
+                context,
+                ref,
+                _path,
+                (api) => api.patch('wishlists/${l['id']}', {
+                  'action': i['reservedByMe'] == true ? 'release' : 'reserve',
+                  'itemId': i['id'],
+                }),
+              ),
               child: Text(
-                i['reservedByMe'] == true
-                    ? t('Bırak')
-                    : (i['reserved'] == true ? t('Ayrıldı') : t('Ben alırım')),
+                i['reservedByMe'] == true ? t('Bırak') : t('Ben alırım'),
               ),
             ),
+        ],
+      ),
     );
   }
+
+  Widget _card(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> l,
+    Map<String, String> groups,
+  ) {
+    final mine = l['mine'] == true;
+    final tint =
+        wishlistColors[l['color']] ??
+        _occasionColors[l['occasion']] ??
+        _occasionColors['other']!;
+    final items = [...rows(l['items'])]
+      ..sort(
+        (a, b) => (b['priority'] == true ? 1 : 0) - (a['priority'] == true ? 1 : 0),
+      );
+    final chosen = items.where((i) => i['reserved'] == true).length;
+    final days = daysLeft(l['eventDate'], DateTime.now());
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      color: Color.alphaBlend(
+        tint.withValues(alpha: l['color'] == null ? .06 : .13),
+        context.surface,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 6, 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 13,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: tint,
+                    borderRadius: BorderRadius.circular(17),
+                  ),
+                  child: Icon(
+                    _occasionIcons[l['occasion']] ?? Icons.card_giftcard,
+                    color: Colors.white,
+                    size: 27,
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _occasions[l['occasion']] ?? '${l['occasion']}',
+                        style: TextStyle(color: context.muted, fontSize: 12.5),
+                      ),
+                      Text(
+                        '${l['title']}',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: context.ink,
+                        ),
+                      ),
+                      Text(
+                        [
+                          tx(
+                            '${items.length} dilek',
+                            '${items.length} wishes',
+                            '${items.length} Wünsche',
+                          ),
+                          if (chosen > 0)
+                            tx(
+                              '$chosen tanesi seçildi',
+                              '$chosen reserved',
+                              '$chosen reserviert',
+                            ),
+                        ].join(' · '),
+                        style: TextStyle(color: context.muted, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+                if (mine) _menu(context, ref, l),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                if (days != null)
+                  _tag(
+                    context,
+                    Icons.event_outlined,
+                    '${shortDate('${l['eventDate']}')} · ${_countdown(days)}',
+                    days >= 0 && days <= 30 ? PlanBadge.soon(context) : null,
+                  ),
+                if (l['familyGroupId'] != null)
+                  _tag(
+                    context,
+                    Icons.groups_outlined,
+                    groups['${l['familyGroupId']}'] ?? t('Aile Grubu'),
+                  )
+                else if (mine && l['shareToken'] == null)
+                  _tag(context, Icons.lock_outline, t('Yalnızca sen')),
+                if (mine && l['shareToken'] != null)
+                  _tag(context, Icons.link, t('Bağlantıyla paylaşıldı')),
+                if (mine && l['surprise'] == true)
+                  _tag(context, Icons.auto_awesome, t('Sürpriz')),
+              ],
+            ),
+          ),
+          if (items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(22),
+              child: Text(
+                mine
+                    ? tx(
+                        'İlk dileğini ekleyerek başla.',
+                        'Start with your first wish.',
+                        'Beginne mit deinem ersten Wunsch.',
+                      )
+                    : tx(
+                        'Henüz dilek eklenmemiş.',
+                        'No wishes added yet.',
+                        'Noch keine Wünsche hinzugefügt.',
+                      ),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: context.muted),
+              ),
+            ),
+          for (final (n, i) in items.indexed) ...[
+            if (n > 0)
+              Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 16,
+                color: tint.withValues(alpha: .18),
+              ),
+            _item(context, ref, l, i, tint),
+          ],
+          if (mine)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Row(
+                spacing: 10,
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: _cardButton(context),
+                      onPressed: () => _addWish(context, ref, l),
+                      icon: const Icon(Icons.add),
+                      label: Text(t('Dilek ekle')),
+                    ),
+                  ),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: _cardButton(context),
+                      onPressed: () => l['shareToken'] == null
+                          ? _share(context, ref, l)
+                          : _showLink(context, '${l['shareToken']}'),
+                      icon: const Icon(Icons.share_outlined, size: 19),
+                      label: Text(tx('Paylaş', 'Share', 'Teilen')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  ButtonStyle _cardButton(BuildContext context) => OutlinedButton.styleFrom(
+    minimumSize: const Size(0, 46),
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    backgroundColor: context.surface,
+    side: BorderSide(color: context.line),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+  );
+
+  Widget _menu(BuildContext context, WidgetRef ref, Map<String, dynamic> l) =>
+      PopupMenuButton<String>(
+        tooltip: t('Liste seçenekleri'),
+        icon: Icon(Icons.more_horiz, color: context.muted),
+        onSelected: (action) => _onMenu(context, ref, l, action),
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            value: 'edit',
+            child: Text(tx('Listeyi düzenle', 'Edit list', 'Liste bearbeiten')),
+          ),
+          PopupMenuItem(
+            value: 'color',
+            child: Text(
+              tx('Arka plan rengi', 'Background color', 'Hintergrundfarbe'),
+            ),
+          ),
+          PopupMenuItem(
+            value: 'surprise',
+            child: Text(
+              l['surprise'] == true
+                  ? t('Sürpriz modunu kapat')
+                  : t('Sürpriz modunu aç'),
+            ),
+          ),
+          if (l['shareToken'] != null) ...[
+            PopupMenuItem(
+              value: 'share',
+              child: Text(t('Yeni bağlantı oluştur')),
+            ),
+            PopupMenuItem(value: 'unshare', child: Text(t('Bağlantıyı kaldır'))),
+          ],
+          PopupMenuItem(
+            value: 'delete',
+            child: Text(
+              t('Listeyi sil'),
+              style: const TextStyle(color: expense),
+            ),
+          ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ApiPage(
@@ -998,88 +1414,19 @@ class WishlistsScreen extends ConsumerWidget {
     addLabel: t('Yeni liste'),
     onAdd: (context, ref, _) => _create(context, ref),
     builder: (context, ref, d) {
-      final lists = rows(d['lists']);
       final groups = _groups(ref);
-      if (lists.isEmpty) return [EmptyNote(t('Henüz dilek listen yok.'))];
+      final (:current, :past) = splitWishlists(rows(d['lists']), DateTime.now());
+      if (current.isEmpty && past.isEmpty) {
+        return [EmptyNote(t('Henüz dilek listen yok.'))];
+      }
       return [
-        for (final l in lists) ...[
-          Card(
-            color: wishlistTint(context, '${l['color'] ?? ''}', .14),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ListTile(
-                  title: Text(
-                    '${l['title']}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: context.ink,
-                    ),
-                  ),
-                  subtitle: Text(_subtitle(l, groups)),
-                  trailing: l['mine'] == true
-                      ? PopupMenuButton<String>(
-                          tooltip: t('Liste seçenekleri'),
-                          onSelected: (action) =>
-                              _onMenu(context, ref, l, action),
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: 'add',
-                              child: Text(t('Dilek ekle')),
-                            ),
-                            PopupMenuItem(
-                              value: 'surprise',
-                              child: Text(
-                                l['surprise'] == true
-                                    ? t('Sürpriz modunu kapat')
-                                    : t('Sürpriz modunu aç'),
-                              ),
-                            ),
-                            PopupMenuItem(
-                              value: 'color',
-                              child: Text(
-                                tx(
-                                  'Arka plan rengi',
-                                  'Background color',
-                                  'Hintergrundfarbe',
-                                ),
-                              ),
-                            ),
-                            if (l['shareToken'] != null)
-                              PopupMenuItem(
-                                value: 'showLink',
-                                child: Text(t('Bağlantıyı göster')),
-                              ),
-                            PopupMenuItem(
-                              value: 'share',
-                              child: Text(
-                                l['shareToken'] == null
-                                    ? t('Bağlantıyla paylaş')
-                                    : t('Yeni bağlantı oluştur'),
-                              ),
-                            ),
-                            if (l['shareToken'] != null)
-                              PopupMenuItem(
-                                value: 'unshare',
-                                child: Text(t('Bağlantıyı kaldır')),
-                              ),
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Text(
-                                t('Listeyi sil'),
-                                style: TextStyle(color: expense),
-                              ),
-                            ),
-                          ],
-                        )
-                      : null,
-                ),
-                for (final i in rows(l['items'])) _item(context, ref, l, i),
-              ],
-            ),
-          ),
-          const Gap(),
+        for (final l in current) ...[_card(context, ref, l, groups), const Gap()],
+        if (past.isNotEmpty) ...[
+          PlanHeading(tx('Geçmiş listeler', 'Past lists', 'Vergangene Listen')),
+          for (final l in past) ...[
+            Opacity(opacity: .75, child: _card(context, ref, l, groups)),
+            const Gap(),
+          ],
         ],
       ];
     },
