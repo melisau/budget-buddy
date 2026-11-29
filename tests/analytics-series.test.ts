@@ -9,13 +9,15 @@ const items = [
   { type: "expense" as const, amount: 70, transaction_date: "2026-09-02" },
 ];
 
-test("one month is split into weekly chunks and the short tail joins the last week", () => {
+test("one month has one point per day", () => {
   const series = analyticsSeries(items, "2026-11", 1);
-  assert.equal(series.granularity, "week");
-  assert.deepEqual(series.points.map((p) => [p.start, p.end]), [["2026-11-01", "2026-11-07"], ["2026-11-08", "2026-11-14"], ["2026-11-15", "2026-11-21"], ["2026-11-22", "2026-11-30"]]);
+  assert.equal(series.granularity, "day");
+  assert.equal(series.points.length, 30);
+  assert.equal(analyticsSeries(items, "2026-12", 1).points.length, 31);
+  assert.equal(analyticsSeries(items, "2028-02", 1).points.length, 29);
   assert.equal(series.points[0].income, 1000);
-  assert.equal(series.points[1].expense, 200);
-  assert.equal(series.points[3].expense, 50);
+  assert.equal(series.points[8].expense, 200);
+  assert.deepEqual([series.points[29].start, series.points[29].expense], ["2026-11-30", 50]);
 });
 
 test("three months use Monday weeks clipped to the range", () => {
