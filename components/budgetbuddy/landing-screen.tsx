@@ -25,7 +25,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { formatCurrency } from "@/lib/finance/currency";
 import { localeOf } from "@/lib/i18n/localized";
 import { Logo } from "@/components/layout/logo";
 import { LanguageContext, LanguageSelect, useT } from "@/components/providers/language-provider";
@@ -82,9 +81,10 @@ const faqs = LANDING_FAQ.map((item) => item.en);
 export function LandingScreen({ go }: { go: Navigate }) {
   const [menu, setMenu] = useState(false);
   const [compact, setCompact] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const t = useT();
   const { language } = useContext(LanguageContext);
-  const money = (value: number) => formatCurrency(value, "TRY", language);
+  const money = (value: number) => new Intl.NumberFormat(localeOf(language), { style: "currency", currency: "TRY", currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }).format(value);
   const savedPercent = new Intl.NumberFormat(localeOf(language), { style: "percent", maximumFractionDigits: 1 }).format((EXAMPLE_INCOME - EXAMPLE_EXPENSES) / EXAMPLE_INCOME);
 
   useEffect(() => {
@@ -95,28 +95,45 @@ export function LandingScreen({ go }: { go: Navigate }) {
     return () => media.removeEventListener("change", sync);
   }, []);
 
+  useEffect(() => {
+    const sync = () => setScrolled(window.scrollY > 8);
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    return () => window.removeEventListener("scroll", sync);
+  }, []);
+
   const closeMenu = () => setMenu(false);
 
   return (
     <div className="landing" data-compact={compact ? "true" : undefined}>
-      <header className="land-nav">
-        <Logo mark={false} />
-        <nav className={menu ? "open" : ""}>
-          <a href="#features" onClick={closeMenu}>{t("Features")}</a>
-          <a href="#how" onClick={closeMenu}>{t("How it works")}</a>
-          <a href="#pricing" onClick={closeMenu}>{t("Pricing")}</a>
-          <a href="#about" onClick={closeMenu}>{t("About")}</a>
-          <Button asChild><Link href="/sign-in" onClick={closeMenu}>{t("Sign in")}</Link></Button>
-        </nav>
-        <button
-          type="button"
-          className="hamb"
-          aria-label={menu ? t("Close menu") : t("Open menu")}
-          aria-expanded={menu}
-          onClick={() => setMenu((current) => !current)}
-        >
-          {menu ? <X /> : <Menu />}
-        </button>
+      <header className={scrolled ? "land-bar scrolled" : "land-bar"}>
+        <div className="land-nav">
+          <Logo mark={false} go={() => window.scrollTo({ top: 0 })} />
+          <nav id="landing-menu" aria-label={t("Main menu")} className={menu ? "open" : ""}>
+            <a href="#features" onClick={closeMenu}>{t("Features")}</a>
+            <a href="#how" onClick={closeMenu}>{t("How it works")}</a>
+            <a href="#pricing" onClick={closeMenu}>{t("Pricing")}</a>
+            <a href="#faq" onClick={closeMenu}>{t("FAQ")}</a>
+            <div className="land-menu-actions">
+              <Button variant="outline" asChild><Link href="/sign-in" onClick={closeMenu}>{t("Sign in")}</Link></Button>
+              <Button asChild><Link href="/sign-up" onClick={closeMenu}>{t("Start for free")}</Link></Button>
+            </div>
+          </nav>
+          <div className="land-actions">
+            <Link href="/sign-in" className="land-sign-in">{t("Sign in")}</Link>
+            <Button asChild><Link href="/sign-up">{t("Start for free")}</Link></Button>
+          </div>
+          <button
+            type="button"
+            className="hamb"
+            aria-label={menu ? t("Close menu") : t("Open menu")}
+            aria-expanded={menu}
+            aria-controls="landing-menu"
+            onClick={() => setMenu((current) => !current)}
+          >
+            {menu ? <X /> : <Menu />}
+          </button>
+        </div>
       </header>
 
       <main id="main-content" tabIndex={-1}>
@@ -178,7 +195,7 @@ export function LandingScreen({ go }: { go: Navigate }) {
 
         <Pricing />
 
-        <section className="section faq">
+        <section id="faq" className="section faq">
           <div><span className="eyebrow">{t("Questions, answered")}</span><h2>{t("Know before you start.")}</h2><p>{t("BudgetBuddy helps you understand your own data. It does not provide investment advice.")}</p></div>
           <Accordion type="single" collapsible>
             {faqs.map(([question, answer]) => <AccordionItem value={question} key={question}><AccordionTrigger>{t(question)}</AccordionTrigger><AccordionContent forceMount>{t(answer)}</AccordionContent></AccordionItem>)}

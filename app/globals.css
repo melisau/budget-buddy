@@ -568,3 +568,30 @@ body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !importa
 }
 .landing .how h3 { margin: 10px 0 0; font-size: 1.1rem; }
 .landing .how article p { margin: 6px 0 0; line-height: 1.6; }
+
+/* Landing: top bar */
+.landing section[id] { scroll-margin-top: 56px; }
+.land-bar { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid transparent; background: color-mix(in srgb, var(--c-s-ffffff) 88%, transparent); backdrop-filter: blur(14px); transition: border-color .2s, box-shadow .2s; }
+.land-bar.scrolled { border-color: var(--c-s-e2e5ee); box-shadow: 0 6px 24px rgb(23 33 60 / .06); }
+.land-bar .land-nav { display: grid; grid-template-columns: 1fr auto 1fr; height: 72px; max-width: 1240px; }
+.land-bar .logo { justify-self: start; min-height: 44px; padding: 0; font-size: 1.4rem; }
+.land-bar .land-nav nav { gap: 4px; }
+.land-bar .land-nav nav > a { padding: 9px 14px; border-radius: 10px; color: var(--c-t-5f6982); font-size: .94rem; font-weight: 550; transition: color .15s, background .15s; }
+.land-bar .land-nav nav > a:hover { background: var(--c-s-f5f7fb); color: var(--c-t-17213c); }
+.land-actions { display: flex; align-items: center; justify-self: end; gap: 8px; }
+.land-actions [data-slot="button"] { height: 42px; padding-inline: 18px; border-radius: 11px; font-weight: 650; }
+.land-bar .land-actions .land-sign-in { padding: 10px 14px; border-radius: 10px; color: var(--c-t-17213c); font-size: .94rem; font-weight: 600; }
+.land-actions .land-sign-in:hover { background: var(--c-s-f5f7fb); }
+.land-menu-actions { display: none; }
+@media (max-width: 1000px) {
+  .land-bar .land-nav nav > a { padding-inline: 9px; }
+}
+@media (max-width: 820px), (hover: none) and (pointer: coarse) {
+  .land-bar .land-nav { display: flex; height: 66px; }
+  .land-actions { display: none; }
+  .land-bar .land-nav nav { gap: 2px; box-shadow: 0 20px 50px rgb(22 33 59 / .14); }
+  .land-bar .land-nav nav > a { padding: 13px 12px; font-size: 1rem; }
+  .land-menu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--c-s-e2e5ee); }
+  .land-menu-actions [data-slot="button"] { height: 44px; min-width: 0; white-space: normal; }
+}
+.landing .hero-btns [data-variant="outline"], .land-menu-actions [data-variant="outline"] { border-color: var(--c-s-dfe3ed); background: var(--c-s-ffffff); }
