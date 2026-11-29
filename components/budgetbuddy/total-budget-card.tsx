@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useContext, useEffect, useState } from "react";
-import { Pencil, Trash2, Wallet } from "lucide-react";
+import { Ellipsis, Pencil, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { LanguageContext } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { BudgetBar } from "@/components/budgetbuddy/budget-bar";
+import { budgetPace } from "@/lib/finance/budget-pace";
 import { RequiredMark } from "@/components/ui/required-mark";
 import { formatCurrency } from "@/lib/finance/currency";
 import { useFinanceDataVersion } from "@/lib/finance/data-events";
@@ -70,22 +72,38 @@ export function TotalBudgetCard({ month }: { month: string }) {
     finally { setBusy(false); }
   };
 
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
+  const pace = budgetPace(data.limit ?? 0, data.spent, month, today);
+  const running = month === today.slice(0, 7);
+  const left = (data.limit ?? 0) - data.spent;
+
   return <article className="panel total-budget">
     <div className="total-budget-head">
       <span className="total-budget-icon" aria-hidden="true"><Wallet /></span>
       <div className="min-w-0 flex-1">
         <h3>{tr ? "Genel aylık bütçe" : localized("Overall monthly budget")}</h3>
-        <p>{tr ? "Bu ay tüm harcamaların için tek bir üst sınır. Kategori bütçeleri bunun içinde ayrıca takip edilir." : localized("One limit for all spending this month. Category budgets are tracked inside it.")}</p>
+        <p>{data.limit === null ? (tr ? "Bu ay tüm harcamaların için tek bir üst sınır koy." : localized("Set one limit for all spending this month.")) : (tr ? "Tüm kategorilerdeki harcamaların toplamı" : localized("Spending across all categories"))}</p>
       </div>
-      {data.limit !== null && <div className="flex gap-1"><Button variant="ghost" size="icon" disabled={busy} aria-label={tr ? "Genel bütçeyi düzenle" : localized("Edit overall budget")} onClick={() => open()}><Pencil /></Button><Button variant="ghost" size="icon" disabled={busy} aria-label={tr ? "Genel bütçeyi kaldır" : localized("Remove overall budget")} onClick={() => void remove()}><Trash2 /></Button></div>}
+      {data.limit !== null && <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" disabled={busy} aria-label={tr ? "Genel bütçe seçenekleri" : localized("Overall budget options")}><Ellipsis /></Button></DropdownMenuTrigger>
+        <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => open()}><Pencil />{tr ? "Düzenle" : localized("Edit")}</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem variant="destructive" onSelect={() => void remove()}><Trash2 />{tr ? "Kaldır" : localized("Remove")}</DropdownMenuItem></DropdownMenuContent>
+      </DropdownMenu>}
     </div>
 
     {data.limit === null
-      ? <div className="total-budget-empty"><p>{tr ? `Bu ay ${money(data.income)} gelir, ${money(data.spent)} harcama var.` : germanOr(`Diesen Monat: ${money(data.income)} Einnahmen, ${money(data.spent)} Ausgaben.`, `This month: ${money(data.income)} income, ${money(data.spent)} spending.`)}</p><div className="flex flex-wrap gap-2"><Button onClick={() => open()}>{tr ? "Genel bütçe belirle" : localized("Set an overall budget")}</Button>{data.income > 0 && <Button variant="outline" onClick={() => open(Math.round(data.income))}>{tr ? `Gelirim kadar (${money(data.income)})` : germanOr(`So viel wie mein Einkommen (${money(data.income)})`, `Same as income (${money(data.income)})`)}</Button>}</div></div>
+      ? <div className="total-budget-empty">
+        <dl><div><dt>{tr ? "Bu ayki gelir" : localized("Income this month")}</dt><dd>{money(data.income)}</dd></div><div><dt>{tr ? "Bu ayki harcama" : localized("Spending this month")}</dt><dd>{money(data.spent)}</dd></div></dl>
+        <div className="flex flex-wrap gap-2"><Button onClick={() => open()}>{tr ? "Genel bütçe belirle" : localized("Set an overall budget")}</Button>{data.income > 0 && <Button variant="outline" onClick={() => open(Math.round(data.income))}>{tr ? `Gelirim kadar (${money(data.income)})` : germanOr(`So viel wie mein Einkommen (${money(data.income)})`, `Same as income (${money(data.income)})`)}</Button>}</div>
+      </div>
       : <>
-        <div className="total-budget-numbers"><strong>{money(data.spent)}</strong><span>/ {money(data.limit)}</span><b className={data.status}>{data.limit - data.spent >= 0 ? (tr ? `${money(data.limit - data.spent)} kaldı` : germanOr(`${money(data.limit - data.spent)} übrig`, `${money(data.limit - data.spent)} left`)) : (tr ? `${money(data.spent - data.limit)} aşıldı` : germanOr(`${money(data.spent - data.limit)} überschritten`, `${money(data.spent - data.limit)} over`))}</b></div>
-        <Progress value={Math.min(100, data.usage)} className={`total-budget-progress ${data.status}`} aria-label={tr ? `Genel bütçenin %${data.usage} kullanıldı` : germanOr(`${data.usage} % des Gesamtbudgets genutzt`, `${data.usage}% of the overall budget used`)} />
-        <p className="total-budget-income">{tr ? `Bu ayki gelirin: ${money(data.income)}` : germanOr(`Einnahmen diesen Monat: ${money(data.income)}`, `Income this month: ${money(data.income)}`)}{data.income > 0 && data.limit > data.income ? (tr ? " · Bütçen gelirinden yüksek." : localized(" · Your budget is higher than your income.")) : ""}</p>
+        <div className="total-budget-left"><strong className={left < 0 ? "over" : ""}>{money(Math.abs(left))}</strong><span>{left < 0 ? (tr ? "aşıldı" : localized("over the limit")) : (tr ? "kaldı" : localized("left"))}</span></div>
+        <BudgetBar usage={data.usage} status={data.status} elapsed={running ? pace.elapsed : null} label={tr ? `Genel bütçenin %${data.usage} kullanıldı` : germanOr(`${data.usage} % des Gesamtbudgets genutzt`, `${data.usage}% of the overall budget used`)} />
+        <dl>
+          <div><dt>{tr ? "Harcanan" : localized("Spent")}</dt><dd>{money(data.spent)} / {money(data.limit)}</dd></div>
+          {running && pace.perDay !== null && <div><dt>{tr ? `Kalan ${pace.daysLeft} gün için` : germanOr(`Für ${pace.daysLeft} Tage`, `For the next ${pace.daysLeft} days`)}</dt><dd>{tr ? `günde ${money(pace.perDay)}` : germanOr(`${money(pace.perDay)} pro Tag`, `${money(pace.perDay)} a day`)}</dd></div>}
+          <div><dt>{tr ? "Bu ayki gelir" : localized("Income this month")}</dt><dd>{money(data.income)}</dd></div>
+        </dl>
+        {data.income > 0 && data.limit > data.income && <p className="total-budget-income">{tr ? "Bütçen gelirinden yüksek." : localized("Your budget is higher than your income.")}</p>}
       </>}
 
     <Dialog open={editing} onOpenChange={setEditing}>
