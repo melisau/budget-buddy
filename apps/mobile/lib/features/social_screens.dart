@@ -595,6 +595,33 @@ Map<String, String> get _onOff => {'true': t('Açık'), 'false': t('Kapalı')};
 
 String wishlistShareUrl(String token) => '${AppConfig.apiUrl}/w/$token';
 
+const wishlistColors = {
+  'blue': Color(0xFF4258D5),
+  'green': Color(0xFF249779),
+  'yellow': Color(0xFFD9A400),
+  'orange': Color(0xFFE0742F),
+  'pink': Color(0xFFD4538A),
+  'purple': Color(0xFF7A5BE0),
+};
+
+String wishlistColorName(String name) => switch (name) {
+  'blue' => tx('Mavi', 'Blue', 'Blau'),
+  'green' => tx('Yeşil', 'Green', 'Grün'),
+  'yellow' => tx('Sarı', 'Yellow', 'Gelb'),
+  'orange' => tx('Turuncu', 'Orange', 'Orange'),
+  'pink' => tx('Pembe', 'Pink', 'Rosa'),
+  'purple' => tx('Mor', 'Purple', 'Lila'),
+  _ => tx('Renksiz', 'No color', 'Keine Farbe'),
+};
+
+/// The list's color over the card surface, readable in light and dark.
+Color wishlistTint(BuildContext context, String name, double strength) {
+  final color = wishlistColors[name];
+  return color == null
+      ? context.surface
+      : Color.alphaBlend(color.withValues(alpha: strength), context.surface);
+}
+
 class WishlistsScreen extends ConsumerWidget {
   const WishlistsScreen({super.key});
   static const _path = 'wishlists';
@@ -771,6 +798,18 @@ class WishlistsScreen extends ConsumerWidget {
             'surprise': list['surprise'] != true,
           }),
         );
+      case 'color':
+        final color = await _pickColor(context, '${list['color'] ?? ''}');
+        if (color == null || !context.mounted) return;
+        await runAction(
+          context,
+          ref,
+          _path,
+          (api) => api.patch('wishlists/$id', {
+            'action': 'color',
+            'color': color.isEmpty ? null : color,
+          }),
+        );
       case 'share':
         await _share(context, ref, list);
       case 'showLink':
@@ -802,6 +841,64 @@ class WishlistsScreen extends ConsumerWidget {
         }
     }
   }
+
+  /// A color name, '' for none, or null when dismissed.
+  Future<String?> _pickColor(BuildContext context, String current) =>
+      showModalBottomSheet<String>(
+        context: context,
+        builder: (sheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 16,
+              children: [
+                Text(
+                  tx('Arka plan rengi', 'Background color', 'Hintergrundfarbe'),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: sheet.ink,
+                  ),
+                ),
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 14,
+                  children: [
+                    for (final name in ['', ...wishlistColors.keys])
+                      Semantics(
+                        button: true,
+                        selected: name == current,
+                        label: wishlistColorName(name),
+                        child: InkResponse(
+                          onTap: () => Navigator.pop(sheet, name),
+                          child: Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: wishlistTint(sheet, name, .45),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: name == current
+                                    ? sheet.accent
+                                    : sheet.line,
+                                width: name == current ? 3 : 1,
+                              ),
+                            ),
+                            child: name == current
+                                ? Icon(Icons.check, color: sheet.ink)
+                                : null,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   String _subtitle(Map<String, dynamic> l, Map<String, String> groups) {
     final parts = <String>[
@@ -907,6 +1004,7 @@ class WishlistsScreen extends ConsumerWidget {
       return [
         for (final l in lists) ...[
           Card(
+            color: wishlistTint(context, '${l['color'] ?? ''}', .14),
             clipBehavior: Clip.antiAlias,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -936,6 +1034,16 @@ class WishlistsScreen extends ConsumerWidget {
                                 l['surprise'] == true
                                     ? t('Sürpriz modunu kapat')
                                     : t('Sürpriz modunu aç'),
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: 'color',
+                              child: Text(
+                                tx(
+                                  'Arka plan rengi',
+                                  'Background color',
+                                  'Hintergrundfarbe',
+                                ),
                               ),
                             ),
                             if (l['shareToken'] != null)

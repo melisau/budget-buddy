@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../core/theme.dart';
+import 'brand_badge.dart';
 import 'common.dart';
+import 'plan_widgets.dart';
 import 'data.dart';
 import '../core/i18n.dart';
 
@@ -54,7 +56,13 @@ class DueReminders extends ConsumerWidget {
       builder: (dialog) => AlertDialog(
         title: Text(
           paid
-              ? t('Ödendi olarak kaydedilsin mi?')
+              ? (income
+                    ? tx(
+                        'Gelir kaydedilsin mi?',
+                        'Record this income?',
+                        'Diese Einnahme erfassen?',
+                      )
+                    : t('Ödendi olarak kaydedilsin mi?'))
               : t('Bu dönem atlansın mı?'),
         ),
         content: Text(
@@ -128,48 +136,115 @@ class DueReminders extends ConsumerWidget {
           Card(
             margin: const EdgeInsets.only(bottom: 12),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              padding: const EdgeInsets.all(16),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    spacing: 14,
                     children: [
-                      Icon(Icons.notifications_active, color: brand),
-                      const SizedBox(width: 8),
+                      Container(
+                        width: 56,
+                        height: 56,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: context.soft,
+                          borderRadius: BorderRadius.circular(17),
+                        ),
+                        child: brandFor('${item['title']}') != null
+                            ? BrandBadge(
+                                brandFor('${item['title']}')!,
+                                size: 32,
+                              )
+                            : Icon(
+                                Icons.notifications_active_outlined,
+                                size: 29,
+                                color: item['type'] == 'income'
+                                    ? income
+                                    : context.accent,
+                              ),
+                      ),
                       Expanded(
-                        child: Text(
-                          item['type'] == 'income'
-                              ? tx(
-                                  '${item['title']} geliri ${dueText('${item['nextDate']}', today)}',
-                                  '${item['title']} income ${dueText('${item['nextDate']}', today)}',
-                                  'Einnahme ${item['title']} ${dueText('${item['nextDate']}', today)}',
-                                )
-                              : tx(
-                                  '${item['title']} ödemesi ${dueText('${item['nextDate']}', today)}',
-                                  '${item['title']} payment ${dueText('${item['nextDate']}', today)}',
-                                  'Zahlung ${item['title']} ${dueText('${item['nextDate']}', today)}',
-                                ),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: context.ink,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item['type'] == 'income'
+                                  ? tx(
+                                      'Gelir hatırlatması',
+                                      'Income reminder',
+                                      'Einnahmenerinnerung',
+                                    )
+                                  : tx(
+                                      'Ödeme hatırlatması',
+                                      'Payment reminder',
+                                      'Zahlungserinnerung',
+                                    ),
+                              style: TextStyle(
+                                color: context.muted,
+                                fontSize: 13,
+                              ),
+                            ),
+                            Text(
+                              '${item['title']}',
+                              style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w700,
+                                color: context.ink,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    money(
-                      num.tryParse('${item['amount']}') ?? 0,
-                      '${item['currency'] ?? 'TRY'}',
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: context.page,
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: context.ink,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      runSpacing: 6,
+                      children: [
+                        Text(
+                          '${item['type'] == 'income' ? '+' : '−'}${money(num.tryParse('${item['amount']}') ?? 0, '${item['currency'] ?? 'TRY'}')}',
+                          style: TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            color: item['type'] == 'income'
+                                ? income
+                                : context.ink,
+                          ),
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              shortDate('${item['nextDate']}'),
+                              style: TextStyle(color: context.muted),
+                            ),
+                            PlanBadge(
+                              dueText('${item['nextDate']}', today),
+                              color:
+                                  '${item['nextDate']}'.compareTo(
+                                        isoDate(today),
+                                      ) <
+                                      0
+                                  ? expense
+                                  : PlanBadge.soon(context),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
                   // Stacked and full width: the theme makes filled buttons as
                   // wide as they can be, which a Row cannot lay out.
                   FilledButton.icon(

@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme.dart';
-import '../core/widgets.dart';
 import 'common.dart';
 import 'data.dart';
-import 'overview.dart';
 import '../core/i18n.dart';
 
 Map<String, String> get _accountTypes => {
@@ -309,116 +307,4 @@ class BudgetsScreen extends StatelessWidget {
       },
     );
   }
-}
-
-class AnalyticsScreen extends StatelessWidget {
-  const AnalyticsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => ApiPage(
-    title: t('Analiz'),
-    path: 'analytics',
-    builder: (context, ref, d) {
-      final summary = d['summary'] as Map<String, dynamic>;
-      final currency = '${(d['filters'] as Map)['currency']}';
-      final largest = rows(d['largest']);
-      return [
-        Row(
-          children: [
-            Expanded(
-              child: _Metric(
-                t('Gelir'),
-                money(summary['income'] as num, currency),
-                income,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _Metric(
-                t('Gider'),
-                money(summary['expenses'] as num, currency),
-                expense,
-              ),
-            ),
-          ],
-        ),
-        const Gap(),
-        _Metric(
-          t('Tasarruf oranı'),
-          '%${(summary['savingsRate'] as num).toStringAsFixed(1)}',
-          brand,
-        ),
-        const Gap(),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: SizedBox(
-              height: 200,
-              child: CashFlowChart(rows(d['monthly'])),
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-        Text(
-          t('En büyük giderler'),
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: context.ink,
-          ),
-        ),
-        const Gap(),
-        if (largest.isEmpty)
-          EmptyNote(t('Bu ay gider yok.'))
-        else
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final t in largest)
-                  TransactionTile(
-                    title: '${t['title']}',
-                    subtitle: categoryLabel('${t['category']}'),
-                    amount: t['amount'] as num,
-                    isIncome: false,
-                    currency: currency,
-                  ),
-              ],
-            ),
-          ),
-      ];
-    },
-  );
-}
-
-class _Metric extends StatelessWidget {
-  const _Metric(this.label, this.value, this.color);
-
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyle(color: context.muted)),
-          const SizedBox(height: 4),
-          FittedBox(
-            child: Text(
-              value,
-              style: TextStyle(
-                color: color,
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }

@@ -1,0 +1,903 @@
+import 'dart:math';
+
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../core/i18n.dart';
+import '../core/theme.dart';
+import '../core/widgets.dart';
+import 'common.dart';
+import 'plan_math.dart';
+import 'plan_widgets.dart';
+
+/// `yyyy-MM`, [by] months away from [month].
+String shiftMonth(String month, int by) {
+  final date = DateTime.parse('$month-01');
+  final moved = DateTime(date.year, date.month + by);
+  return '${moved.year}-${'${moved.month}'.padLeft(2, '0')}';
+}
+
+/// Relative change, or null when there is too little before to compare with.
+double? changeFrom(num now, num before) =>
+    before > 0 && now <= before * 10 ? (now - before) / before : null;
+
+class AnalyticsScreen extends ConsumerStatefulWidget {
+  const AnalyticsScreen({super.key});
+
+  @override
+  ConsumerState<AnalyticsScreen> createState() => _AnalyticsScreenState();
+}
+
+class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
+  static String get _now => isoDate(DateTime.now()).substring(0, 7);
+  int _period = 1;
+  String _month = _now;
+  String _show = 'all';
+  bool _allCategories = false;
+  Map<String, dynamic>? _last;
+
+  String get _path => 'analytics?period=$_period&month=$_month';
+
+  String _monthName(String month) =>
+      DateFormat('MMMM yyyy', I18n.locale).format(DateTime.parse('$month-01'));
+
+  String _percent(num value, [int digits = 0]) => (NumberFormat.percentPattern(
+    I18n.locale,
+  )..maximumFractionDigits = digits).format(value);
+
+  String _compact(num value) =>
+      NumberFormat.compact(locale: I18n.locale).format(value);
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(pageProvider(_path));
+    if (async.hasValue) _last = async.value;
+    // The previous period stays on screen while the next one loads.
+    final data = async.value ?? (async.hasError ? null : _last);
+    return Scaffold(
+      appBar: AppBar(title: Text(t('Analiz'))),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(pageProvider(_path).future),
+        child: async.hasError && data == null
+            ? ErrorRetry(
+                message: '${async.error}',
+                onRetry: () => ref.invalidate(pageProvider(_path)),
+              )
+            : data == null
+            ? const LoadingList()
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+                children: [
+                  _controls(context),
+                  const Gap(),
+                  if (async.isLoading)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: LinearProgressIndicator(minHeight: 3),
+                    ),
+                  ..._body(context, data),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _controls(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+      child: Column(
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<int>(
+              showSelectedIcon: false,
+              segments: [
+                for (final p in const [1, 3, 6, 12])
+                  ButtonSegment(
+                    value: p,
+                    label: FittedBox(
+                      child: Text(
+                        tx(
+                          '$p ay',
+                          p == 1 ? '1 month' : '$p mo',
+                          p == 1 ? '1 Mon.' : '$p Mon.',
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+              selected: {_period},
+              onSelectionChanged: (v) => setState(() => _period = v.first),
+            ),
+          ),
+          Row(
+            children: [
+              IconButton(
+                tooltip: tx('Önceki ay', 'Previous month', 'Vorheriger Monat'),
+                icon: const Icon(Icons.chevron_left),
+                onPressed: () =>
+                    setState(() => _month = shiftMonth(_month, -1)),
+              ),
+              Expanded(
+                child: Text(
+                  _monthName(_month),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: context.ink,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: tx('Sonraki ay', 'Next month', 'Nächster Monat'),
+                icon: const Icon(Icons.chevron_right),
+                onPressed: _month.compareTo(_now) >= 0
+                    ? null
+                    : () => setState(() => _month = shiftMonth(_month, 1)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
+  List<Widget> _body(BuildContext context, Map<String, dynamic> d) {
+    final overview = d['overview'] as Map<String, dynamic>?;
+    final currency = '${(d['filters'] as Map)['currency']}';
+    if (overview == null) {
+      return [
+        EmptyNote(
+          tx(
+            'Analiz sunucuda güncelleniyor. Biraz sonra tekrar dene.',
+            'Analytics is being updated on the server. Try again soon.',
+            'Die Analyse wird auf dem Server aktualisiert. Versuche es bald erneut.',
+          ),
+        ),
+      ];
+    }
+    final period = asNum((d['filters'] as Map)['period']).toInt();
+    final series = d['series'] as Map<String, dynamic>;
+    final points = rows(series['points']);
+    final granularity = '${series['granularity']}';
+    String cash(Object? v) => money(asNum(v), currency);
+    final rate = overview['savingsRate'] as num?;
+    return [
+      _kpis(context, overview, period, cash, rate),
+      if (asNum(overview['transactions']) == 0) ...[
+        const Gap(),
+        EmptyNote(
+          tx(
+            'Bu dönemde işlem yok. Başka bir ay ya da dönem seç.',
+            'No transactions in this period. Choose another one.',
+            'Keine Transaktionen in diesem Zeitraum. Wähle einen anderen.',
+          ),
+        ),
+      ] else ...[
+        const Gap(),
+        _flow(context, points, granularity, overview, cash),
+        const Gap(),
+        _categories(context, rows(overview['categories']), cash),
+        const Gap(),
+        _pace(context, overview, points, granularity, cash),
+        const Gap(),
+        _weekdays(context, rows(overview['weekdays'])),
+        PlanHeading(t('En büyük giderler')),
+        if (rows(overview['topExpenses']).isEmpty)
+          EmptyNote(
+            tx(
+              'Bu dönemde gider yok.',
+              'No expenses in this period.',
+              'Keine Ausgaben in diesem Zeitraum.',
+            ),
+          )
+        else
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final e in rows(overview['topExpenses']).take(6))
+                  TransactionTile(
+                    title: '${e['title']}',
+                    subtitle:
+                        '${categoryLabel('${e['category']}')} · ${shortDate('${e['date']}')}',
+                    amount: asNum(e['amount']),
+                    isIncome: false,
+                    currency: currency,
+                  ),
+              ],
+            ),
+          ),
+      ],
+    ];
+  }
+
+  Widget _kpis(
+    BuildContext context,
+    Map<String, dynamic> o,
+    int period,
+    String Function(Object?) cash,
+    num? rate,
+  ) {
+    final now = o['toDate'] as Map, before = o['previous'] as Map;
+    Widget delta(String key, bool upIsGood) {
+      final value = changeFrom(asNum(now[key]), asNum(before[key]));
+      if (value == null) {
+        return Text(
+          tx('karşılaştırılamıyor', 'no comparison', 'kein Vergleich'),
+          style: TextStyle(color: context.muted, fontSize: 12),
+        );
+      }
+      final flat = (value * 100).round() == 0;
+      final color = flat
+          ? context.muted
+          : (value > 0) == upIsGood
+          ? income
+          : expense;
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '${value > 0 ? '+' : ''}${_percent(value)} ',
+              style: TextStyle(color: color, fontWeight: FontWeight.w700),
+            ),
+            TextSpan(
+              text: period == 1
+                  ? tx('geçen aya göre', 'vs last month', 'ggü. Vormonat')
+                  : tx('önceki döneme göre', 'vs before', 'ggü. vorher'),
+            ),
+          ],
+        ),
+        style: TextStyle(color: context.muted, fontSize: 12),
+      );
+    }
+
+    Widget card(
+      IconData icon,
+      Color color,
+      String label,
+      String value,
+      Widget note,
+    ) => Expanded(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 3,
+            children: [
+              Row(
+                spacing: 6,
+                children: [
+                  Icon(icon, size: 17, color: color),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: context.muted),
+                    ),
+                  ),
+                ],
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: context.ink,
+                  ),
+                ),
+              ),
+              note,
+            ],
+          ),
+        ),
+      ),
+    );
+    Text note(String text) =>
+        Text(text, style: TextStyle(color: context.muted, fontSize: 12));
+    return Column(
+      spacing: 10,
+      children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              card(
+                Icons.north_east,
+                income,
+                t('Gelir'),
+                cash(o['income']),
+                delta('income', true),
+              ),
+              card(
+                Icons.south_east,
+                expense,
+                t('Gider'),
+                cash(o['expense']),
+                delta('expense', false),
+              ),
+            ],
+          ),
+        ),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              card(
+                Icons.account_balance_wallet_outlined,
+                context.accent,
+                tx('Kalan', 'Left over', 'Übrig'),
+                cash(o['net']),
+                note(
+                  tx(
+                    'Günde ortalama ${cash(o['dailyExpense'])} gider',
+                    '${cash(o['dailyExpense'])} spent per day',
+                    '${cash(o['dailyExpense'])} Ausgaben pro Tag',
+                  ),
+                ),
+              ),
+              card(
+                Icons.savings_outlined,
+                context.accent,
+                t('Tasarruf oranı'),
+                rate == null ? '—' : _percent(rate, 1),
+                note(
+                  rate == null
+                      ? tx(
+                          'Hesap için gelir ekle',
+                          'Add income to calculate',
+                          'Füge Einnahmen hinzu',
+                        )
+                      : tx(
+                          'Gelirinden harcanmayan pay',
+                          'Share of income not spent',
+                          'Nicht ausgegebener Anteil',
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _section(
+    BuildContext context,
+    String title,
+    String note,
+    List<Widget> children,
+  ) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: context.ink,
+            ),
+          ),
+          Text(note, style: TextStyle(color: context.muted, fontSize: 13)),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    ),
+  );
+
+  Widget _legend(BuildContext context, List<(String, Color)> items) => Wrap(
+    spacing: 16,
+    children: [
+      for (final (name, color) in items)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            Text(name, style: TextStyle(color: context.muted, fontSize: 13)),
+          ],
+        ),
+    ],
+  );
+
+  String _label(Map<String, dynamic> p, String granularity, int count) {
+    final start = DateTime.parse('${p['start']}');
+    if (granularity == 'day') return '${start.day}';
+    return DateFormat(
+      granularity == 'month' ? (count == 12 ? 'MMM yy' : 'MMM') : 'd MMM',
+      I18n.locale,
+    ).format(start);
+  }
+
+  String _title(Map<String, dynamic> p, String granularity) {
+    final start = DateTime.parse('${p['start']}');
+    if (granularity == 'month') {
+      return _monthName('${p['start']}'.substring(0, 7));
+    }
+    final day = DateFormat('d MMM', I18n.locale);
+    return granularity == 'day'
+        ? DateFormat('d MMMM EEEE', I18n.locale).format(start)
+        : '${day.format(start)} – ${day.format(DateTime.parse('${p['end']}'))}';
+  }
+
+  AxisTitles _bottom(
+    BuildContext context,
+    String Function(int) label,
+    int count,
+  ) => AxisTitles(
+    sideTitles: SideTitles(
+      showTitles: true,
+      reservedSize: 26,
+      interval: 1,
+      getTitlesWidget: (value, _) {
+        final i = value.toInt();
+        if (i < 0 || i >= count || value != i) return const SizedBox();
+        return Padding(
+          padding: const EdgeInsets.only(top: 7),
+          child: Text(
+            label(i),
+            maxLines: 1,
+            style: TextStyle(fontSize: 10, color: context.muted),
+          ),
+        );
+      },
+    ),
+  );
+
+  AxisTitles _left(BuildContext context) => AxisTitles(
+    sideTitles: SideTitles(
+      showTitles: true,
+      reservedSize: 46,
+      getTitlesWidget: (value, meta) => value == meta.max
+          ? const SizedBox()
+          : Text(
+              _compact(value),
+              style: TextStyle(fontSize: 10, color: context.muted),
+            ),
+    ),
+  );
+
+  FlGridData _grid(BuildContext context) => FlGridData(
+    drawVerticalLine: false,
+    getDrawingHorizontalLine: (_) =>
+        FlLine(color: context.line, strokeWidth: 1),
+  );
+
+  Widget _flow(
+    BuildContext context,
+    List<Map<String, dynamic>> points,
+    String granularity,
+    Map<String, dynamic> o,
+    String Function(Object?) cash,
+  ) {
+    final both = _show == 'all';
+    final keys = [
+      if (_show != 'expense') 'income',
+      if (_show != 'income') 'expense',
+    ];
+    final top = points.fold<num>(
+      0,
+      (m, p) => keys.fold(m, (n, k) => max(n, asNum(p[k]))),
+    );
+    final slot = granularity == 'day'
+        ? (both ? 30.0 : 24.0)
+        : granularity == 'week'
+        ? 44.0
+        : 46.0;
+    final barWidth = granularity == 'day' ? (both ? 8.0 : 13.0) : 13.0;
+    final highest = o['highest'] as Map?;
+    final names = {'income': t('Gelir'), 'expense': t('Gider')};
+    return _section(
+      context,
+      tx('Gelir ve gider', 'Income and expenses', 'Einnahmen und Ausgaben'),
+      granularity == 'day'
+          ? tx('Gün gün', 'Day by day', 'Tag für Tag')
+          : granularity == 'week'
+          ? t('Haftalık')
+          : t('Aylık'),
+      [
+        SegmentedButton<String>(
+          showSelectedIcon: false,
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+          segments: [
+            ButtonSegment(
+              value: 'all',
+              label: FittedBox(child: Text(tx('Tümü', 'All', 'Alle'))),
+            ),
+            for (final k in const ['expense', 'income'])
+              ButtonSegment(
+                value: k,
+                label: FittedBox(child: Text(names[k]!)),
+              ),
+          ],
+          selected: {_show},
+          onSelectionChanged: (v) => setState(() => _show = v.first),
+        ),
+        const SizedBox(height: 12),
+        _legend(context, [
+          for (final k in keys) (names[k]!, k == 'income' ? income : expense),
+        ]),
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: max(box.maxWidth, points.length * slot + 46),
+              height: 240,
+              child: BarChart(
+                BarChartData(
+                  minY: 0,
+                  maxY: top == 0 ? 1 : top * 1.15,
+                  alignment: BarChartAlignment.spaceAround,
+                  gridData: _grid(context),
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(),
+                    rightTitles: const AxisTitles(),
+                    leftTitles: _left(context),
+                    bottomTitles: _bottom(
+                      context,
+                      (i) => _label(points[i], granularity, points.length),
+                      points.length,
+                    ),
+                  ),
+                  barTouchData: BarTouchData(
+                    touchTooltipData: BarTouchTooltipData(
+                      fitInsideHorizontally: true,
+                      fitInsideVertically: true,
+                      getTooltipColor: (_) => const Color(0xFF17213C),
+                      getTooltipItem: (group, _, _, rodIndex) {
+                        if (rodIndex > 0) return null;
+                        final p = points[group.x];
+                        return BarTooltipItem(
+                          '${_title(p, granularity)}\n${names['income']}: ${cash(p['income'])}\n${names['expense']}: ${cash(p['expense'])}',
+                          const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            height: 1.45,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  barGroups: [
+                    for (final (i, p) in points.indexed)
+                      BarChartGroupData(
+                        x: i,
+                        barsSpace: 2,
+                        barRods: [
+                          for (final k in keys)
+                            BarChartRodData(
+                              toY: asNum(p[k]).toDouble(),
+                              width: barWidth,
+                              color: k == 'income' ? income : expense,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(4),
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+                duration: Duration.zero,
+              ),
+            ),
+          ),
+        ),
+        if (highest != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            tx(
+              'En çok harcadığın gün ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
+              'Highest spending on ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
+              'Höchste Ausgaben am ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
+            ),
+            style: TextStyle(color: context.muted, fontSize: 13.5),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _categories(
+    BuildContext context,
+    List<Map<String, dynamic>> all,
+    String Function(Object?) cash,
+  ) {
+    final shown = _allCategories ? all : all.take(6).toList();
+    final largest = all.isEmpty ? 1 : max<num>(1, asNum(all.first['amount']));
+    return _section(
+      context,
+      tx(
+        'Kategorilere göre gider',
+        'Spending by category',
+        'Ausgaben nach Kategorie',
+      ),
+      tx(
+        'Değişim önceki döneme göre',
+        'Change compared with the previous period',
+        'Veränderung zum vorherigen Zeitraum',
+      ),
+      [
+        for (final c in shown)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 5,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        categoryLabel('${c['name']}'),
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: context.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      cash(c['amount']),
+                      style: TextStyle(
+                        color: context.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                LinearProgressIndicator(
+                  value: (asNum(c['amount']) / largest).toDouble(),
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(4),
+                  color: context.accent,
+                  backgroundColor: context.soft,
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${_percent(asNum(c['share']))} · ${tx('${c['count']} işlem', '${c['count']} transactions', '${c['count']} Transaktionen')}',
+                        style: TextStyle(color: context.muted, fontSize: 12),
+                      ),
+                    ),
+                    _change(context, c),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        if (all.length > 6)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => setState(() => _allCategories = !_allCategories),
+              child: Text(
+                _allCategories
+                    ? tx('Daha az göster', 'Show less', 'Weniger anzeigen')
+                    : tx(
+                        'Tüm kategoriler',
+                        'All categories',
+                        'Alle Kategorien',
+                      ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _change(BuildContext context, Map<String, dynamic> c) {
+    final value = changeFrom(asNum(c['amount']), asNum(c['previous']));
+    if (value == null || (value * 100).round() == 0) return const SizedBox();
+    return Text(
+      '${value > 0 ? '+' : ''}${_percent(value)}',
+      style: TextStyle(
+        color: value > 0 ? expense : income,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+
+  Widget _pace(
+    BuildContext context,
+    Map<String, dynamic> o,
+    List<Map<String, dynamic>> points,
+    String granularity,
+    String Function(Object?) cash,
+  ) {
+    final pace = rows(o['pace']);
+    List<FlSpot> spots(String key) => [
+      for (final (i, p) in pace.indexed)
+        if (p[key] != null) FlSpot(i.toDouble(), asNum(p[key]).toDouble()),
+    ];
+    final current = spots('current'), previous = spots('previous');
+    final names = [
+      tx('Bu dönem', 'This period', 'Dieser Zeitraum'),
+      tx('Önceki dönem', 'Previous period', 'Vorheriger Zeitraum'),
+    ];
+    final step = max(1, (pace.length / 6).ceil());
+    LineChartBarData line(List<FlSpot> s, Color color, {bool dashed = false}) =>
+        LineChartBarData(
+          spots: s,
+          color: color,
+          barWidth: dashed ? 2 : 2.5,
+          dashArray: dashed ? const [5, 5] : null,
+          dotData: FlDotData(show: !dashed && s.length <= 6),
+        );
+    num? gap;
+    if (current.isNotEmpty) {
+      final at = current.last.x.toInt();
+      if (pace[at]['previous'] != null) {
+        gap = current.last.y - asNum(pace[at]['previous']);
+      }
+    }
+    return _section(
+      context,
+      tx('Harcama hızı', 'Spending pace', 'Ausgabentempo'),
+      tx(
+        'Dönem boyunca biriken gider',
+        'Expenses adding up over the period',
+        'Ausgaben im Verlauf des Zeitraums',
+      ),
+      [
+        _legend(context, [
+          (names[0], context.accent),
+          (names[1], context.muted),
+        ]),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 200,
+          child: LineChart(
+            LineChartData(
+              minY: 0,
+              gridData: _grid(context),
+              borderData: FlBorderData(show: false),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(),
+                rightTitles: const AxisTitles(),
+                leftTitles: _left(context),
+                bottomTitles: _bottom(
+                  context,
+                  (i) => i % step != 0
+                      ? ''
+                      : granularity == 'month' && i < points.length
+                      ? _label(points[i], granularity, points.length)
+                      : '${i + 1}',
+                  pace.length,
+                ),
+              ),
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipColor: (_) => const Color(0xFF17213C),
+                  getTooltipItems: (touched) => [
+                    for (final s in touched)
+                      LineTooltipItem(
+                        '${names[s.barIndex == 1 || current.isEmpty ? 1 : 0]}: ${cash(s.y)}',
+                        const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              lineBarsData: [
+                if (current.isNotEmpty) line(current, context.accent),
+                if (previous.isNotEmpty)
+                  line(previous, context.muted, dashed: true),
+              ],
+            ),
+            duration: Duration.zero,
+          ),
+        ),
+        if (gap != null && gap.round() != 0) ...[
+          const SizedBox(height: 10),
+          Text(
+            gap > 0
+                ? tx(
+                    'Önceki dönemin aynı noktasına göre ${cash(gap)} fazla harcadın.',
+                    '${cash(gap)} more than at the same point before.',
+                    '${cash(gap)} mehr als zum gleichen Zeitpunkt zuvor.',
+                  )
+                : tx(
+                    'Önceki dönemin aynı noktasına göre ${cash(-gap)} az harcadın.',
+                    '${cash(-gap)} less than at the same point before.',
+                    '${cash(-gap)} weniger als zum gleichen Zeitpunkt zuvor.',
+                  ),
+            style: TextStyle(color: context.muted, fontSize: 13.5),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _weekdays(BuildContext context, List<Map<String, dynamic>> days) {
+    final top = days.fold<num>(0, (m, d) => max(m, asNum(d['average'])));
+    return _section(
+      context,
+      tx('Haftanın günleri', 'Days of the week', 'Wochentage'),
+      tx(
+        'Güne göre ortalama gider',
+        'Average spending per day',
+        'Durchschnittliche Ausgaben pro Tag',
+      ),
+      [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          spacing: 6,
+          children: [
+            for (final (i, d) in days.indexed)
+              Expanded(
+                child: Column(
+                  spacing: 5,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _compact(asNum(d['average']).round()),
+                        style: TextStyle(color: context.muted, fontSize: 11),
+                      ),
+                    ),
+                    Container(
+                      height: top == 0
+                          ? 2
+                          : max(2, 100 * asNum(d['average']) / top),
+                      decoration: BoxDecoration(
+                        color: top > 0 && asNum(d['average']) == top
+                            ? context.accent
+                            : context.accent.withValues(alpha: .38),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(4),
+                        ),
+                      ),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        // 1 January 2024 is a Monday.
+                        DateFormat(
+                          'E',
+                          I18n.locale,
+                        ).format(DateTime(2024, 1, 1 + i)),
+                        style: TextStyle(
+                          color: context.ink,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
