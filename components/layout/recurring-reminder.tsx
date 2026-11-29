@@ -2,15 +2,16 @@
 
 import { useCallback, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { BellRing, CalendarClock, Check, Clock3 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandBadge } from "@/components/budgetbuddy/brand-badge";
 import { LanguageContext } from "@/components/providers/language-provider";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatCurrency } from "@/lib/finance/currency";
 import { notifyFinanceDataChanged } from "@/lib/finance/data-events";
-import { daysUntil } from "@/lib/finance/recurring";
+import { brandFor, daysUntil } from "@/lib/finance/recurring";
 import type { Currency } from "@/types/finance";
 import { localized, germanOr } from "@/lib/i18n/localized";
 
@@ -76,23 +77,27 @@ export function RecurringReminder() {
 
   return <>
     <Dialog open={confirming === null} onOpenChange={(open) => { if (!open) later(); }}>
-      <DialogContent className="recurring-reminder-dialog">
+      <DialogContent className={`reminder-pop ${income ? "income" : "expense"}`}>
+        <div className="reminder-hero">
+          <span className="reminder-icon">{brandFor(reminder.title) ? <BrandBadge name={reminder.title} size={34} /> : <BellRing aria-hidden="true" />}</span>
+          <span className={`reminder-when ${days < 0 ? "late" : ""}`}><CalendarClock aria-hidden="true" />{when}</span>
+        </div>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><BrandBadge name={reminder.title} size={24} />{income ? (tr ? `${reminder.title} geliri ${when}` : germanOr(`Einnahme ${reminder.title} ${when}`, `${reminder.title} income ${when}`)) : (tr ? `${reminder.title} ödemesi ${when}` : germanOr(`Zahlung ${reminder.title} ${when}`, `${reminder.title} payment ${when}`))}</DialogTitle>
-          <DialogDescription>{tr ? `${date} tarihli ödeme. Yapıldı mı?` : germanOr(`Zahlung fällig am ${date}. Wurde sie geleistet?`, `Payment due on ${date}. Has it been made?`)}</DialogDescription>
+          <DialogTitle>{reminder.title}</DialogTitle>
+          <DialogDescription>{income ? (tr ? `${date} tarihli gelirin geldi mi?` : germanOr(`Ist die Einnahme vom ${date} eingegangen?`, `Did your income of ${date} arrive?`)) : (tr ? `${date} tarihli ödemeyi yaptın mı?` : germanOr(`Hast du die Zahlung vom ${date} geleistet?`, `Did you make the payment of ${date}?`))}</DialogDescription>
         </DialogHeader>
-        <p className="reminder-amount m-0">{income ? "+" : "−"}{money}</p>
-        <DialogFooter className="flex-col gap-2 sm:flex-row">
-          <Button variant="ghost" onClick={later}>{tr ? "Sonra hatırlat" : localized("Remind me later")}</Button>
-          <Button variant="outline" onClick={() => setConfirming("skipped")}>{income ? (tr ? "Bu sefer gelmedi" : localized("Not received this time")) : (tr ? "Bu sefer ödemedim" : localized("Not paid this time"))}</Button>
-          <Button onClick={() => setConfirming("paid")}>{income ? (tr ? "Geldi" : localized("Received")) : (tr ? "Ödedim" : localized("Paid"))}</Button>
-        </DialogFooter>
+        <p className="reminder-sum">{income ? "+" : "−"}{money}</p>
+        <div className="reminder-actions">
+          <Button size="lg" onClick={() => setConfirming("paid")}><Check />{income ? (tr ? "Geldi" : localized("Received")) : (tr ? "Ödedim" : localized("Paid"))}</Button>
+          <Button size="lg" variant="outline" onClick={() => setConfirming("skipped")}>{income ? (tr ? "Bu sefer gelmedi" : localized("Not received this time")) : (tr ? "Bu sefer ödemedim" : localized("Not paid this time"))}</Button>
+          <Button variant="ghost" onClick={later}><Clock3 />{tr ? "Sonra hatırlat" : localized("Remind me later")}</Button>
+        </div>
       </DialogContent>
     </Dialog>
     <AlertDialog open={confirming !== null} onOpenChange={(open) => { if (!open && !busy) setConfirming(null); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{confirming === "paid" ? (tr ? "Ödendi olarak kaydedilsin mi?" : localized("Record as paid?")) : (tr ? "Bu dönem atlansın mı?" : localized("Skip this time?"))}</AlertDialogTitle>
+          <AlertDialogTitle>{confirming === "paid" ? (income ? (tr ? "Gelir kaydedilsin mi?" : localized("Record this income?")) : tr ? "Ödendi olarak kaydedilsin mi?" : localized("Record as paid?")) : (tr ? "Bu dönem atlansın mı?" : localized("Skip this time?"))}</AlertDialogTitle>
           <AlertDialogDescription>
             {confirming === "paid"
               ? (tr ? `“${reminder.title}” · ${money} · ${date}. İşlemlerine eklenecek.` : germanOr(`„${reminder.title}“ · ${money} · ${date}. Sie wird zu deinen Transaktionen hinzugefügt.`, `“${reminder.title}” · ${money} · ${date}. It will be added to your transactions.`))

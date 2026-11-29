@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { AccessError, getAcceptedFamilyRole, requireAppUser } from "@/lib/auth/authorization";
-import { safeProductUrl } from "@/lib/finance/wishlist";
+import { parseWishlistColor, safeProductUrl } from "@/lib/finance/wishlist";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 type Context = { params: Promise<{ wishlistId: string }> };
@@ -28,7 +28,7 @@ async function contextFor(context: Context) {
 export async function PATCH(request: Request, context: Context) {
   try {
     const { user, list, supabase } = await contextFor(context);
-    const body = await request.json() as { action?: unknown; itemId?: unknown; name?: unknown; note?: unknown; productUrl?: unknown; surprise?: unknown };
+    const body = await request.json() as { action?: unknown; itemId?: unknown; name?: unknown; note?: unknown; productUrl?: unknown; surprise?: unknown; color?: unknown };
     if (body.action === "add") {
       if (list.owner_user_id !== user.id) throw new AccessError("Only the list owner can add wishes.");
       const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -38,6 +38,14 @@ export async function PATCH(request: Request, context: Context) {
       const { error } = await supabase.from("wishlist_items").insert({ wishlist_id: list.id, name, note, product_url: productUrl });
       if (error) throw error;
       return NextResponse.json({ ok: true });
+    }
+    if (body.action === "color") {
+      if (list.owner_user_id !== user.id) throw new AccessError("Only the list owner can change the color.");
+      const color = parseWishlistColor(body.color);
+      if (color === undefined) return NextResponse.json({ error: "Invalid color." }, { status: 400 });
+      const { error } = await supabase.from("wishlists").update({ color }).eq("id", list.id).eq("owner_user_id", user.id);
+      if (error) throw error;
+      return NextResponse.json({ color });
     }
     if (body.action === "settings") {
       if (list.owner_user_id !== user.id) throw new AccessError("Only the list owner can change surprise mode.");

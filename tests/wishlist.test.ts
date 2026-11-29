@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isShareToken, publicWishlistItem, safeProductUrl, visibleWishlistItem } from "../lib/finance/wishlist.ts";
+import { parseWishlistColor, isShareToken, publicWishlistItem, safeProductUrl, visibleWishlistItem } from "../lib/finance/wishlist.ts";
 import { PLANS } from "../lib/billing/plans.ts";
 
 test("surprise mode never sends reservation state to its owner", () => {
@@ -36,4 +36,12 @@ test("link viewers never see reservations", () => {
   const visible = publicWishlistItem(item);
   assert.deepEqual(visible, { id: "wish", name: "Book", note: "", productUrl: null });
   assert.equal("reserved" in visible, false);
+});
+
+test("wishlist colors are limited to the known ones", () => {
+  assert.equal(parseWishlistColor("pink"), "pink");
+  assert.equal(parseWishlistColor(null), null);
+  assert.equal(parseWishlistColor(""), null);
+  assert.equal(parseWishlistColor("red; background:url(x)"), undefined);
+  assert.equal(parseWishlistColor(undefined), undefined);
 });

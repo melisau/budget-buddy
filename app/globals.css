@@ -420,7 +420,6 @@ body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !importa
 .dashboard-plans .plans-more { display: inline-block; margin-top: 10px; color: var(--c-t-4258d5); font-weight: 700; font-size: .85rem; }
 
 .brand-badge { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 999px; color: #fff; font-weight: 800; line-height: 1; }
-.recurring-reminder-dialog .reminder-amount { font-size: 1.6rem; font-weight: 800; }
 
 .category-shortcuts { display: grid; gap: 7px; min-width: 0; }
 .category-shortcuts-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--c-t-17213c); font-size: .74rem; font-weight: 700; }
@@ -492,6 +491,41 @@ body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !importa
 .family-upcoming-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .family-upcoming-title small { color: var(--muted-foreground); }
 .family-upcoming strong.income { color: var(--c-t-15803d); }
+
+/* Payment reminder */
+.reminder-pop[data-slot="dialog-content"] { max-width: min(400px, calc(100% - 2rem)); padding: 0 24px 22px; overflow: hidden; border: 0; border-radius: 26px; text-align: center; box-shadow: 0 30px 80px rgb(23 33 60 / .3); }
+.reminder-pop > [data-slot="dialog-close"] { color: #fff; opacity: .9; }
+.reminder-hero { position: relative; display: grid; justify-items: center; gap: 12px; margin: 0 -24px; padding: 30px 24px 22px; background: radial-gradient(circle at 85% 0%, rgb(255 255 255 / .2), transparent 45%), linear-gradient(135deg, #5b72ee, #3a35b0); }
+.reminder-pop.income .reminder-hero { background: radial-gradient(circle at 85% 0%, rgb(255 255 255 / .2), transparent 45%), linear-gradient(135deg, #2fa585, #14604c); }
+.reminder-icon { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 22px; background: #fff; color: #4258d5; box-shadow: 0 12px 28px rgb(16 24 56 / .28); animation: reminder-ring 1.1s .25s ease-in-out 1; }
+.reminder-pop.income .reminder-icon { color: #1d7a62; }
+.reminder-icon svg:not(.brand-icon) { width: 34px; height: 34px; }
+.reminder-when { display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px; border-radius: 999px; background: rgb(16 24 56 / .32); color: #fff; font-size: .85rem; font-weight: 650; }
+.reminder-when.late { background: #a32d2d; }
+.reminder-when svg { width: 15px; height: 15px; }
+.reminder-pop [data-slot="dialog-header"] { gap: 5px; padding-top: 4px; text-align: center; }
+.reminder-pop [data-slot="dialog-title"] { font-size: 1.3rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.reminder-sum { margin: 0; color: var(--c-t-17213c); font-size: 2.3rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.reminder-actions { display: grid; gap: 9px; margin-top: 4px; }
+.reminder-actions [data-slot="button"] { width: 100%; border-radius: 14px; }
+.reminder-actions [data-size="lg"] { height: 50px; font-size: 1rem; font-weight: 650; }
+.reminder-actions [data-variant="outline"] { border-color: var(--c-s-dfe3ed); background: transparent; }
+@keyframes reminder-ring { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-11deg); } 32% { transform: rotate(9deg); } 50% { transform: rotate(-6deg); } 68% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .reminder-icon { animation: none; } }
+
+/* Category rule preview */
+.rule-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 11px 14px; border-radius: 12px; background: var(--c-s-eef0ff); color: var(--c-t-4f596f); font-size: .86rem; }
+.rule-preview svg { width: 15px; height: 15px; }
+.rule-preview b { color: var(--c-t-4258d5); }
+
+/* Wishlist card colors */
+.tint-blue { --tint: #4258d5; } .tint-green { --tint: #249779; } .tint-yellow { --tint: #d9a400; }
+.tint-orange { --tint: #e0742f; } .tint-pink { --tint: #d4538a; } .tint-purple { --tint: #7a5be0; }
+.wishlist-card[class*="tint-"] { border-color: color-mix(in srgb, var(--tint) 32%, var(--c-s-ffffff)); background: color-mix(in srgb, var(--tint) 13%, var(--c-s-ffffff)); }
+.wishlist-swatches { display: flex; gap: 9px; }
+.wishlist-swatches button { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--c-s-dfe3ed); border-radius: 50%; background: color-mix(in srgb, var(--tint, transparent) 45%, var(--c-s-ffffff)); color: var(--c-t-17213c); }
+.wishlist-swatches button[aria-pressed="true"] { outline: 2px solid var(--c-t-4258d5); outline-offset: 2px; }
+.wishlist-swatches svg { width: 16px; height: 16px; }
 
 /* Automatic instructions */
 .recurring-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
