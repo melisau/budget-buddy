@@ -2,6 +2,7 @@ import 'package:budgetbuddy/core/theme.dart';
 import 'package:budgetbuddy/features/brand_badge.dart';
 import 'package:budgetbuddy/features/brand_icons.dart';
 import 'package:budgetbuddy/features/common.dart';
+import 'package:budgetbuddy/features/family_shared.dart';
 import 'package:budgetbuddy/features/goals.dart';
 import 'package:budgetbuddy/features/plan_math.dart';
 import 'package:budgetbuddy/features/recurring.dart';
@@ -76,6 +77,28 @@ Future<void> _pump(WidgetTester tester, Widget screen) async {
             },
             'allowance' => {
               'plan': {'monthly_amount': 10000, 'savings_percent': 20},
+            },
+            'family/g/shopping' => {
+              'sharedGoals': [
+                {
+                  'id': 't',
+                  'name': 'Tatil',
+                  'progress': 24,
+                  'sharedByUserId': 'u',
+                },
+              ],
+            },
+            'family/g/upcoming' => {
+              'upcoming': [
+                {
+                  'id': 'n',
+                  'title': 'Netflix',
+                  'ownerUserId': 'u',
+                  'amount': 200,
+                  'type': 'expense',
+                  'nextDate': '2026-12-01',
+                },
+              ],
             },
             _ => {'groups': <Item>[]},
           },
@@ -175,5 +198,58 @@ void main() {
     expect(find.text('33 gün kaldı'), findsOneWidget);
     expect(find.textContaining('Planın ayda'), findsOneWidget);
     expect(find.text('Para ekle'), findsOneWidget);
+  });
+
+  testWidgets('save stays visible with the keyboard open', (tester) async {
+    await _pump(
+      tester,
+      Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: RecurringForm(data: _data, onSubmit: (_) async {}),
+      ),
+    );
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getBottomLeft(find.text('Kaydet')).dy, lessThan(812 - 320));
+  });
+
+  testWidgets('the row of suggestions shows an arrow that scrolls it', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      Scaffold(
+        body: RecurringForm(data: _data, onSubmit: (_) async {}),
+      ),
+    );
+    expect(find.byIcon(Icons.chevron_left), findsNothing);
+    final before = tester.getTopLeft(find.text('Spotify')).dx;
+    await tester.tap(find.byIcon(Icons.chevron_right).first);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Spotify')).dx, lessThan(before));
+    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
+  });
+
+  testWidgets('family page shows shared goals without amounts', (tester) async {
+    await _pump(
+      tester,
+      const Scaffold(
+        body: FamilyShared(
+          group: {
+            'id': 'g',
+            'members': [
+              {'userId': 'u', 'name': 'Deniz'},
+            ],
+          },
+        ),
+      ),
+    );
+    expect(find.text('Tatil · Deniz'), findsOneWidget);
+    expect(find.text('%24'), findsOneWidget);
+    expect(find.text('Netflix'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
