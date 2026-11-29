@@ -992,6 +992,8 @@ export const de: Record<string, string> = {
   "Spending this month": "Ausgaben diesen Monat",
   "over the limit": "über dem Limit",
   "left": "übrig",
+  "Back to this month": "Zurück zu diesem Monat",
+  "Back to default": "Auf Standard zurücksetzen",
   "Background color": "Hintergrundfarbe",
   "No color": "Keine Farbe",
   "Color changed.": "Farbe geändert.",
