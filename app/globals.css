@@ -719,12 +719,12 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 .land-bar .land-nav nav > a:hover { background: var(--c-s-f5f7fb); color: var(--c-t-17213c); }
 .land-actions { display: flex; align-items: center; justify-self: end; gap: 8px; }
 /* Sign in: on hover the label slides out to the right and a copy of it comes in from the left while the blue deepens. */
-.land-bar .land-actions .land-sign-in { display: inline-flex; align-items: center; height: 46px; padding: 0 28px; border-radius: var(--radius-md, .375rem); background: linear-gradient(100deg, #4258d5 0%, #4258d5 45%, #6a4fe0 100%) 0 0 / 220% 100%; color: #fff; font-size: .95rem; font-weight: 650; box-shadow: 0 4px 14px rgb(66 88 213 / .25); transition: background-position .45s ease, box-shadow .3s ease, transform .3s ease; }
-.land-sign-in span { position: relative; display: block; margin-inline: -28px; padding-inline: 28px; height: 1.5em; overflow: hidden; color: transparent; line-height: 1.5; }
-.land-sign-in span::before, .land-sign-in span::after { content: attr(data-text) / ""; position: absolute; inset: 0 28px; white-space: nowrap; color: #fff; transition: transform .4s cubic-bezier(.6, 0, .2, 1); }
-.land-sign-in span::after { transform: translateX(calc(-100% - 34px)); }
-.land-bar .land-actions .land-sign-in:is(:hover, :focus-visible) { background-position: 100% 0; box-shadow: 0 10px 26px rgb(84 80 220 / .38); }
-.land-sign-in:is(:hover, :focus-visible) span::before { transform: translateX(calc(100% + 34px)); }
+.land-bar .land-actions .land-sign-in { display: inline-flex; align-items: center; height: 40px; padding: 0 20px; border-radius: var(--radius-md, .375rem); background: linear-gradient(100deg, #4258d5 0%, #4258d5 45%, #6a4fe0 100%) 0 0 / 220% 100%; color: #fff; font-size: .95rem; font-weight: 650; transition: background-position .45s ease, box-shadow .3s ease, transform .3s ease; }
+.land-sign-in span { position: relative; display: block; margin-inline: -20px; padding-inline: 20px; height: 1.5em; overflow: hidden; color: transparent; line-height: 1.5; }
+.land-sign-in span::before, .land-sign-in span::after { content: attr(data-text) / ""; position: absolute; inset: 0 20px; white-space: nowrap; color: #fff; transition: transform .4s cubic-bezier(.6, 0, .2, 1); }
+.land-sign-in span::after { transform: translateX(calc(-100% - 26px)); }
+.land-bar .land-actions .land-sign-in:is(:hover, :focus-visible) { background-position: 100% 0; box-shadow: 0 6px 18px rgb(84 80 220 / .3); }
+.land-sign-in:is(:hover, :focus-visible) span::before { transform: translateX(calc(100% + 26px)); }
 .land-sign-in:is(:hover, :focus-visible) span::after { transform: none; }
 .land-bar .land-actions .land-sign-in:active { transform: scale(.97); }
 .land-sign-in:focus-visible { outline: 3px solid rgb(66 88 213 / .4); outline-offset: 3px; }
@@ -848,6 +848,11 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
   .chart-scroll.week .chart-canvas { width: 520px; }
   .chart-scroll.month .chart-canvas { min-width: 440px; }
 }
+
+/* Landing: the hero's tint reaches the window's edges instead of stopping at the content's width. */
+.landing main { overflow-x: clip; }
+.landing .hero { position: relative; isolation: isolate; background: none; }
+.landing .hero::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); background: radial-gradient(circle at 76% 25%, var(--c-s-eef0ff), transparent 38%); pointer-events: none; }
 
 /* Dashboard view window */
 .view-settings-dialog[data-slot="dialog-content"] { gap: 18px; max-width: min(460px, calc(100% - 2rem)); max-height: 92dvh; overflow-y: auto; border-radius: 22px; background: var(--c-s-ffffff); }
