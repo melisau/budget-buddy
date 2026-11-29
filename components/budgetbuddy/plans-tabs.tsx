@@ -23,6 +23,6 @@ export function PlansTabs({ active }: { active: "budgets" | "goals" }) {
     <nav role="tablist" aria-label={tr ? "Bütçe ve hedefler" : localized("Budgets and goals")}>
       {tabs.map(({ id, href, icon: Icon, label }) => <Link key={id} href={href} role="tab" aria-selected={id === active} className={id === active ? "active" : ""}><Icon aria-hidden="true" />{label}</Link>)}
     </nav>
-    <p>{current.hint}</p>
+    {active === "budgets" && <p>{current.hint}</p>}
   </div>;
 }
