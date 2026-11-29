@@ -528,6 +528,8 @@ body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !importa
 .recurring-presets button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px 4px 5px; border: 1px solid var(--c-s-dfe3ed); border-radius: 999px; background: var(--c-s-ffffff); color: var(--c-t-17213c); font-size: .85rem; cursor: pointer; }
 .recurring-presets button:hover { background: var(--c-s-f5f7fb); }
 .recurring-presets button[aria-pressed="true"] { border-color: currentColor; background: var(--c-s-eef0ff); font-weight: 600; }
+.recurring-presets i svg:not(.brand-icon) { width: 17px; height: 17px; color: var(--c-t-5267df); }
+[data-slot="dropdown-menu-content"] { border-color: var(--c-s-e6e9f2); }
 .recurring-presets i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--c-s-f5f7fb); font-style: normal; }
 .empty-accounts .recurring-presets { justify-content: center; margin-top: 12px; }
 @media (max-width: 767px) {
