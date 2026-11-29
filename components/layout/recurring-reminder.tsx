@@ -2,7 +2,7 @@
 
 import { useCallback, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { BellRing, CalendarClock, Check, Clock3 } from "lucide-react";
+import { BellRing, Check, Clock3 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandBadge } from "@/components/budgetbuddy/brand-badge";
 import { LanguageContext } from "@/components/providers/language-provider";
@@ -78,19 +78,22 @@ export function RecurringReminder() {
   return <>
     <Dialog open={confirming === null} onOpenChange={(open) => { if (!open) later(); }}>
       <DialogContent className={`reminder-pop ${income ? "income" : "expense"}`}>
-        <div className="reminder-hero">
+        <DialogHeader className="reminder-head">
           <span className="reminder-icon">{brandFor(reminder.title) ? <BrandBadge name={reminder.title} size={34} /> : <BellRing aria-hidden="true" />}</span>
-          <span className={`reminder-when ${days < 0 ? "late" : ""}`}><CalendarClock aria-hidden="true" />{when}</span>
-        </div>
-        <DialogHeader>
-          <DialogTitle>{reminder.title}</DialogTitle>
-          <DialogDescription>{income ? (tr ? `${date} tarihli gelirin geldi mi?` : germanOr(`Ist die Einnahme vom ${date} eingegangen?`, `Did your income of ${date} arrive?`)) : (tr ? `${date} tarihli ödemeyi yaptın mı?` : germanOr(`Hast du die Zahlung vom ${date} geleistet?`, `Did you make the payment of ${date}?`))}</DialogDescription>
+          <div>
+            <small>{income ? (tr ? "Gelir hatırlatması" : localized("Income reminder")) : (tr ? "Ödeme hatırlatması" : localized("Payment reminder"))}</small>
+            <DialogTitle>{reminder.title}</DialogTitle>
+          </div>
         </DialogHeader>
-        <p className="reminder-sum">{income ? "+" : "−"}{money}</p>
+        <dl className="reminder-facts">
+          <div><dt>{tr ? "Tutar" : localized("Amount")}</dt><dd className="sum">{income ? "+" : "−"}{money}</dd></div>
+          <div><dt>{tr ? "Tarih" : localized("Date")}</dt><dd>{date}<span className={`reminder-when ${days < 0 ? "late" : ""}`}>{when}</span></dd></div>
+        </dl>
+        <DialogDescription>{income ? (tr ? "Bu gelir hesabına geçti mi?" : localized("Did this income arrive?")) : (tr ? "Bu ödemeyi yaptın mı?" : localized("Did you make this payment?"))}</DialogDescription>
         <div className="reminder-actions">
           <Button size="lg" onClick={() => setConfirming("paid")}><Check />{income ? (tr ? "Geldi" : localized("Received")) : (tr ? "Ödedim" : localized("Paid"))}</Button>
-          <Button size="lg" variant="outline" onClick={() => setConfirming("skipped")}>{income ? (tr ? "Bu sefer gelmedi" : localized("Not received this time")) : (tr ? "Bu sefer ödemedim" : localized("Not paid this time"))}</Button>
-          <Button variant="ghost" onClick={later}><Clock3 />{tr ? "Sonra hatırlat" : localized("Remind me later")}</Button>
+          <Button variant="outline" onClick={() => setConfirming("skipped")}>{income ? (tr ? "Bu sefer gelmedi" : localized("Not received this time")) : (tr ? "Bu sefer ödemedim" : localized("Not paid this time"))}</Button>
+          <Button variant="outline" onClick={later}><Clock3 />{tr ? "Sonra hatırlat" : localized("Remind me later")}</Button>
         </div>
       </DialogContent>
     </Dialog>
