@@ -36,10 +36,45 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   });
 
-  Future<void> _send() async {
-    final question = _input.text.trim();
+  List<(IconData, String)> get _examples => [
+    (
+      Icons.trending_up,
+      tx(
+        'Nerede fazla harcıyorum?',
+        'Where am I overspending?',
+        'Wo gebe ich zu viel aus?',
+      ),
+    ),
+    (
+      Icons.calendar_month_outlined,
+      tx(
+        'Bu ayı geçen ayla karşılaştır.',
+        'Compare this month with last month.',
+        'Vergleiche diesen Monat mit dem letzten.',
+      ),
+    ),
+    (
+      Icons.savings_outlined,
+      tx(
+        'Ayda ₺2.000 nasıl biriktirebilirim?',
+        'How can I save 2,000 a month?',
+        'Wie kann ich 2.000 im Monat sparen?',
+      ),
+    ),
+    (
+      Icons.receipt_long_outlined,
+      tx(
+        'En büyük giderlerim neler?',
+        'What are my largest expenses?',
+        'Was sind meine größten Ausgaben?',
+      ),
+    ),
+  ];
+
+  Future<void> _send([String? example]) async {
+    final question = (example ?? _input.text).trim();
     if (question.length < 2 || _busy) return;
-    _input.clear();
+    if (example == null) _input.clear();
     setState(() {
       _busy = true;
       _messages.add((mine: true, text: question));
@@ -48,7 +83,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     try {
       final result = await ref.read(apiProvider).post('assistant', {
         'question': question,
-        'language': 'tr',
+        'language': I18n.language.value == 'tr' ? 'tr' : 'en',
         'conversationId': ?_conversationId,
       });
       final session = result['session'] as Map<String, dynamic>?;
@@ -74,17 +109,57 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       children: [
         Expanded(
           child: _messages.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Text(
+              ? ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 28, 16, 16),
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: context.soft,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Icon(
+                          Icons.auto_awesome,
+                          size: 30,
+                          color: context.accent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
                       t(
                         'Harcamalarını sor, sade bir açıklama al.\nYatırım tavsiyesi vermez.',
                       ),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: context.muted, fontSize: 16),
                     ),
-                  ),
+                    const SizedBox(height: 22),
+                    for (final (icon, text) in _examples)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            leading: Icon(icon, color: context.accent),
+                            title: Text(
+                              text,
+                              style: TextStyle(
+                                color: context.ink,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            trailing: Icon(
+                              Icons.arrow_upward,
+                              size: 18,
+                              color: context.muted,
+                            ),
+                            onTap: _busy ? null : () => _send(text),
+                          ),
+                        ),
+                      ),
+                  ],
                 )
               : ListView.builder(
                   controller: _scroll,
@@ -159,7 +234,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                 const SizedBox(width: 8),
                 IconButton.filled(
                   tooltip: t('Gönder'),
-                  onPressed: _busy ? null : _send,
+                  onPressed: _busy ? null : () => _send(),
                   icon: const Icon(Icons.send_rounded),
                 ),
               ],
