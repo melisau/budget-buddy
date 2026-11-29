@@ -581,19 +581,17 @@ body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !importa
 .land-bar .land-nav nav > a { padding: 9px 14px; border-radius: 10px; color: var(--c-t-5f6982); font-size: .94rem; font-weight: 550; transition: color .15s, background .15s; }
 .land-bar .land-nav nav > a:hover { background: var(--c-s-f5f7fb); color: var(--c-t-17213c); }
 .land-actions { display: flex; align-items: center; justify-self: end; gap: 8px; }
-/* Sign in: a light fill spreads from the arrow's circle on hover while the arrow flies through. */
-.land-bar .land-actions .land-sign-in { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 14px; height: 46px; padding: 0 6px 0 22px; overflow: hidden; border-radius: 999px; background: #4258d5; color: #fff; font-size: .95rem; font-weight: 650; box-shadow: 0 6px 18px rgb(66 88 213 / .28); transition: color .3s, box-shadow .3s, transform .3s; }
-.land-sign-in::before { content: ""; position: absolute; z-index: -1; top: 6px; right: 6px; width: 34px; height: 34px; border-radius: 50%; background: #fff; transition: transform .45s cubic-bezier(.2, .8, .2, 1), background .3s; }
-.land-sign-in i { position: relative; display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; color: #4258d5; }
-.land-sign-in i svg { grid-area: 1 / 1; width: 17px; height: 17px; transition: transform .35s cubic-bezier(.2, .8, .2, 1), color .3s; }
-.land-sign-in i svg:first-child { transform: translateX(-30px); }
-.land-bar .land-actions .land-sign-in:is(:hover, :focus-visible) { transform: translateY(-1px); color: #2b3ba8; box-shadow: 0 10px 26px rgb(66 88 213 / .34), inset 0 0 0 1.5px #4258d5; }
-.land-sign-in:is(:hover, :focus-visible)::before { transform: scale(9); background: #eef0ff; }
-.land-sign-in:is(:hover, :focus-visible) i svg:first-child { transform: none; }
-.land-sign-in:is(:hover, :focus-visible) i svg:last-child { transform: translateX(30px); }
-.land-bar .land-actions .land-sign-in:active { transform: translateY(0) scale(.98); }
+/* Sign in: on hover the label rolls up to a copy of itself while the blue deepens. */
+.land-bar .land-actions .land-sign-in { display: inline-flex; align-items: center; height: 46px; padding: 0 28px; border-radius: 999px; background: linear-gradient(100deg, #4258d5 0%, #4258d5 45%, #6a4fe0 100%) 0 0 / 220% 100%; color: #fff; font-size: .95rem; font-weight: 650; box-shadow: 0 4px 14px rgb(66 88 213 / .25); transition: background-position .45s ease, box-shadow .3s ease, transform .3s ease; }
+.land-sign-in span { position: relative; display: block; height: 1.5em; overflow: hidden; color: transparent; line-height: 1.5; }
+.land-sign-in span::before, .land-sign-in span::after { content: attr(data-text) / ""; position: absolute; inset: 0; color: #fff; transition: transform .4s cubic-bezier(.6, 0, .2, 1); }
+.land-sign-in span::after { transform: translateY(110%); }
+.land-bar .land-actions .land-sign-in:is(:hover, :focus-visible) { transform: translateY(-2px); background-position: 100% 0; box-shadow: 0 10px 26px rgb(84 80 220 / .38); }
+.land-sign-in:is(:hover, :focus-visible) span::before { transform: translateY(-110%); }
+.land-sign-in:is(:hover, :focus-visible) span::after { transform: none; }
+.land-bar .land-actions .land-sign-in:active { transform: scale(.97); }
 .land-sign-in:focus-visible { outline: 3px solid rgb(66 88 213 / .4); outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .land-sign-in, .land-sign-in::before, .land-sign-in i svg { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .land-bar .land-actions .land-sign-in, .land-sign-in span::before, .land-sign-in span::after { transition: none; } .land-bar .land-actions .land-sign-in:is(:hover, :focus-visible) { transform: none; } }
 .land-menu-actions { display: none; }
 @media (max-width: 1000px) {
   .land-bar .land-nav nav > a { padding-inline: 9px; }
@@ -607,3 +605,21 @@ body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !importa
   .land-menu-actions [data-slot="button"] { height: 44px; min-width: 0; white-space: normal; }
 }
 .landing .hero-btns [data-variant="outline"], .land-menu-actions [data-variant="outline"] { border-color: var(--c-s-dfe3ed); background: var(--c-s-ffffff); }
+
+/* Landing: tighter vertical rhythm, one shared left edge, left-aligned section titles */
+.landing .hero { padding-bottom: 64px; }
+.landing .section { max-width: 1240px; padding-block: 72px; }
+.landing .section > header { max-width: none; margin: 0 0 34px; text-align: left; }
+.landing .section > header > p { max-width: 620px; }
+/* The gray band reaches both edges; its content keeps the shared left edge. */
+.landing .how { max-width: none; padding-inline: max(28px, calc((100% - 1184px) / 2)); }
+.landing .how > div { max-width: none; }
+.landing .trial-access { max-width: none; margin: 0 0 26px; }
+.landing .cta { max-width: 1184px; }
+@media (max-width: 900px) {
+  .landing .hero { padding-bottom: 48px; }
+  .landing .section { padding-block: 56px; }
+  .landing .section > header { margin-bottom: 26px; }
+  .landing .section, .landing .how { padding-inline: 20px; }
+  .landing .cta { margin-inline: 20px; }
+}

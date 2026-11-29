@@ -120,7 +120,7 @@ export function LandingScreen({ go }: { go: Navigate }) {
             </div>
           </nav>
           <div className="land-actions">
-            <Link href="/sign-in" className="land-sign-in"><span>{t("Sign in")}</span><i aria-hidden="true"><ArrowRight /><ArrowRight /></i></Link>
+            <Link href="/sign-in" className="land-sign-in"><span data-text={t("Sign in")}>{t("Sign in")}</span></Link>
           </div>
           <button
             type="button"
