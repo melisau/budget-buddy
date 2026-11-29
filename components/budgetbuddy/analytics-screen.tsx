@@ -1,62 +1,178 @@
 "use client";
 
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, PiggyBank, Wallet } from "lucide-react";
 import { useFinanceDataVersion } from "@/lib/finance/data-events";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { TrendingUp } from "lucide-react";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
+import { CategoryBars, ChartLegend, FlowChart, PaceChart, WeekdayBars, type FlowShow } from "@/components/budgetbuddy/analytics-charts";
 import { formatCurrency } from "@/lib/finance/currency";
-import { Input } from "@/components/ui/input";
+import type { AnalyticsOverview } from "@/lib/finance/analytics-overview";
+import type { Series } from "@/lib/finance/analytics-series";
+import { categoryDisplayName } from "@/lib/finance/category-names";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import type { Currency } from "@/types/finance";
-import { localized, germanOr } from "@/lib/i18n/localized";
+import { germanOr, localeOf, localized } from "@/lib/i18n/localized";
 
 type Budget = { id: string; categoryName: string; spent: number; limit: number; usage: number; status: "safe" | "approaching" | "critical" | "exceeded" };
-type AnalyticsData = { filters: { month: string; period: number; scope: string; accountId: string; currency: Currency; budgetCurrency: Currency; accounts: { id: string; name: string; currency: Currency }[]; familyGroups: { id: string; name: string }[]; currencies: Currency[] }; summary: { income: number; expenses: number; savingsRate: number }; monthly: { month: string; income: number; expense: number }[]; series: { granularity: "week" | "month"; points: { start: string; end: string; income: number; expense: number }[] }; largest: { id: string; title: string; category: string; amount: number; date: string }[]; budgets: Budget[] };
-const currentMonth = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date());
+type AnalyticsData = {
+  filters: { month: string; period: number; scope: string; accountId: string; currency: Currency; budgetCurrency: Currency; accounts: { id: string; name: string; currency: Currency }[]; familyGroups: { id: string; name: string }[]; currencies: Currency[] };
+  series: Series; overview: AnalyticsOverview; budgets: Budget[];
+};
+const PERIODS = ["1", "3", "6", "12"] as const;
+const CATEGORY_LIMIT = 6;
+const currentMonth = () => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date());
 const statusClass = { safe: "green", approaching: "amber", critical: "amber", exceeded: "red" };
+const date = (value: string) => new Date(`${value}T00:00:00Z`);
+function shiftMonth(month: string, by: number) {
+  const [year, number] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number - 1 + by, 1)).toISOString().slice(0, 7);
+}
 
 export function AnalyticsScreen() {
-  const t = useT(); const { language } = useContext(LanguageContext); const tr = language === "tr"; const locale = tr ? "tr-TR" : localized("en-US");
-  const [period, setPeriod] = useState("6"); const [month, setMonth] = useState(currentMonth); const [scope, setScope] = useState("personal"); const [accountId, setAccountId] = useState("all"); const [currency, setCurrency] = useState<Currency>("TRY");
+  const t = useT(); const { language } = useContext(LanguageContext); const tr = language === "tr"; const locale = localeOf(language);
+  const [period, setPeriod] = useState<string>("1"); const [month, setMonth] = useState(currentMonth); const [scope, setScope] = useState("personal"); const [accountId, setAccountId] = useState("all"); const [currency, setCurrency] = useState<Currency>("TRY");
   const [data, setData] = useState<AnalyticsData | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null);
+  const [show, setShow] = useState<FlowShow>("all");
+  const [allCategories, setAllCategories] = useState(false);
   const dataVersion = useFinanceDataVersion();
-  useEffect(() => { const controller = new AbortController(); const params = new URLSearchParams({ period, month, scope, account: accountId, currency }); void fetch(`/api/analytics?${params}`, { cache: "no-store", signal: controller.signal }).then(async (response) => { const payload = await response.json() as AnalyticsData & { error?: string }; if (!response.ok) throw new Error(payload.error); setData(payload); setError(null); if (payload.filters.accountId !== accountId) setAccountId(payload.filters.accountId); if (payload.filters.currency !== currency) setCurrency(payload.filters.currency); }).catch((reason) => { if (!(reason instanceof DOMException && reason.name === "AbortError")) setError(tr ? "Analizler yüklenemedi." : (reason instanceof Error ? reason.message : "Unable to load analytics.")); }).finally(() => { if (!controller.signal.aborted) setLoading(false); }); return () => controller.abort(); }, [accountId, currency, month, period, scope, tr, dataVersion]);
-  const money = (value: number) => formatCurrency(value, data?.filters.currency ?? currency, language);
-  const chart = useMemo(() => {
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({ period, month, scope, account: accountId, currency });
+    void fetch(`/api/analytics?${params}`, { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        const payload = await response.json() as AnalyticsData & { error?: string };
+        if (!response.ok) throw new Error(payload.error);
+        setData(payload); setError(null);
+        if (payload.filters.accountId !== accountId) setAccountId(payload.filters.accountId);
+        if (payload.filters.currency !== currency) setCurrency(payload.filters.currency);
+      })
+      .catch((reason) => { if (!(reason instanceof DOMException && reason.name === "AbortError")) setError(tr ? "Analizler yüklenemedi." : localized("Unable to load analytics.")); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [accountId, currency, month, period, scope, tr, dataVersion]);
+
+  const shown = data?.filters.currency ?? currency;
+  const money = (value: number) => formatCurrency(value, shown, language);
+  const compact = (value: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  const percent = (value: number, digits = 0) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: digits }).format(value);
+  const changePercent = (value: number) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" }).format(value);
+  const dayText = (value: string, long = false) => new Intl.DateTimeFormat(locale, { day: "numeric", month: long ? "long" : "short", timeZone: "UTC" }).format(date(value));
+  const monthText = (value: string, style: "long" | "short" = "long", year = true) => new Intl.DateTimeFormat(locale, { month: style, year: year ? (style === "long" ? "numeric" : "2-digit") : undefined, timeZone: "UTC" }).format(date(`${value.slice(0, 7)}-01`));
+
+  const points = (() => {
     const series = data?.series;
-    const day = new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" });
-    const short = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
-    const monthName = new Intl.DateTimeFormat(locale, { month: "short", year: data?.filters.period === 12 ? "2-digit" : undefined, timeZone: "UTC" });
-    const date = (value: string) => new Date(`${value}T00:00:00Z`);
-    const points = (series?.points ?? []).map((point) => {
-      const sameMonth = point.start.slice(0, 7) === point.end.slice(0, 7);
-      const label = series?.granularity === "month" ? monthName.format(date(point.start)) : sameMonth ? `${day.format(date(point.start))}–${short.format(date(point.end))}` : `${short.format(date(point.start))}–${short.format(date(point.end))}`;
-      return { ...point, label };
+    const format = (options: Intl.DateTimeFormatOptions, value: string) => new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(date(value));
+    return (series?.points ?? []).map((point) => {
+      if (series?.granularity === "day") return { ...point, label: String(Number(point.start.slice(8))), title: format({ weekday: "long", day: "numeric", month: "long" }, point.start) };
+      if (series?.granularity === "month") return { ...point, label: format({ month: "short", year: series.points.length === 12 ? "2-digit" : undefined }, point.start), title: format({ month: "long", year: "numeric" }, point.start) };
+      const range = `${format({ day: "numeric", month: "short" }, point.start)} – ${format({ day: "numeric", month: "short" }, point.end)}`;
+      return { ...point, label: format({ day: "numeric", month: "short" }, point.start), title: range };
     });
-    return { points, bars: points.length <= 6, granularity: series?.granularity ?? "month" };
-  }, [data?.series, data?.filters.period, locale]);
-  const chartTitle = period === "1" ? (tr ? "Bu ay, haftalık" : localized("This month, by week")) : chart.granularity === "week" ? (tr ? `Son ${period} ay, haftalık` : germanOr(`Letzte ${period} Monate, wöchentlich`, `Last ${period} months, by week`)) : (tr ? `Son ${period} ay, aylık` : germanOr(`Letzte ${period} Monate, monatlich`, `Last ${period} months, by month`));
-  const monthLabel = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+  })();
+
+  const overview = data?.overview;
+  const ended = data?.filters ?? { month, period: Number(period) };
+  const rangeText = ended.period === 1 ? monthText(`${ended.month}-01`) : `${monthText(`${shiftMonth(ended.month, 1 - ended.period)}-01`)} – ${monthText(`${ended.month}-01`)}`;
+  const granularity = data?.series.granularity ?? "day";
+  const granularityText = granularity === "day" ? (tr ? "gün gün" : localized("day by day")) : granularity === "week" ? (tr ? "haftalık" : localized("by week")) : (tr ? "aylık" : localized("by month"));
+  const comparedWith = ended.period === 1 ? (tr ? "geçen aya göre" : localized("vs last month")) : tr ? `önceki ${ended.period} aya göre` : germanOr(`ggü. vorherigen ${ended.period} Monaten`, `vs previous ${ended.period} months`);
+  const compareNote = overview?.running ? (tr ? "aynı güne kadar" : localized("up to the same day")) : "";
+
+  /** Relative change, or null when there is too little before to compare with (over ten times says nothing). */
+  const change = (now: number, before: number) => (before > 0 && now <= before * 10 ? (now - before) / before : null);
+  const incomeChange = overview ? change(overview.toDate.income, overview.previous.income) : null;
+  const expenseChange = overview ? change(overview.toDate.expense, overview.previous.expense) : null;
+  const delta = (value: number | null, upIsGood: boolean) => value === null
+    ? <small>{tr ? "Önceki dönemle karşılaştırılamıyor" : localized("Cannot be compared with the previous period")}</small>
+    : <small><em className={Math.round(value * 100) === 0 ? "" : (value > 0) === upIsGood ? "better" : "worse"}>{value > 0 ? <ArrowUpRight aria-hidden="true" /> : value < 0 ? <ArrowDownRight aria-hidden="true" /> : null}{changePercent(value)}</em> {comparedWith}{compareNote && `, ${compareNote}`}</small>;
+
+  const names = { income: t("Income"), expense: t("Expenses"), net: tr ? "Net" : localized("Net") };
+  const paceNames = { current: tr ? "Bu dönem" : localized("This period"), previous: tr ? "Önceki dönem" : localized("Previous period") };
+  const pace = (overview?.pace ?? []).map((entry, index) => ({ ...entry, label: granularity === "month" && points[index] ? points[index].label : granularity === "day" ? String(index + 1) : tr ? `${index + 1}. hafta` : germanOr(`Woche ${index + 1}`, `Week ${index + 1}`) }));
+  const lastPace = [...pace].reverse().find((entry) => entry.current !== null);
+  const paceGap = lastPace && lastPace.previous !== null && lastPace.current !== null ? lastPace.current - lastPace.previous : null;
+
+  const categories = overview?.categories ?? [];
+  const visible = allCategories ? categories : categories.slice(0, CATEGORY_LIMIT);
+  const rest = allCategories ? [] : categories.slice(CATEGORY_LIMIT);
+  const largestAmount = categories[0]?.amount ?? 1;
+  const categoryRow = (entry: { name: string; amount: number; share: number; previous: number; count: number }) => {
+    const value = change(entry.amount, entry.previous);
+    return {
+      name: entry.name, value: money(entry.amount), share: percent(entry.share), width: entry.amount / largestAmount,
+      note: tr ? `${entry.count} işlem` : germanOr(entry.count === 1 ? "1 Transaktion" : `${entry.count} Transaktionen`, entry.count === 1 ? "1 transaction" : `${entry.count} transactions`),
+      change: value === null || Math.round(value * 100) === 0 ? null : { text: changePercent(value), worse: value > 0 },
+    };
+  };
+  const categoryRows = visible.map((entry) => categoryRow({ ...entry, name: categoryDisplayName(entry.name, language) === entry.name ? t(entry.name) : categoryDisplayName(entry.name, language) }));
+  if (rest.length) categoryRows.push(categoryRow(rest.reduce((sum, entry) => ({ ...sum, amount: sum.amount + entry.amount, share: sum.share + entry.share, previous: sum.previous + entry.previous, count: sum.count + entry.count }), { name: tr ? `Diğer (${rest.length})` : germanOr(`Sonstige (${rest.length})`, `Other (${rest.length})`), amount: 0, share: 0, previous: 0, count: 0 })));
+
+  const weekdays = overview?.weekdays ?? [];
+  const topWeekday = Math.max(0, ...weekdays.map((entry) => entry.average));
+  // 2024-01-01 is a Monday.
+  const weekdayName = (index: number, style: "short" | "long") => new Intl.DateTimeFormat(locale, { weekday: style, timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + index)));
+  const empty = overview && overview.transactions === 0;
 
   return <>
-    <div className="page-head"><div><h2>{t("Your financial patterns")}</h2><p>{t("Focus on trends that help you make better decisions.")}</p></div></div>
-    <div className="analytics-filters panel">
-      <label><span>{t("Period")}</span><Select value={period} onValueChange={setPeriod}><SelectTrigger aria-label={t("Select period")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="1">{t("This month")}</SelectItem><SelectItem value="3">{t("3 months")}</SelectItem><SelectItem value="6">{t("6 months")}</SelectItem><SelectItem value="12">{t("1 year")}</SelectItem></SelectContent></Select></label>
-      <label><span>{tr ? "Bitiş ayı" : localized("End month")}</span><Input type="month" value={month} onChange={(event) => setMonth(event.target.value)} /></label>
-      <label><span>{t("Scope")}</span><Select value={scope} onValueChange={(value) => { setScope(value); setAccountId("all"); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="personal">{t("Personal")}</SelectItem>{data?.filters.familyGroups.map((group) => <SelectItem value={`family:${group.id}`} key={group.id}>{group.name}</SelectItem>)}</SelectContent></Select></label>
-      <label><span>{t("Account")}</span><Select value={accountId} onValueChange={(value) => { setAccountId(value); const selected = data?.filters.accounts.find((account) => account.id === value); if (selected) setCurrency(selected.currency); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{t("All accounts")}</SelectItem>{data?.filters.accounts.map((account) => <SelectItem value={account.id} key={account.id}>{t(account.name)} · {account.currency}</SelectItem>)}</SelectContent></Select></label>
-      <label><span>{t("Currency")}</span><Select value={currency} disabled={accountId !== "all"} onValueChange={(value) => setCurrency(value as Currency)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{(data?.filters.currencies ?? ["TRY", "EUR", "USD", "GBP"]).map((item) => <SelectItem value={item} key={item}>{item}</SelectItem>)}</SelectContent></Select></label>
+    <div className="page-head"><div><h2>{t("Your financial patterns")}</h2><p>{rangeText}</p></div></div>
+    <div className="analytics-bar panel">
+      <div className="segmented" role="group" aria-label={t("Select period")}>{PERIODS.map((value) => <button type="button" key={value} aria-pressed={period === value} onClick={() => setPeriod(value)}>{tr ? `${value} ay` : germanOr(value === "1" ? "1 Monat" : `${value} Monate`, value === "1" ? "1 month" : `${value} months`)}</button>)}</div>
+      <div className="month-nav"><button type="button" aria-label={tr ? "Önceki ay" : localized("Previous month")} onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft /></button><b aria-live="polite">{monthText(`${month}-01`)}</b><button type="button" aria-label={tr ? "Sonraki ay" : localized("Next month")} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight /></button></div>
+      <div className="analytics-selects">
+        <Select value={scope} onValueChange={(value) => { setScope(value); setAccountId("all"); }}><SelectTrigger aria-label={t("Scope")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="personal">{t("Personal")}</SelectItem>{data?.filters.familyGroups.map((group) => <SelectItem value={`family:${group.id}`} key={group.id}>{group.name}</SelectItem>)}</SelectContent></Select>
+        <Select value={accountId} onValueChange={(value) => { setAccountId(value); const selected = data?.filters.accounts.find((account) => account.id === value); if (selected) setCurrency(selected.currency); }}><SelectTrigger aria-label={t("Account")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{t("All accounts")}</SelectItem>{data?.filters.accounts.map((account) => <SelectItem value={account.id} key={account.id}>{t(account.name)} · {account.currency}</SelectItem>)}</SelectContent></Select>
+        <Select value={currency} disabled={accountId !== "all"} onValueChange={(value) => setCurrency(value as Currency)}><SelectTrigger aria-label={t("Currency")}><SelectValue /></SelectTrigger><SelectContent>{(data?.filters.currencies ?? ["TRY", "EUR", "USD", "GBP"]).map((item) => <SelectItem value={item} key={item}>{item}</SelectItem>)}</SelectContent></Select>
+      </div>
     </div>
     {error && <p className="form-error" role="alert">{error}</p>}
-    {loading && !data ? <div className="panel" role="status" aria-live="polite">{t("Loading analytics…")}</div> : <div className="analytics" aria-busy={loading}>
-      <article className="panel analytics-chart"><div className="panel-head"><div><h3>{t("Income vs expense")}</h3><p>{chartTitle}</p></div></div><div className="chart" role="img" aria-label={tr ? `${chartTitle} gelir ve gider grafiği` : germanOr(`Diagramm Einnahmen und Ausgaben, ${chartTitle}`, `Income and expense chart, ${chartTitle}`)}><ResponsiveContainer minWidth={0} initialDimension={{ width: 320, height: 220 }}>{chart.bars
-        ? <BarChart data={chart.points} barGap={4}><CartesianGrid vertical={false} /><XAxis dataKey="label" interval="preserveStartEnd" minTickGap={12} tick={{ fontSize: 11 }} /><YAxis width={52} tickFormatter={(value: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value)} /><Tooltip formatter={(value) => money(Number(value))} labelFormatter={(label) => String(label)} /><Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} /><Bar dataKey="income" name={t("Income")} fill="#249779" radius={[6, 6, 0, 0]} maxBarSize={36} /><Bar dataKey="expense" name={t("Expenses")} fill="#d85c50" radius={[6, 6, 0, 0]} maxBarSize={36} /></BarChart>
-        : <AreaChart data={chart.points}><CartesianGrid vertical={false} /><XAxis dataKey="label" interval="preserveStartEnd" minTickGap={12} tick={{ fontSize: 11 }} /><YAxis width={52} tickFormatter={(value: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value)} /><Tooltip formatter={(value) => money(Number(value))} labelFormatter={(label) => String(label)} /><Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} /><Area type="monotone" dataKey="income" name={t("Income")} stroke="#249779" fill="#24977922" strokeWidth={2} /><Area type="monotone" dataKey="expense" name={t("Expenses")} stroke="#d85c50" fill="#d85c5018" strokeWidth={2} /></AreaChart>}</ResponsiveContainer></div></article>
-      <article className="panel rate"><TrendingUp /><span>{t("Savings rate")}</span><strong>{(data?.summary.savingsRate ?? 0).toFixed(1)}%</strong><p>{data?.summary.income ? (tr ? `${money(data.summary.income - data.summary.expenses)} bu ay biriktirildi` : germanOr(`${money(data.summary.income - data.summary.expenses)} diesen Monat gespart`, `${money(data.summary.income - data.summary.expenses)} saved this month`)) : t("Add income to calculate your savings rate.")}</p></article>
-      <article className="panel"><div className="panel-head"><div><h3>{t("Largest expenses")}</h3><p>{monthLabel}</p></div></div>{data?.largest.length ? data.largest.map((item, index) => <div className="rank" key={item.id}><b>{index + 1}</b><span>{item.title}<small>{t(item.category)} · {new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(`${item.date}T00:00:00Z`))}</small></span><strong>{money(item.amount)}</strong></div>) : <p className="empty-state">{t("No expenses this month.")}</p>}</article>
-      <article className="panel"><div className="panel-head"><div><h3>{t("Budget performance")}</h3><p>{monthLabel}</p></div></div>{scope === "personal" ? data?.budgets.length ? data.budgets.map((budget) => <div className="budget-row" key={budget.id}><div><b>{t(budget.categoryName)}</b><span>{money(budget.spent)} / {money(budget.limit)}</span></div><Progress value={Math.min(100, budget.usage)} /><small className={statusClass[budget.status]}>{budget.status === "exceeded" ? t("Limit exceeded") : (tr ? `%${budget.usage} kullanıldı` : germanOr(`${budget.usage} % genutzt`, `${budget.usage}% used`))}</small><strong>{budget.usage}%</strong></div>) : <p className="empty-state">{data?.filters.budgetCurrency !== data?.filters.currency ? (tr ? `Bütçeler ${data?.filters.budgetCurrency} para biriminde takip ediliyor.` : germanOr(`Budgets werden in ${data?.filters.budgetCurrency} geführt.`, `Budgets are tracked in ${data?.filters.budgetCurrency}.`)) : t("Create a budget to track it here.")}</p> : <p className="empty-state">{tr ? "Aile görünümünde ortak bütçe bulunmuyor." : localized("Shared family budgets are not configured.")}</p>}</article>
+    {!overview ? (loading ? <div className="panel" role="status" aria-live="polite">{t("Loading analytics…")}</div> : null) : <div className={`analytics-v2 ${loading ? "loading" : ""}`} aria-busy={loading}>
+      <div className="analytics-kpis">
+        <article className="panel"><span><ArrowUpRight className="income" aria-hidden="true" />{t("Income")}</span><strong>{money(overview.income)}</strong>{delta(incomeChange, true)}</article>
+        <article className="panel"><span><ArrowDownRight className="expense" aria-hidden="true" />{t("Expenses")}</span><strong>{money(overview.expense)}</strong>{delta(expenseChange, false)}</article>
+        <article className="panel"><span><Wallet aria-hidden="true" />{tr ? "Kalan" : localized("Left over")}</span><strong>{money(overview.net)}</strong><small>{tr ? `Günlük ortalama gider ${money(overview.dailyExpense)}` : germanOr(`Ausgaben pro Tag ${money(overview.dailyExpense)}`, `${money(overview.dailyExpense)} spent per day`)}</small></article>
+        <article className="panel"><span><PiggyBank aria-hidden="true" />{t("Savings rate")}</span><strong>{overview.savingsRate === null ? "—" : percent(overview.savingsRate, 1)}</strong><small>{overview.savingsRate === null ? t("Add income to calculate your savings rate.") : (tr ? "Gelirinden harcanmadan kalan pay" : localized("Share of income you did not spend"))}</small></article>
+      </div>
+
+      {empty ? <div className="panel empty-accounts"><Wallet /><h3>{tr ? "Bu dönemde işlem yok" : localized("No transactions in this period")}</h3><p>{tr ? "Başka bir ay ya da dönem seçebilirsin." : localized("Choose another month or period.")}</p></div> : <>
+        <article className="panel analytics-wide">
+          <div className="chart-head"><div><h3>{t("Income vs expense")}</h3><p>{rangeText}, {granularityText}</p></div><div className="segmented small" role="group" aria-label={tr ? "Grafikte göster" : localized("Show in the chart")}>{([["all", tr ? "Tümü" : localized("All")], ["expense", names.expense], ["income", names.income]] as const).map(([value, label]) => <button type="button" key={value} aria-pressed={show === value} onClick={() => setShow(value)}>{label}</button>)}</div></div>
+          <ChartLegend items={[...(show !== "expense" ? [{ name: names.income, color: "var(--chart-income)" }] : []), ...(show !== "income" ? [{ name: names.expense, color: "var(--chart-expense)" }] : [])]} />
+          <div className={`chart-scroll ${granularity}`} tabIndex={0} role="img" aria-label={tr ? `${rangeText} gelir ve gider grafiği` : germanOr(`Diagramm Einnahmen und Ausgaben, ${rangeText}`, `Income and expense chart, ${rangeText}`)}><div className="chart-canvas tall"><FlowChart points={points} money={money} compact={compact} names={names} daily={granularity === "day"} show={show} /></div></div>
+          {overview.highest && <p className="chart-note">{tr ? <>En çok harcadığın gün <b>{dayText(overview.highest.date, true)}</b>: {money(overview.highest.amount)}</> : <>{germanOr("Höchste Ausgaben am", "Highest spending on")} <b>{dayText(overview.highest.date, true)}</b>: {money(overview.highest.amount)}</>}</p>}
+          <details className="chart-table"><summary>{tr ? "Tablo olarak göster" : localized("Show as a table")}</summary><div><table><thead><tr><th>{tr ? "Tarih" : localized("Date")}</th><th>{names.income}</th><th>{names.expense}</th><th>{names.net}</th></tr></thead><tbody>{points.filter((point) => point.income || point.expense).map((point) => <tr key={point.start}><td>{point.title}</td><td>{money(point.income)}</td><td>{money(point.expense)}</td><td>{money(point.income - point.expense)}</td></tr>)}</tbody></table></div></details>
+        </article>
+
+        <article className="panel">
+          <div className="chart-head"><div><h3>{tr ? "Kategorilere göre gider" : localized("Spending by category")}</h3><p>{tr ? "Yüzde değişim önceki döneme göre" : localized("Change compared with the previous period")}</p></div></div>
+          {categoryRows.length ? <CategoryBars rows={categoryRows} /> : <p className="empty-state">{tr ? "Bu dönemde gider yok." : localized("No expenses in this period.")}</p>}
+          {categories.length > CATEGORY_LIMIT && <button type="button" className="text-link" onClick={() => setAllCategories(!allCategories)}>{allCategories ? (tr ? "Daha az göster" : localized("Show less")) : (tr ? "Tüm kategoriler" : localized("All categories"))}</button>}
+        </article>
+
+        <div className="analytics-stack">
+        <article className="panel">
+          <div className="chart-head"><div><h3>{tr ? "Harcama hızı" : localized("Spending pace")}</h3><p>{tr ? "Dönem boyunca biriken gider" : localized("Expenses adding up over the period")}</p></div><ChartLegend items={[{ name: paceNames.current, color: "var(--chart-current)" }, { name: paceNames.previous, color: "var(--chart-previous)", dashed: true }]} /></div>
+          <div className="chart-canvas" role="img" aria-label={tr ? "Biriken gider grafiği" : localized("Cumulative expenses chart")}><PaceChart points={pace} money={money} compact={compact} names={paceNames} /></div>
+          {paceGap !== null && Math.round(paceGap) !== 0 && <p className="chart-note">{paceGap > 0
+            ? (tr ? <>Önceki dönemin aynı noktasına göre <b>{money(paceGap)} fazla</b> harcadın.</> : <>{germanOr("Im Vergleich zum gleichen Zeitpunkt hast du", "Compared with the same point before, you spent")} <b>{germanOr(`${money(paceGap)} mehr ausgegeben`, `${money(paceGap)} more`)}</b>.</>)
+            : (tr ? <>Önceki dönemin aynı noktasına göre <b>{money(-paceGap)} az</b> harcadın.</> : <>{germanOr("Im Vergleich zum gleichen Zeitpunkt hast du", "Compared with the same point before, you spent")} <b>{germanOr(`${money(-paceGap)} weniger ausgegeben`, `${money(-paceGap)} less`)}</b>.</>)}</p>}
+        </article>
+        <article className="panel">
+          <div className="chart-head"><div><h3>{tr ? "Haftanın günleri" : localized("Days of the week")}</h3><p>{tr ? "Güne göre ortalama gider" : localized("Average spending per day")}</p></div></div>
+          <WeekdayBars days={weekdays.map((entry, index) => ({ label: weekdayName(index, "short"), title: weekdayName(index, "long"), value: compact(entry.average), height: topWeekday ? entry.average / topWeekday : 0, top: entry.average > 0 && entry.average === topWeekday }))} />
+        </article>
+        </div>
+
+        <article className="panel">
+          <div className="chart-head"><div><h3>{t("Largest expenses")}</h3><p>{rangeText}</p></div></div>
+          {overview.topExpenses.length ? overview.topExpenses.slice(0, 6).map((item, index) => <div className="rank" key={item.id}><b>{index + 1}</b><span>{item.title}<small>{t(item.category)} · {dayText(item.date)}</small></span><strong>{money(item.amount)}</strong></div>) : <p className="empty-state">{tr ? "Bu dönemde gider yok." : localized("No expenses in this period.")}</p>}
+        </article>
+
+        <article className="panel">
+          <div className="chart-head"><div><h3>{t("Budget performance")}</h3><p>{monthText(`${ended.month}-01`)}</p></div></div>
+          {scope === "personal" ? data?.budgets.length ? data.budgets.map((budget) => <div className="budget-row" key={budget.id}><div><b>{t(budget.categoryName)}</b><span>{money(budget.spent)} / {money(budget.limit)}</span></div><Progress value={Math.min(100, budget.usage)} /><small className={statusClass[budget.status]}>{budget.status === "exceeded" ? t("Limit exceeded") : (tr ? `%${budget.usage} kullanıldı` : germanOr(`${budget.usage} % genutzt`, `${budget.usage}% used`))}</small></div>) : <p className="empty-state">{data?.filters.budgetCurrency !== data?.filters.currency ? (tr ? `Bütçeler ${data?.filters.budgetCurrency} para biriminde takip ediliyor.` : germanOr(`Budgets werden in ${data?.filters.budgetCurrency} geführt.`, `Budgets are tracked in ${data?.filters.budgetCurrency}.`)) : t("Create a budget to track it here.")}</p> : <p className="empty-state">{tr ? "Aile görünümünde ortak bütçe bulunmuyor." : localized("Shared family budgets are not configured.")}</p>}
+        </article>
+      </>}
     </div>}
   </>;
 }
