@@ -371,6 +371,46 @@ body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !importa
 .plans-tabs nav a svg { width: 18px; height: 18px; }
 .plans-tabs nav a.active { background: var(--c-s-ffffff); color: var(--c-t-4258d5); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
 .plans-tabs p { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--c-s-eef1ff); color: var(--c-t-34415f); font-size: .86rem; }
+
+/* Savings goals */
+.goal-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.goal-summary > .panel { display: grid; align-content: start; gap: 4px; margin: 0; padding: 18px 20px; }
+.goal-summary span, .goal-summary small { color: var(--c-t-66708b); font-size: .85rem; }
+.goal-summary strong { font-size: 1.45rem; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.goal-compare { margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; font-size: .9rem; }
+.goal-compare.enough { color: var(--c-t-15803d); background: color-mix(in srgb, var(--c-t-15803d) 11%, transparent); }
+.goal-compare.short { color: var(--c-t-b45309); background: color-mix(in srgb, var(--c-t-b45309) 11%, transparent); }
+.goal-card.panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; }
+.goal-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) 36px; align-items: center; gap: 12px; }
+.goal-head h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.02rem; font-weight: 650; }
+.goal-head p { margin: 2px 0 0; color: var(--c-t-66708b); font-size: .83rem; }
+.goal-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--c-s-eef0ff); color: var(--c-t-5267df); }
+.goal-icon svg { width: 20px; height: 20px; }
+.goal-card.complete .goal-icon { background: var(--c-s-e7f7f1); color: var(--c-t-249779); }
+.goal-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.goal-amount b { font-size: 1.4rem; }
+.goal-amount span, .goal-meta { color: var(--c-t-66708b); font-size: .88rem; }
+.goal-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.goal-needed { margin: 0; font-size: .85rem; }
+.goal-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.goal-tags:empty { display: none; }
+.goal-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; background: var(--c-s-f5f7fb); color: var(--c-t-66708b); font-size: .75rem; font-weight: 600; }
+.goal-badge svg { width: 12px; height: 12px; }
+.goal-badge.soon { color: var(--c-t-b45309); background: color-mix(in srgb, var(--c-t-b45309) 13%, transparent); }
+.goal-badge.late { color: var(--c-t-b83f3f); background: color-mix(in srgb, var(--c-t-b83f3f) 13%, transparent); }
+.goal-card > [data-slot="button"] { width: 100%; margin-top: auto; }
+.plan-summary.panel { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin-top: 32px; }
+.plan-summary h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: 1rem; font-weight: 650; }
+.plan-summary h3 small { color: var(--c-t-15803d); font-size: .75rem; font-weight: 600; }
+.plan-summary p { margin: 3px 0 0; color: var(--c-t-66708b); font-size: .88rem; }
+@media (max-width: 767px) {
+  .goal-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .goal-summary > .panel { padding: 14px; }
+  .goal-summary > .panel:last-child { grid-column: 1 / -1; }
+  .goal-summary strong { font-size: 1.15rem; }
+  .plan-summary.panel { grid-template-columns: 40px minmax(0, 1fr); }
+  .plan-summary.panel > button { grid-column: 1 / -1; }
+}
 .dashboard-plans .plans-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--c-s-eef0f4); }
 .dashboard-plans .plans-switch button { padding: 5px 10px; border-radius: 8px; color: var(--c-t-5f6982); font-size: .78rem; font-weight: 700; }
 .dashboard-plans .plans-switch button.active { background: var(--c-s-ffffff); color: var(--c-t-4258d5); }
