@@ -443,15 +443,36 @@ class GoalsScreen extends ConsumerWidget {
         );
       }
       final group = action.substring('share:'.length);
-      await runAction(
-        context,
-        ref,
-        _path,
-        (api) => api.put('$_path/${goal['id']}/share', {
+      final sharing = !shared.contains(group);
+      final messenger = ScaffoldMessenger.of(context);
+      var saved = false;
+      await runAction(context, ref, _path, (api) async {
+        await api.put('$_path/${goal['id']}/share', {
           'familyGroupId': group,
-          'shared': !shared.contains(group),
-        }),
-      );
+          'shared': sharing,
+        });
+        saved = true;
+      });
+      ref.invalidate(pageProvider('family/$group/shopping'));
+      if (saved) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              sharing
+                  ? tx(
+                      'Paylaşıldı. Üyeler Aile Grubu sayfasında hedefin adını ve yüzdesini görür; tutarları görmez.',
+                      'Shared. Members see the goal’s name and percentage on the Family Group page, not the amounts.',
+                      'Geteilt. Mitglieder sehen auf der Seite der Familiengruppe Name und Prozent, nicht die Beträge.',
+                    )
+                  : tx(
+                      'Paylaşım kapatıldı.',
+                      'Sharing stopped.',
+                      'Teilen beendet.',
+                    ),
+            ),
+          ),
+        );
+      }
     },
   );
 }

@@ -11,6 +11,7 @@ import 'common.dart';
 import 'data.dart';
 import 'plan_math.dart';
 import 'plan_widgets.dart';
+import 'side_scroll.dart';
 
 const _path = 'recurring';
 
@@ -581,157 +582,167 @@ class _RecurringFormState extends State<RecurringForm> {
         20,
         MediaQuery.viewInsetsOf(context).bottom + 20,
       ),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              Text(
-                widget.item == null ? t('Talimat ekle') : t('Düzenle'),
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: context.ink,
-                ),
-              ),
-              SegmentedButton<String>(
-                segments: [
-                  ButtonSegment(
-                    value: 'expense',
-                    icon: const Icon(Icons.remove),
-                    label: Text(t('Gider')),
-                  ),
-                  ButtonSegment(
-                    value: 'income',
-                    icon: const Icon(Icons.add),
-                    label: Text(t('Gelir')),
-                  ),
-                ],
-                selected: {_type},
-                showSelectedIcon: false,
-                onSelectionChanged: (v) => _changeType(v.first),
-              ),
-              if (widget.item == null)
-                SingleChildScrollView(
-                  key: ValueKey(_type),
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    spacing: 8,
-                    children: [
-                      for (final pick in _picks.where((p) => p.type == _type))
-                        ChoiceChip(
-                          showCheckmark: false,
-                          avatar: pick.icon != null
-                              ? Icon(pick.icon, color: context.accent)
-                              : BrandBadge(pick.title, size: 18),
-                          label: Text(pick.title),
-                          selected: _picked(pick),
-                          onSelected: (_) => _pick(pick),
-                        ),
-                    ],
-                  ),
-                ),
-              TextFormField(
-                controller: _title,
-                textCapitalization: TextCapitalization.sentences,
-                maxLength: 120,
-                decoration: InputDecoration(
-                  labelText: tx('Ad', 'Name', 'Name'),
-                  counterText: '',
-                ),
-                onChanged: (_) => setState(() {}),
-                validator: (v) => (v ?? '').trim().length < 2
-                    ? t('En az 2 karakter girin.')
-                    : null,
-              ),
-              TextFormField(
-                controller: _amount,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                ],
-                decoration: InputDecoration(labelText: t('Tutar')),
-                validator: (v) => (parseAmount(v ?? '') ?? 0) > 0
-                    ? null
-                    : t('Geçerli bir tutar girin.'),
-              ),
-              CategoryChips(
-                key: ValueKey('category-$_type-$_category'),
-                options: {
-                  for (final c in rows(widget.data['categories']))
-                    if (c['type'] == _type)
-                      '${c['id']}': categoryLabel('${c['name']}'),
-                },
-                value: _category.isEmpty ? null : _category,
-                onChanged: (v) => setState(() => _category = v),
-              ),
-              _choice(
-                t('Sıklık'),
-                _frequency,
-                _frequencies,
-                (v) => _frequency = v,
-              ),
-              _date(
-                tx(
-                  'İlk / sonraki ödeme tarihi',
-                  'First / next payment date',
-                  'Erstes / nächstes Zahlungsdatum',
-                ),
-                _start,
-                (v) => _start = v,
-              ),
-              _date(
-                tx(
-                  'Bitiş tarihi (isteğe bağlı)',
-                  'End date (optional)',
-                  'Enddatum (optional)',
-                ),
-                _end,
-                (v) => _end = v,
-                optional: true,
-              ),
-              _choice(
-                tx('Hatırlatma', 'Reminder', 'Erinnerung'),
-                _reminder,
-                _reminders,
-                (v) => _reminder = v,
-              ),
-              _choice(t('Hesap'), _account, {
-                '': none,
-                for (final a in rows(widget.data['accounts']))
-                  '${a['id']}': '${a['name']}',
-              }, (v) => _account = v),
-              if (groups.isNotEmpty)
-                _choice(
-                  tx(
-                    'Aileyle paylaş',
-                    'Share with family',
-                    'Mit Familie teilen',
-                  ),
-                  _group,
-                  {
-                    '': tx(
-                      'Paylaşma (yalnızca sen görürsün)',
-                      "Don't share (only you)",
-                      'Nicht teilen (nur du)',
+      child: Form(
+        key: _form,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [
+                    Text(
+                      widget.item == null ? t('Talimat ekle') : t('Düzenle'),
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: context.ink,
+                      ),
                     ),
-                    for (final g in groups) '${g['id']}': '${g['name']}',
-                  },
-                  (v) => _group = v,
+                    SegmentedButton<String>(
+                      segments: [
+                        ButtonSegment(
+                          value: 'expense',
+                          icon: const Icon(Icons.remove),
+                          label: Text(t('Gider')),
+                        ),
+                        ButtonSegment(
+                          value: 'income',
+                          icon: const Icon(Icons.add),
+                          label: Text(t('Gelir')),
+                        ),
+                      ],
+                      selected: {_type},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (v) => _changeType(v.first),
+                    ),
+                    if (widget.item == null)
+                      SideScroll(
+                        key: ValueKey(_type),
+                        children: [
+                          for (final pick in _picks.where(
+                            (p) => p.type == _type,
+                          ))
+                            ChoiceChip(
+                              showCheckmark: false,
+                              avatar: pick.icon != null
+                                  ? Icon(pick.icon, color: context.accent)
+                                  : BrandBadge(pick.title, size: 18),
+                              label: Text(pick.title),
+                              selected: _picked(pick),
+                              onSelected: (_) => _pick(pick),
+                            ),
+                        ],
+                      ),
+                    TextFormField(
+                      controller: _title,
+                      textCapitalization: TextCapitalization.sentences,
+                      maxLength: 120,
+                      decoration: InputDecoration(
+                        labelText: tx('Ad', 'Name', 'Name'),
+                        counterText: '',
+                      ),
+                      onChanged: (_) => setState(() {}),
+                      validator: (v) => (v ?? '').trim().length < 2
+                          ? t('En az 2 karakter girin.')
+                          : null,
+                    ),
+                    TextFormField(
+                      controller: _amount,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                      ],
+                      decoration: InputDecoration(labelText: t('Tutar')),
+                      validator: (v) => (parseAmount(v ?? '') ?? 0) > 0
+                          ? null
+                          : t('Geçerli bir tutar girin.'),
+                    ),
+                    CategoryChips(
+                      key: ValueKey('category-$_type-$_category'),
+                      options: {
+                        for (final c in rows(widget.data['categories']))
+                          if (c['type'] == _type)
+                            '${c['id']}': categoryLabel('${c['name']}'),
+                      },
+                      value: _category.isEmpty ? null : _category,
+                      onChanged: (v) => setState(() => _category = v),
+                    ),
+                    _choice(
+                      t('Sıklık'),
+                      _frequency,
+                      _frequencies,
+                      (v) => _frequency = v,
+                    ),
+                    _date(
+                      tx(
+                        'İlk / sonraki ödeme tarihi',
+                        'First / next payment date',
+                        'Erstes / nächstes Zahlungsdatum',
+                      ),
+                      _start,
+                      (v) => _start = v,
+                    ),
+                    _date(
+                      tx(
+                        'Bitiş tarihi (isteğe bağlı)',
+                        'End date (optional)',
+                        'Enddatum (optional)',
+                      ),
+                      _end,
+                      (v) => _end = v,
+                      optional: true,
+                    ),
+                    _choice(
+                      tx('Hatırlatma', 'Reminder', 'Erinnerung'),
+                      _reminder,
+                      _reminders,
+                      (v) => _reminder = v,
+                    ),
+                    _choice(t('Hesap'), _account, {
+                      '': none,
+                      for (final a in rows(widget.data['accounts']))
+                        '${a['id']}': '${a['name']}',
+                    }, (v) => _account = v),
+                    if (groups.isNotEmpty)
+                      _choice(
+                        tx(
+                          'Aileyle paylaş',
+                          'Share with family',
+                          'Mit Familie teilen',
+                        ),
+                        _group,
+                        {
+                          '': tx(
+                            'Paylaşma (yalnızca sen görürsün)',
+                            "Don't share (only you)",
+                            'Nicht teilen (nur du)',
+                          ),
+                          for (final g in groups) '${g['id']}': '${g['name']}',
+                        },
+                        (v) => _group = v,
+                      ),
+                  ],
                 ),
-              if (_error != null)
-                Text(_error!, style: const TextStyle(color: expense)),
-              FilledButton(
-                onPressed: _busy ? null : _save,
-                child: Text(_busy ? t('Kaydediliyor…') : t('Kaydet')),
               ),
-            ],
-          ),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(_error!, style: const TextStyle(color: expense)),
+              ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _busy ? null : _save,
+              child: Text(_busy ? t('Kaydediliyor…') : t('Kaydet')),
+            ),
+          ],
         ),
       ),
     );
