@@ -117,7 +117,7 @@ export const presetBrands: Record<(typeof subscriptionPresets)[number], { color:
   Netflix: { color: "#E50914", mark: "N" },
   "YouTube Premium": { color: "#FF0000", mark: "▶" },
   "Disney+": { color: "#113CCF", mark: "D+" },
-  "Amazon Prime": { color: "#00A8E1", mark: "a" },
+  "Amazon Prime": { color: "#FF9900", mark: "a" },
   "Apple iCloud": { color: "#3693F3", mark: "☁" },
   Claude: { color: "#D97757", mark: "C" },
   ChatGPT: { color: "#10A37F", mark: "G" },

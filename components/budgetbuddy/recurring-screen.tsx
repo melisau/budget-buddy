@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { ArrowDownLeft, Bell, Car, CircleHelp, Ellipsis, GraduationCap, HeartPulse, House, Minus, Pause, Pencil, Play, Plus, Repeat, ShieldCheck, Trash2, Users, Zap, type LucideIcon } from "lucide-react";
+import { ArrowDownLeft, Bell, BriefcaseBusiness, Car, CircleHelp, Ellipsis, GraduationCap, HeartPulse, House, Laptop, Minus, Pause, Pencil, Play, Plus, Repeat, ShieldCheck, Trash2, TrendingUp, Users, Zap, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,11 +28,13 @@ const frequencyLabels: Record<Frequency, { tr: string; en: string }> = {
   weekly: { tr: "Haftalık", en: "Weekly" }, monthly: { tr: "Aylık", en: "Monthly" }, yearly: { tr: "Yıllık", en: "Yearly" },
 };
 
-const categoryIcons: Record<string, LucideIcon> = { Housing: House, Utilities: Zap, Transport: Car, Health: HeartPulse, Education: GraduationCap, Insurance: ShieldCheck };
+const categoryIcons: Record<string, LucideIcon> = { Housing: House, Utilities: Zap, Transport: Car, Health: HeartPulse, Education: GraduationCap, Insurance: ShieldCheck, Salary: BriefcaseBusiness, "Freelance income": Laptop, "Investment income": TrendingUp };
+
+type QuickPick = { title: string; kind: Item["kind"]; type: Item["type"]; categoryName: string; icon?: LucideIcon };
 
 function ItemIcon({ item }: { item: Item }) {
   if (brandFor(item.title)) return <BrandBadge name={item.title} size={22} />;
-  const Icon = item.type === "income" ? ArrowDownLeft : categoryIcons[item.categoryName] ?? Repeat;
+  const Icon = categoryIcons[item.categoryName] ?? (item.type === "income" ? ArrowDownLeft : Repeat);
   return <Icon aria-hidden="true" />;
 }
 
@@ -76,26 +78,44 @@ export function RecurringScreen() {
   const subscriptionTotal = summarizeRecurring(subscriptions).expense;
   // Brands that are already on the list are not offered again.
   const presets = subscriptionPresets.filter((name) => !items.some((item) => brandFor(item.title)?.name === name));
+  const quickPicks: QuickPick[] = [
+    { title: tr ? "Kira" : localized("Rent"), kind: "regular", type: "expense", categoryName: "Housing", icon: House },
+    ...presets.map((name): QuickPick => ({ title: name, kind: "subscription", type: "expense", categoryName: "Subscriptions" })),
+    { title: tr ? "Maaş" : localized("Salary"), kind: "regular", type: "income", categoryName: "Salary", icon: BriefcaseBusiness },
+    { title: tr ? "Kira geliri" : localized("Rental income"), kind: "regular", type: "income", categoryName: "Other income", icon: House },
+    { title: tr ? "Serbest çalışma" : localized("Freelance work"), kind: "regular", type: "income", categoryName: "Freelance income", icon: Laptop },
+    { title: tr ? "Yatırım geliri" : localized("Investment income"), kind: "regular", type: "income", categoryName: "Investment income", icon: TrendingUp },
+  ];
+  const categoryId = (pick: QuickPick) => data?.categories.find((category) => category.type === pick.type && category.name === pick.categoryName)?.id ?? "";
+  const isPicked = (pick: QuickPick) => form !== null && form.kind === pick.kind && form.type === pick.type && form.title === pick.title;
   const ready = !loading && !loadError && data?.available === true;
   const showHelp = helpOpen ?? (ready && items.length === 0);
 
-  function openNew(kind: Item["kind"], title = "") {
-    const categories = (data?.categories ?? []).filter((category) => category.type === "expense");
-    const preferred = kind === "subscription" ? categories.find((category) => category.name === "Subscriptions") : undefined;
+  function openNew(pick?: QuickPick) {
     setFormError("");
-    setForm({ id: null, kind, type: "expense", title, amount: "", category: preferred?.id ?? "", account: "", frequency: "monthly", startDate: todayLocal(), endDate: "", reminderDays: "", sharedFamilyGroupId: "" });
+    setForm({ id: null, kind: pick?.kind ?? "regular", type: pick?.type ?? "expense", title: pick?.title ?? "", amount: "", category: pick ? categoryId(pick) : "", account: "", frequency: "monthly", startDate: todayLocal(), endDate: "", reminderDays: "", sharedFamilyGroupId: "" });
   }
   function openEdit(item: Item) {
     setFormError("");
     setForm({ id: item.id, kind: item.kind, type: item.type, title: item.title, amount: String(item.amount), category: item.categoryId, account: item.accountId, frequency: item.frequency, startDate: item.startDate, endDate: item.endDate ?? "", reminderDays: item.reminderDays === null ? "" : String(item.reminderDays), sharedFamilyGroupId: item.sharedFamilyGroupId ?? "" });
   }
 
-  /** Picks a brand in the open form, or unpicks it. */
-  function pickPreset(name: string) {
+  /** Picks a suggestion in the open form, or unpicks it. */
+  function applyPick(pick: QuickPick) {
     if (!form) return;
-    if (form.kind === "subscription" && form.title === name) { setForm({ ...form, kind: "regular", title: "" }); return; }
-    const preferred = data?.categories.find((category) => category.type === "expense" && category.name === "Subscriptions");
-    setForm({ ...form, kind: "subscription", type: "expense", title: name, category: form.category || (preferred?.id ?? "") });
+    if (isPicked(pick)) { setForm({ ...form, kind: "regular", title: "", category: "" }); return; }
+    setForm({ ...form, kind: pick.kind, type: pick.type, title: pick.title, category: categoryId(pick) });
+  }
+
+  /** Income is never a subscription; a suggested name does not carry over to the other type. */
+  function changeType(type: Item["type"]) {
+    if (!form || form.type === type) return;
+    setForm({ ...form, type, kind: "regular", category: "", title: !form.id && quickPicks.some(isPicked) ? "" : form.title });
+  }
+
+  function pickButton(pick: QuickPick, onClick: () => void, pressed?: boolean) {
+    const Icon = pick.icon;
+    return <button type="button" key={`${pick.type}-${pick.title}`} aria-pressed={pressed} onClick={onClick}><i>{Icon ? <Icon aria-hidden="true" /> : <BrandBadge name={pick.title} size={18} />}</i>{pick.title}</button>;
   }
 
   async function send(url: string, method: "POST" | "PATCH" | "DELETE", body: Record<string, unknown> | undefined, success: string) {
@@ -162,7 +182,7 @@ export function RecurringScreen() {
   return <section className="recurring-page">
     <div className="recurring-top">
       <button type="button" className="recurring-help-toggle" aria-expanded={showHelp} onClick={() => setHelpOpen(!showHelp)}><CircleHelp aria-hidden="true" />{tr ? "Nasıl çalışır?" : localized("How it works")}</button>
-      <Button disabled={!ready} onClick={() => openNew("regular")}><Plus />{tr ? "Talimat ekle" : localized("Add instruction")}</Button>
+      <Button disabled={!ready} onClick={() => openNew()}><Plus />{tr ? "Talimat ekle" : localized("Add instruction")}</Button>
     </div>
     {showHelp && <div className="instructions-help panel">
       <div>
@@ -177,8 +197,8 @@ export function RecurringScreen() {
 
     {loadError && <p role="alert" className="form-error">{tr ? "Yüklenemedi. Sayfayı yenileyip tekrar deneyin." : localized("Unable to load. Please refresh.")}</p>}
     {loading ? <div className="panel">{tr ? "Yükleniyor…" : localized("Loading…")}</div> : loadError ? null : !data?.available ? <div className="panel empty-accounts"><Repeat /><h3>{tr ? "Bu özellik henüz hazır değil" : localized("This feature is not ready yet")}</h3><p>{tr ? "Kısa süre içinde kullanıma açılacak." : localized("It will be available shortly.")}</p></div> : <>
-      {items.length === 0 ? <div className="panel empty-accounts"><Repeat /><h3>{tr ? "Henüz talimatın yok" : localized("No instructions yet")}</h3><p>{tr ? "“Talimat ekle”ye bas ya da aşağıdan bir aboneliğe dokun." : localized("Press “Add instruction” or tap a subscription below.")}</p>
-        <div className="recurring-presets" role="group" aria-label={tr ? "Hızlı ekle" : localized("Quick add")}>{presets.map((name) => <button type="button" key={name} onClick={() => openNew("subscription", name)}><i><BrandBadge name={name} size={18} /></i>{name}</button>)}</div>
+      {items.length === 0 ? <div className="panel empty-accounts"><Repeat /><h3>{tr ? "Henüz talimatın yok" : localized("No instructions yet")}</h3><p>{tr ? "“Talimat ekle”ye bas ya da aşağıdan bir öneriye dokun." : localized("Press “Add instruction” or tap a suggestion below.")}</p>
+        <div className="recurring-presets" role="group" aria-label={tr ? "Hızlı ekle" : localized("Quick add")}>{quickPicks.map((pick) => pickButton(pick, () => openNew(pick)))}</div>
       </div> : <>
         <div className="recurring-summary">
           <div className="panel"><span>{tr ? "Aylık gider" : localized("Monthly expenses")}</span><strong className={summary.expense > 0 ? "expense" : ""}>{money(summary.expense)}</strong><small>{activeCount(summary.expenseCount)}</small></div>
@@ -197,8 +217,8 @@ export function RecurringScreen() {
     <Dialog open={form !== null} onOpenChange={(open) => { if (!open) setForm(null); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{form?.id ? (tr ? "Düzenle" : localized("Edit")) : form?.kind === "subscription" ? (tr ? "Yeni abonelik" : localized("New subscription")) : (tr ? "Yeni talimat" : localized("New instruction"))}</DialogTitle><DialogDescription>{tr ? "Geçmiş tarihler için işlem oluşturulmaz; ilk kayıt bugünden sonraki ilk tarihte yapılır." : localized("No transactions are created for past dates; the first one is recorded on the first date from today on.")}</DialogDescription></DialogHeader>
         {form && <form className="grid min-w-0 gap-4 sm:grid-cols-2" onSubmit={(event) => void submit(event)}>
-          {form.kind === "regular" && <fieldset className="transaction-type-picker sm:col-span-2"><legend>{tr ? "Tür" : localized("Type")}</legend>{(["expense", "income"] as const).map((value) => <button type="button" key={value} aria-pressed={form.type === value} className={`${value} ${form.type === value ? "active" : ""}`} onClick={() => setForm({ ...form, type: value, category: form.type === value ? form.category : "" })}><i>{value === "expense" ? <Minus /> : <Plus />}</i><span><strong>{value === "expense" ? (tr ? "Gider" : localized("Expense")) : (tr ? "Gelir" : localized("Income"))}</strong><small>{value === "expense" ? (tr ? "Kira, fatura…" : localized("Rent, bill…")) : (tr ? "Maaş, kira geliri…" : localized("Salary, rent income…"))}</small></span></button>)}</fieldset>}
-          {!form.id && form.type === "expense" && presets.length > 0 && <div className="grid min-w-0 gap-2 sm:col-span-2"><span className="text-sm font-semibold">{tr ? "Popüler abonelikler" : localized("Popular subscriptions")}</span><div className="recurring-presets" role="group" aria-label={tr ? "Popüler abonelikler" : localized("Popular subscriptions")}>{presets.map((name) => <button type="button" key={name} aria-pressed={form.kind === "subscription" && form.title === name} onClick={() => pickPreset(name)}><i><BrandBadge name={name} size={18} /></i>{name}</button>)}</div></div>}
+          <fieldset className="transaction-type-picker sm:col-span-2"><legend>{tr ? "Tür" : localized("Type")}</legend>{(["expense", "income"] as const).map((value) => <button type="button" key={value} aria-pressed={form.type === value} className={`${value} ${form.type === value ? "active" : ""}`} onClick={() => changeType(value)}><i>{value === "expense" ? <Minus /> : <Plus />}</i><span><strong>{value === "expense" ? (tr ? "Gider" : localized("Expense")) : (tr ? "Gelir" : localized("Income"))}</strong><small>{value === "expense" ? (tr ? "Kira, fatura…" : localized("Rent, bill…")) : (tr ? "Maaş, kira geliri…" : localized("Salary, rent income…"))}</small></span></button>)}</fieldset>
+          {!form.id && <div className="grid min-w-0 gap-2 sm:col-span-2"><span className="text-sm font-semibold">{tr ? "Hızlı seç" : localized("Quick pick")}</span><div className="recurring-presets" role="group" aria-label={tr ? "Hızlı seç" : localized("Quick pick")}>{quickPicks.filter((pick) => pick.type === form.type).map((pick) => pickButton(pick, () => applyPick(pick), isPicked(pick)))}</div></div>}
           <label className="grid gap-1 text-sm font-semibold sm:col-span-2"><span className="field-label">{tr ? "Ad" : localized("Name")}<RequiredMark /></span><Input value={form.title} minLength={2} maxLength={120} required onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder={form.kind === "subscription" ? "Netflix" : (tr ? "Örn. Ev kirası" : localized("E.g. Apartment rent"))} /></label>
           <label className="grid gap-1 text-sm font-semibold"><span className="field-label">{tr ? "Tutar" : localized("Amount")}<RequiredMark /></span><Input type="number" inputMode="decimal" min="0.01" step="0.01" required value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} /></label>
           <label className="grid gap-1 text-sm font-semibold"><span className="field-label">{tr ? "Ne sıklıkla?" : localized("How often?")}<RequiredMark /></span><select className={selectClass} value={form.frequency} onChange={(event) => setForm({ ...form, frequency: event.target.value as Frequency })}>{(Object.keys(frequencyLabels) as Frequency[]).map((value) => <option key={value} value={value}>{tr ? frequencyLabels[value].tr : localized(frequencyLabels[value].en)}</option>)}</select></label>
