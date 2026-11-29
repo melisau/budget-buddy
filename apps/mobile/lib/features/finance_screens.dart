@@ -15,10 +15,6 @@ Map<String, String> get _accountTypes => {
 };
 const _currencies = {'TRY': 'TRY', 'EUR': 'EUR', 'USD': 'USD', 'GBP': 'GBP'};
 
-Map<String, String> _named(List<Map<String, dynamic>> items) => {
-  for (final i in items) '${i['id']}': categoryLabel('${i['name']}'),
-};
-
 class AccountsScreen extends StatelessWidget {
   const AccountsScreen({super.key});
   static const _path = 'accounts';
@@ -236,74 +232,6 @@ class AccountsScreen extends StatelessWidget {
         ref.invalidate(pageProvider(_path));
         ref.invalidate(dashboardProvider);
         ref.invalidate(transactionsProvider);
-      },
-    );
-  }
-}
-
-class BudgetsScreen extends StatelessWidget {
-  const BudgetsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final month = currentMonth();
-    final path = 'budgets?month=$month';
-    return ApiPage(
-      title: t('Bütçeler'),
-      path: path,
-      addLabel: t('Bütçe ekle'),
-      onAdd: (context, ref, d) => showFormSheet(
-        context,
-        title: t('Bütçe ekle'),
-        fields: [
-          FieldSpec(
-            'categoryId',
-            t('Kategori'),
-            kind: FieldKind.category,
-            options: (_) => _named(rows(d['categories'])),
-          ),
-          FieldSpec('amountLimit', t('Aylık limit'), kind: FieldKind.amount),
-        ],
-        onSubmit: (v) async {
-          await ref.read(apiProvider).post('budgets', {...v, 'month': month});
-          ref.invalidate(pageProvider(path));
-        },
-      ),
-      builder: (context, ref, d) {
-        final items = rows(d['budgets']);
-        final currency = '${d['currency']}';
-        if (items.isEmpty) return [EmptyNote(t('Bu ay için bütçe yok.'))];
-        return [
-          for (final b in items) ...[
-            ProgressCard(
-              title: categoryLabel('${b['categoryName']}'),
-              value: (b['spent'] as num) / (b['limit'] as num),
-              detail:
-                  '${money(b['spent'] as num, currency)} / ${money(b['limit'] as num, currency)}',
-              actions: [
-                IconButton(
-                  tooltip: t('Bütçeyi sil'),
-                  icon: Icon(Icons.delete_outline, color: context.muted),
-                  onPressed: () async {
-                    if (await confirmDelete(
-                          context,
-                          categoryLabel('${b['categoryName']}'),
-                        ) &&
-                        context.mounted) {
-                      await runAction(
-                        context,
-                        ref,
-                        path,
-                        (api) => api.delete('budgets/${b['id']}'),
-                      );
-                    }
-                  },
-                ),
-              ],
-            ),
-            const Gap(),
-          ],
-        ];
       },
     );
   }
