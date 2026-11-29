@@ -44,7 +44,7 @@ class CategoryRulesScreen extends StatelessWidget {
         FieldSpec(
           'categoryId',
           t('Kategori'),
-          kind: FieldKind.choice,
+          kind: FieldKind.category,
           options: (v) => categoriesFor(rows(d['categories']), v['type']),
         ),
       ],

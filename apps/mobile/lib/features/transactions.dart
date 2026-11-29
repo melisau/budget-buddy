@@ -9,6 +9,7 @@ import '../core/config.dart';
 import '../core/receipt_parser.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
+import 'category_chips.dart';
 import 'data.dart';
 import 'receipt_scan.dart';
 import '../core/i18n.dart' as i18n;
@@ -626,49 +627,31 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                   : i18n.t('Kısa bir açıklama girin.'),
             ),
             const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    key: ValueKey(_type),
-                    isExpanded: true,
-                    initialValue: _category,
-                    decoration: InputDecoration(labelText: i18n.t('Kategori')),
-                    items: [
-                      for (final c in categories)
-                        DropdownMenuItem(
-                          value: '${c['id']}',
-                          child: Text(
-                            categoryLabel('${c['name']}'),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: (v) => _category = v,
-                    validator: (v) => v == null ? i18n.t('Seçin') : null,
+            CategoryChips(
+              key: ValueKey(_type),
+              options: {
+                for (final c in categories)
+                  '${c['id']}': categoryLabel('${c['name']}'),
+              },
+              value: _category,
+              onChanged: (v) => setState(() => _category = v),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: _account,
+              decoration: InputDecoration(labelText: i18n.t('Hesap')),
+              items: [
+                for (final a in accounts)
+                  DropdownMenuItem(
+                    value: '${a['id']}',
+                    child: Text(
+                      '${a['name']}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    isExpanded: true,
-                    initialValue: _account,
-                    decoration: InputDecoration(labelText: i18n.t('Hesap')),
-                    items: [
-                      for (final a in accounts)
-                        DropdownMenuItem(
-                          value: '${a['id']}',
-                          child: Text(
-                            '${a['name']}',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: (v) => _account = v,
-                  ),
-                ),
               ],
+              onChanged: (v) => _account = v,
             ),
             const SizedBox(height: 8),
             TextButton.icon(

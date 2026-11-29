@@ -266,7 +266,7 @@ class BudgetsScreen extends StatelessWidget {
           FieldSpec(
             'categoryId',
             t('Kategori'),
-            kind: FieldKind.choice,
+            kind: FieldKind.category,
             options: (_) => _named(rows(d['categories'])),
           ),
           FieldSpec('amountLimit', t('Aylık limit'), kind: FieldKind.amount),
@@ -434,7 +434,7 @@ class RecurringScreen extends StatelessWidget {
         FieldSpec(
           'category',
           t('Kategori'),
-          kind: FieldKind.choice,
+          kind: FieldKind.category,
           options: (v) => _named(
             rows(d['categories']).where((c) => c['type'] == v['type']).toList(),
           ),
