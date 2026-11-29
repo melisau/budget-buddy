@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AccessError, getAcceptedFamilyRole, requireAppUser } from "@/lib/auth/authorization";
+import { isMissingSchemaError } from "@/lib/supabase/schema-errors";
 import { occasions, visibleWishlistItem } from "@/lib/finance/wishlist";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -17,12 +18,17 @@ export async function GET() {
     if (members.error) throw members.error;
     const groupIds = (members.data ?? []).map((member) => member.family_group_id);
     const columns = "id, family_group_id, owner_user_id, title, occasion, event_date, surprise, share_token, created_at";
-    const [accepted, familyLists, personalLists] = await Promise.all([
+    // Before migration 0034 there is no color column: every list keeps the default look.
+    const colors = supabase.from("wishlists").select("id, color").or(groupIds.length ? `owner_user_id.eq.${user.id},family_group_id.in.(${groupIds.join(",")})` : `owner_user_id.eq.${user.id}`);
+    const [accepted, familyLists, personalLists, colorRows] = await Promise.all([
       groupIds.length ? supabase.from("family_members").select("family_group_id, user_id").in("family_group_id", groupIds).eq("invitation_status", "accepted") : Promise.resolve({ data: [], error: null }),
       groupIds.length ? supabase.from("wishlists").select(columns).in("family_group_id", groupIds) : Promise.resolve({ data: [], error: null }),
       supabase.from("wishlists").select(columns).is("family_group_id", null).eq("owner_user_id", user.id),
+      colors,
     ]);
     for (const result of [accepted, familyLists, personalLists]) if (result.error) throw result.error;
+    if (colorRows.error && !isMissingSchemaError(colorRows.error)) throw colorRows.error;
+    const colorOf = new Map((colorRows.data ?? []).map((row) => [row.id, row.color as string | null]));
     const acceptedPairs = new Set((accepted.data ?? []).map((member) => `${member.family_group_id}:${member.user_id}`));
     const visibleLists = [
       ...(personalLists.data ?? []),
@@ -33,7 +39,7 @@ export async function GET() {
     if (items.error) throw items.error;
     return NextResponse.json({ lists: visibleLists.map((list) => ({
       id: list.id, familyGroupId: list.family_group_id, mine: list.owner_user_id === user.id,
-      title: list.title, occasion: list.occasion, eventDate: list.event_date, surprise: list.surprise,
+      title: list.title, occasion: list.occasion, eventDate: list.event_date, surprise: list.surprise, color: colorOf.get(list.id) ?? null,
       shareToken: list.owner_user_id === user.id ? list.share_token ?? null : null,
       items: (items.data ?? []).filter((item) => item.wishlist_id === list.id).map((item) => visibleWishlistItem(item, list.owner_user_id, user.id, list.surprise)),
     })) });

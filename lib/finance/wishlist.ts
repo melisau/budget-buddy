@@ -1,6 +1,15 @@
 export const occasions = ["birthday", "housewarming", "new_year", "other"] as const;
 export type Occasion = typeof occasions[number];
 
+export const wishlistColors = ["blue", "green", "yellow", "orange", "pink", "purple"] as const;
+export type WishlistColor = typeof wishlistColors[number];
+
+/** A known color, null for the default look ("" or null), undefined when invalid. */
+export function parseWishlistColor(value: unknown): WishlistColor | null | undefined {
+  if (value === "" || value === null) return null;
+  return wishlistColors.find((color) => color === value);
+}
+
 export function safeProductUrl(value: unknown): string | null | undefined {
   if (value === "" || value === null || value === undefined) return null;
   if (typeof value !== "string" || value.length > 500) return undefined;
