@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { daysUntil, dueOccurrences, MAX_CATCH_UP, monthlyEquivalent, nextOccurrenceAfter, occurrenceAt, occurrencesBetween } from "../lib/finance/recurring.ts";
+import { daysUntil, dueOccurrences, isSubscriptionItem, MAX_CATCH_UP, monthlyEquivalent, nextOccurrenceAfter, occurrenceAt, occurrencesBetween, summarizeRecurring } from "../lib/finance/recurring.ts";
 
 describe("occurrences", () => {
   test("monthly keeps the day, and clamps to short months without drifting", () => {
@@ -79,5 +79,31 @@ describe("subscription cost", () => {
     assert.equal(daysUntil("2026-11-20", "2026-11-16"), 4);
     assert.equal(daysUntil("2026-11-16", "2026-11-16"), 0);
     assert.equal(daysUntil("2026-11-10", "2026-11-16"), -6);
+  });
+});
+
+describe("recurring overview", () => {
+  test("an expense in the Subscriptions category counts as a subscription", () => {
+    assert.equal(isSubscriptionItem({ kind: "regular", type: "expense", categoryName: "Subscriptions" }), true);
+    assert.equal(isSubscriptionItem({ kind: "subscription", type: "expense", categoryName: "Entertainment" }), true);
+    assert.equal(isSubscriptionItem({ kind: "regular", type: "expense", categoryName: "Housing" }), false);
+    assert.equal(isSubscriptionItem({ kind: "regular", type: "income", categoryName: "Subscriptions" }), false);
+  });
+
+  test("totals skip paused items and the next payment is the earliest active expense", () => {
+    const item = (type: "income" | "expense", monthlyAmount: number, nextDate: string, active = true) => ({ type, monthlyAmount, nextDate, active });
+    const result = summarizeRecurring([
+      item("expense", 1000, "2026-12-23"), item("expense", 16.67, "2027-11-23"),
+      item("expense", 60, "2026-12-01", false), item("income", 45000, "2026-12-15"),
+    ]);
+    assert.equal(result.expense, 1016.67);
+    assert.equal(result.income, 45000);
+    assert.equal(result.expenseCount, 2);
+    assert.equal(result.incomeCount, 1);
+    assert.equal(result.next?.nextDate, "2026-12-23");
+  });
+
+  test("there is no next payment without an active expense", () => {
+    assert.equal(summarizeRecurring([]).next, null);
   });
 });

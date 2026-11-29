@@ -1,17 +1,18 @@
 "use client";
 
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Minus, Pause, Pencil, Play, Plus, Repeat, Trash2 } from "lucide-react";
+import { ArrowDownLeft, Bell, Car, CircleHelp, Ellipsis, GraduationCap, HeartPulse, House, Minus, Pause, Pencil, Play, Plus, Repeat, ShieldCheck, Trash2, Users, Zap, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { LanguageContext } from "@/components/providers/language-provider";
 import { categoryDisplayName } from "@/lib/finance/category-names";
-import { daysUntil, reminderOptions, subscriptionPresets, type Frequency } from "@/lib/finance/recurring";
+import { brandFor, daysUntil, isSubscriptionItem, reminderOptions, subscriptionPresets, summarizeRecurring, type Frequency } from "@/lib/finance/recurring";
 import { BrandBadge } from "@/components/budgetbuddy/brand-badge";
 import { RequiredMark } from "@/components/ui/required-mark";
-import { localized, germanOr } from "@/lib/i18n/localized";
+import { localized, germanOr, localeOf } from "@/lib/i18n/localized";
 
 type Item = {
   id: string; kind: "regular" | "subscription"; type: "income" | "expense"; title: string; amount: number; frequency: Frequency;
@@ -27,6 +28,14 @@ const frequencyLabels: Record<Frequency, { tr: string; en: string }> = {
   weekly: { tr: "Haftalık", en: "Weekly" }, monthly: { tr: "Aylık", en: "Monthly" }, yearly: { tr: "Yıllık", en: "Yearly" },
 };
 
+const categoryIcons: Record<string, LucideIcon> = { Housing: House, Utilities: Zap, Transport: Car, Health: HeartPulse, Education: GraduationCap, Insurance: ShieldCheck };
+
+function ItemIcon({ item }: { item: Item }) {
+  if (brandFor(item.title)) return <BrandBadge name={item.title} size={22} />;
+  const Icon = item.type === "income" ? ArrowDownLeft : categoryIcons[item.categoryName] ?? Repeat;
+  return <Icon aria-hidden="true" />;
+}
+
 function todayLocal() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
 }
@@ -40,6 +49,7 @@ export function RecurringScreen() {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<Form | null>(null);
   const [formError, setFormError] = useState("");
+  const [helpOpen, setHelpOpen] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -52,15 +62,22 @@ export function RecurringScreen() {
   useEffect(() => { const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load]);
 
   const money = useMemo(() => {
-    const formatter = new Intl.NumberFormat(tr ? "tr-TR" : localized("en-US"), { style: "currency", currency: data?.currency ?? "TRY" });
+    const formatter = new Intl.NumberFormat(localeOf(language), { style: "currency", currency: data?.currency ?? "TRY" });
     return (value: number) => formatter.format(value);
-  }, [tr, data?.currency]);
-  const dateText = (value: string) => new Intl.DateTimeFormat(tr ? "tr-TR" : localized("en-US"), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
+  }, [language, data?.currency]);
+  const today = todayLocal();
+  // The year is only shown when it is not the current one.
+  const dateText = (value: string) => new Intl.DateTimeFormat(localeOf(language), { day: "numeric", month: "long", year: value.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
 
   const items = data?.items ?? [];
-  const subscriptions = items.filter((item) => item.kind === "subscription");
-  const regular = items.filter((item) => item.kind === "regular");
-  const subscriptionTotal = subscriptions.filter((item) => item.active).reduce((sum, item) => sum + item.monthlyAmount, 0);
+  const subscriptions = items.filter(isSubscriptionItem);
+  const regular = items.filter((item) => !isSubscriptionItem(item));
+  const summary = summarizeRecurring(items);
+  const subscriptionTotal = summarizeRecurring(subscriptions).expense;
+  // Brands that are already on the list are not offered again.
+  const presets = subscriptionPresets.filter((name) => !items.some((item) => brandFor(item.title)?.name === name));
+  const ready = !loading && !loadError && data?.available === true;
+  const showHelp = helpOpen ?? (ready && items.length === 0);
 
   function openNew(kind: Item["kind"], title = "") {
     const categories = (data?.categories ?? []).filter((category) => category.type === "expense");
@@ -71,6 +88,14 @@ export function RecurringScreen() {
   function openEdit(item: Item) {
     setFormError("");
     setForm({ id: item.id, kind: item.kind, type: item.type, title: item.title, amount: String(item.amount), category: item.categoryId, account: item.accountId, frequency: item.frequency, startDate: item.startDate, endDate: item.endDate ?? "", reminderDays: item.reminderDays === null ? "" : String(item.reminderDays), sharedFamilyGroupId: item.sharedFamilyGroupId ?? "" });
+  }
+
+  /** Picks a brand in the open form, or unpicks it. */
+  function pickPreset(name: string) {
+    if (!form) return;
+    if (form.kind === "subscription" && form.title === name) { setForm({ ...form, kind: "regular", title: "" }); return; }
+    const preferred = data?.categories.find((category) => category.type === "expense" && category.name === "Subscriptions");
+    setForm({ ...form, kind: "subscription", type: "expense", title: name, category: form.category || (preferred?.id ?? "") });
   }
 
   async function send(url: string, method: "POST" | "PATCH" | "DELETE", body: Record<string, unknown> | undefined, success: string) {
@@ -96,60 +121,84 @@ export function RecurringScreen() {
 
   const formCategories = (data?.categories ?? []).filter((category) => category.type === form?.type);
 
+  function dueBadge(item: Item) {
+    if (!item.active) return <span className="recurring-badge">{tr ? "Duraklatıldı" : localized("Paused")}</span>;
+    const days = daysUntil(item.nextDate, today);
+    if (days > 7) return null;
+    const label = days < 0 ? (tr ? "Onay bekliyor" : localized("Waiting for confirmation"))
+      : days === 0 ? (tr ? "Bugün" : localized("Today"))
+        : tr ? `${days} gün kaldı` : germanOr(days === 1 ? "Noch 1 Tag" : `Noch ${days} Tage`, days === 1 ? "1 day left" : `${days} days left`);
+    return <span className="recurring-badge soon">{label}</span>;
+  }
+
   function renderItem(item: Item) {
-    const days = daysUntil(item.nextDate, todayLocal());
-    const soon = item.active && item.kind === "subscription" && days >= 0 && days <= 7;
-    return <li key={item.id} className="panel flex flex-wrap items-center gap-3" style={{ opacity: item.active ? 1 : 0.6 }}>
-      <div className="min-w-0 flex-1">
-        <b className="flex items-center gap-2 truncate"><BrandBadge name={item.title} />{item.title}</b>
-        <small className="text-[var(--c-t-66708b)]">
-          {tr ? frequencyLabels[item.frequency].tr : localized(frequencyLabels[item.frequency].en)}
-          {item.categoryName && ` · ${categoryDisplayName(item.categoryName, language)}`}
-          {item.active ? ` · ${tr ? "Sonraki" : localized("Next")}: ${dateText(item.nextDate)}` : ` · ${tr ? "Duraklatıldı" : localized("Paused")}`}
-        </small>
-        {item.sharedFamilyGroupId && <small className="block text-[var(--c-t-66708b)]">👪 {tr ? "Ailede görünür" : localized("Visible to family")}: {data?.familyGroups?.find((group) => group.id === item.sharedFamilyGroupId)?.name ?? ""}</small>}
-        {item.reminderDays !== null && <small className="block text-[var(--c-t-66708b)]">🔔 {reminderLabel(item.reminderDays, tr)}</small>}
-        {soon && <small className="block font-semibold text-[var(--c-t-b45309)]">{days === 0 ? (tr ? "Bugün yenileniyor" : localized("Renews today")) : tr ? `${days} gün sonra yenileniyor` : germanOr(`Verlängert sich in ${days} Tagen`, `Renews in ${days} days`)}</small>}
+    return <li key={item.id} className={`recurring-row ${item.active ? "" : "paused"}`}>
+      <span className={`recurring-icon ${item.type}`}><ItemIcon item={item} /></span>
+      <div className="recurring-name">
+        <b>{item.title}</b>
+        <small>{tr ? frequencyLabels[item.frequency].tr : localized(frequencyLabels[item.frequency].en)}{item.categoryName && ` · ${categoryDisplayName(item.categoryName, language)}`}</small>
+        {item.reminderDays !== null && <small><Bell aria-hidden="true" />{reminderLabel(item.reminderDays, tr)}</small>}
+        {item.sharedFamilyGroupId && <small><Users aria-hidden="true" />{tr ? "Ailede görünür" : localized("Visible to family")}: {data?.familyGroups?.find((group) => group.id === item.sharedFamilyGroupId)?.name ?? ""}</small>}
       </div>
-      <b className={item.type === "income" ? "text-[var(--c-t-15803d)]" : ""}>{item.type === "income" ? "+" : "−"}{money(item.amount)}</b>
-      <div className="flex gap-1">
-        <Button variant="ghost" size="icon" disabled={busy} aria-label={item.active ? (tr ? "Duraklat" : localized("Pause")) : (tr ? "Devam ettir" : localized("Resume"))} onClick={() => void send(`/api/recurring/${item.id}`, "PATCH", { active: !item.active }, item.active ? (tr ? "Duraklatıldı." : localized("Paused.")) : (tr ? "Devam ediyor." : localized("Resumed.")))}>{item.active ? <Pause /> : <Play />}</Button>
-        <Button variant="ghost" size="icon" disabled={busy} aria-label={tr ? "Düzenle" : localized("Edit")} onClick={() => openEdit(item)}><Pencil /></Button>
-        <Button variant="ghost" size="icon" disabled={busy} aria-label={tr ? "Sil" : localized("Delete")} onClick={() => { if (window.confirm(tr ? "Silinsin mi? Daha önce oluşan işlemler kalır." : localized("Delete this? Transactions it already created stay."))) void send(`/api/recurring/${item.id}`, "DELETE", undefined, tr ? "Silindi." : localized("Deleted.")); }}><Trash2 /></Button>
+      <div className="recurring-date">{item.active && <span><span className="sr-only">{tr ? "Sonraki" : localized("Next")}: </span>{dateText(item.nextDate)}</span>}{dueBadge(item)}</div>
+      <div className="recurring-amount">
+        <b className={item.type}>{item.type === "income" ? "+" : "−"}{money(item.amount)}</b>
+        {item.frequency !== "monthly" && <small>{tr ? "aylık" : localized("monthly")} {money(item.monthlyAmount)}</small>}
       </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" disabled={busy} aria-label={`${item.title}: ${tr ? "diğer işlemler" : localized("more actions")}`}><Ellipsis /></Button></DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => void send(`/api/recurring/${item.id}`, "PATCH", { active: !item.active }, item.active ? (tr ? "Duraklatıldı." : localized("Paused.")) : (tr ? "Devam ediyor." : localized("Resumed.")))}>{item.active ? <Pause /> : <Play />}{item.active ? (tr ? "Duraklat" : localized("Pause")) : (tr ? "Devam ettir" : localized("Resume"))}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => openEdit(item)}><Pencil />{tr ? "Düzenle" : localized("Edit")}</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={() => { if (window.confirm(tr ? "Silinsin mi? Daha önce oluşan işlemler kalır." : localized("Delete this? Transactions it already created stay."))) void send(`/api/recurring/${item.id}`, "DELETE", undefined, tr ? "Silindi." : localized("Deleted.")); }}><Trash2 />{tr ? "Sil" : localized("Delete")}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </li>;
   }
 
+  const activeCount = (count: number) => tr ? `${count} aktif talimat` : germanOr(`${count} aktiv`, `${count} active`);
+
   return <section className="recurring-page">
-    <div className="instructions-help panel">
+    <div className="recurring-top">
+      <button type="button" className="recurring-help-toggle" aria-expanded={showHelp} onClick={() => setHelpOpen(!showHelp)}><CircleHelp aria-hidden="true" />{tr ? "Nasıl çalışır?" : localized("How it works")}</button>
+      <Button disabled={!ready} onClick={() => openNew("regular")}><Plus />{tr ? "Talimat ekle" : localized("Add instruction")}</Button>
+    </div>
+    {showHelp && <div className="instructions-help panel">
       <div>
         <h2>{tr ? "Düzenli ödeme ve gelirlerini bir kez gir, gerisini biz hatırlayalım" : localized("Enter regular payments and income once; we keep track")}</h2>
-        <ol>
+        <ul>
           <li><b>{tr ? "Talimat ekle" : localized("Add an instruction")}</b>{tr ? " · Kira, maaş, fatura gibi her ay, hafta ya da yıl tekrarlanan bir gelir veya gideri gir." : localized(" · Enter income or an expense that repeats every week, month or year: rent, salary, bills.")}</li>
           <li><b>{tr ? "Tarihi gelince" : localized("When it is due")}</b>{tr ? " · İşlem kendiliğinden kaydedilir. Hatırlatma seçersen kaydedilmez; bildirimden “Ödedim” ya da “Bu sefer ödemedim” dersin." : localized(" · It is recorded automatically. With a reminder, you confirm “Paid” or “Not this time” instead.")}</li>
-          <li><b>{tr ? "Abonelikler" : localized("Subscriptions")}</b>{tr ? " · Netflix, Spotify gibi servisleri aşağıdaki simgelere dokunarak hazır ekle." : localized(" · Add services like Netflix or Spotify with one tap below.")}</li>
-        </ol>
+          <li><b>{tr ? "Abonelikler" : localized("Subscriptions")}</b>{tr ? " · Talimat eklerken Netflix, Spotify gibi servisleri tek dokunuşla seç." : localized(" · Pick services like Netflix or Spotify with one tap while adding.")}</li>
+        </ul>
       </div>
-      <Button disabled={loading || loadError || !data?.available} onClick={() => openNew("regular")}><Plus />{tr ? "Talimat ekle" : localized("Add instruction")}</Button>
-    </div>
+    </div>}
 
     {loadError && <p role="alert" className="form-error">{tr ? "Yüklenemedi. Sayfayı yenileyip tekrar deneyin." : localized("Unable to load. Please refresh.")}</p>}
     {loading ? <div className="panel">{tr ? "Yükleniyor…" : localized("Loading…")}</div> : loadError ? null : !data?.available ? <div className="panel empty-accounts"><Repeat /><h3>{tr ? "Bu özellik henüz hazır değil" : localized("This feature is not ready yet")}</h3><p>{tr ? "Kısa süre içinde kullanıma açılacak." : localized("It will be available shortly.")}</p></div> : <>
-      {items.length === 0 && <div className="panel empty-accounts"><Repeat /><h3>{tr ? "Henüz talimatın yok" : localized("No instructions yet")}</h3><p>{tr ? "Yukarıdan “Talimat ekle”ye bas ya da aşağıdan bir aboneliğe dokun." : localized("Press “Add instruction” above or tap a subscription below.")}</p></div>}
+      {items.length === 0 ? <div className="panel empty-accounts"><Repeat /><h3>{tr ? "Henüz talimatın yok" : localized("No instructions yet")}</h3><p>{tr ? "“Talimat ekle”ye bas ya da aşağıdan bir aboneliğe dokun." : localized("Press “Add instruction” or tap a subscription below.")}</p>
+        <div className="recurring-presets" role="group" aria-label={tr ? "Hızlı ekle" : localized("Quick add")}>{presets.map((name) => <button type="button" key={name} onClick={() => openNew("subscription", name)}><i><BrandBadge name={name} size={18} /></i>{name}</button>)}</div>
+      </div> : <>
+        <div className="recurring-summary">
+          <div className="panel"><span>{tr ? "Aylık gider" : localized("Monthly expenses")}</span><strong className={summary.expense > 0 ? "expense" : ""}>{money(summary.expense)}</strong><small>{activeCount(summary.expenseCount)}</small></div>
+          <div className="panel"><span>{tr ? "Aylık gelir" : localized("Monthly income")}</span><strong className={summary.income > 0 ? "income" : ""}>{money(summary.income)}</strong><small>{activeCount(summary.incomeCount)}</small></div>
+          <div className="panel"><span>{tr ? "Sıradaki ödeme" : localized("Next payment")}</span><strong>{summary.next ? money(summary.next.amount) : "—"}</strong><small>{summary.next ? `${summary.next.title} · ${dateText(summary.next.nextDate)}` : (tr ? "Yaklaşan ödeme yok" : localized("No upcoming payments"))}</small></div>
+        </div>
 
-      <h3 className="mt-4 text-base font-semibold">{tr ? "Abonelikler" : localized("Subscriptions")}{subscriptions.length > 0 && <small className="ml-2 font-normal text-[var(--c-t-66708b)]">{tr ? "Aylık toplam" : localized("Monthly total")}: {money(subscriptionTotal)} · {tr ? "Yıllık" : localized("Yearly")}: {money(subscriptionTotal * 12)}</small>}</h3>
-      <p className="m-0 mt-1 text-sm text-[var(--c-t-66708b)]">{tr ? "Popüler abonelikler: dokun, adı hazır gelsin; tutarı ve tarihi sen gir." : localized("Popular subscriptions: tap to prefill the name; you enter the amount and date.")}</p>
-      <div className="my-2 flex flex-wrap gap-2" aria-label={tr ? "Hızlı ekle" : localized("Quick add")}>{subscriptionPresets.map((name) => <Button key={name} variant="outline" size="sm" className="gap-2" onClick={() => openNew("subscription", name)}><BrandBadge name={name} size={18} />{name}</Button>)}</div>
-      {subscriptions.length > 0 && <ul className="grid gap-2">{subscriptions.map(renderItem)}</ul>}
+        <div className="recurring-heading"><h3>{tr ? "Abonelikler" : localized("Subscriptions")}</h3>{subscriptions.length > 0 && <small>{tr ? "Aylık" : localized("Monthly")} {money(subscriptionTotal)} · {tr ? "Yıllık" : localized("Yearly")} {money(subscriptionTotal * 12)}</small>}</div>
+        {subscriptions.length === 0 ? <p className="recurring-empty panel">{tr ? "Henüz aboneliğin yok." : localized("No subscriptions yet.")}</p> : <ul className="recurring-list panel">{subscriptions.map(renderItem)}</ul>}
 
-      <h3 className="mt-6 text-base font-semibold">{tr ? "Düzenli gelir ve giderler" : localized("Regular income and expenses")}</h3>
-      {regular.length === 0 ? <p className="text-sm text-[var(--c-t-66708b)]">{tr ? "Kira, maaş, fatura gibi talimatların burada görünür." : localized("Rent, salary, bills and similar instructions appear here.")}</p> : <ul className="grid gap-2">{regular.map(renderItem)}</ul>}
+        <div className="recurring-heading"><h3>{tr ? "Düzenli gelir ve giderler" : localized("Regular income and expenses")}</h3></div>
+        {regular.length === 0 ? <p className="recurring-empty panel">{tr ? "Kira, maaş, fatura gibi talimatların burada görünür." : localized("Rent, salary, bills and similar instructions appear here.")}</p> : <ul className="recurring-list panel">{regular.map(renderItem)}</ul>}
+      </>}
     </>}
 
     <Dialog open={form !== null} onOpenChange={(open) => { if (!open) setForm(null); }}>
-      <DialogContent><DialogHeader><DialogTitle>{form?.id ? (tr ? "Düzenle" : localized("Edit")) : form?.kind === "subscription" ? (tr ? "Yeni abonelik" : localized("New subscription")) : (tr ? "Yeni talimat" : localized("New instruction"))}</DialogTitle><DialogDescription>{tr ? "Geçmiş tarihler için işlem oluşturulmaz; ilk kayıt bugünden sonraki ilk tarihte yapılır." : localized("No transactions are created for past dates; the first one is recorded on the first date from today on.")}</DialogDescription></DialogHeader>
-        {form && <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void submit(event)}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{form?.id ? (tr ? "Düzenle" : localized("Edit")) : form?.kind === "subscription" ? (tr ? "Yeni abonelik" : localized("New subscription")) : (tr ? "Yeni talimat" : localized("New instruction"))}</DialogTitle><DialogDescription>{tr ? "Geçmiş tarihler için işlem oluşturulmaz; ilk kayıt bugünden sonraki ilk tarihte yapılır." : localized("No transactions are created for past dates; the first one is recorded on the first date from today on.")}</DialogDescription></DialogHeader>
+        {form && <form className="grid min-w-0 gap-4 sm:grid-cols-2" onSubmit={(event) => void submit(event)}>
           {form.kind === "regular" && <fieldset className="transaction-type-picker sm:col-span-2"><legend>{tr ? "Tür" : localized("Type")}</legend>{(["expense", "income"] as const).map((value) => <button type="button" key={value} aria-pressed={form.type === value} className={`${value} ${form.type === value ? "active" : ""}`} onClick={() => setForm({ ...form, type: value, category: form.type === value ? form.category : "" })}><i>{value === "expense" ? <Minus /> : <Plus />}</i><span><strong>{value === "expense" ? (tr ? "Gider" : localized("Expense")) : (tr ? "Gelir" : localized("Income"))}</strong><small>{value === "expense" ? (tr ? "Kira, fatura…" : localized("Rent, bill…")) : (tr ? "Maaş, kira geliri…" : localized("Salary, rent income…"))}</small></span></button>)}</fieldset>}
+          {!form.id && form.type === "expense" && presets.length > 0 && <div className="grid min-w-0 gap-2 sm:col-span-2"><span className="text-sm font-semibold">{tr ? "Popüler abonelikler" : localized("Popular subscriptions")}</span><div className="recurring-presets" role="group" aria-label={tr ? "Popüler abonelikler" : localized("Popular subscriptions")}>{presets.map((name) => <button type="button" key={name} aria-pressed={form.kind === "subscription" && form.title === name} onClick={() => pickPreset(name)}><i><BrandBadge name={name} size={18} /></i>{name}</button>)}</div></div>}
           <label className="grid gap-1 text-sm font-semibold sm:col-span-2"><span className="field-label">{tr ? "Ad" : localized("Name")}<RequiredMark /></span><Input value={form.title} minLength={2} maxLength={120} required onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder={form.kind === "subscription" ? "Netflix" : (tr ? "Örn. Ev kirası" : localized("E.g. Apartment rent"))} /></label>
           <label className="grid gap-1 text-sm font-semibold"><span className="field-label">{tr ? "Tutar" : localized("Amount")}<RequiredMark /></span><Input type="number" inputMode="decimal" min="0.01" step="0.01" required value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} /></label>
           <label className="grid gap-1 text-sm font-semibold"><span className="field-label">{tr ? "Ne sıklıkla?" : localized("How often?")}<RequiredMark /></span><select className={selectClass} value={form.frequency} onChange={(event) => setForm({ ...form, frequency: event.target.value as Frequency })}>{(Object.keys(frequencyLabels) as Frequency[]).map((value) => <option key={value} value={value}>{tr ? frequencyLabels[value].tr : localized(frequencyLabels[value].en)}</option>)}</select></label>

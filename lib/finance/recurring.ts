@@ -130,3 +130,20 @@ export function brandFor(title: string) {
   const key = subscriptionPresets.find((preset) => preset.toLowerCase() === title.trim().toLowerCase());
   return key ? { name: key, ...presetBrands[key] } : null;
 }
+
+type Groupable = { kind: "regular" | "subscription"; type: "income" | "expense"; categoryName: string };
+
+/** Subscriptions are items added as one, and any expense filed under the default Subscriptions category. */
+export function isSubscriptionItem(item: Groupable): boolean {
+  return item.kind === "subscription" || (item.type === "expense" && item.categoryName === "Subscriptions");
+}
+
+/** Monthly totals of the active items, and the active expense that comes up first. Paused items are left out. */
+export function summarizeRecurring<T extends { type: "income" | "expense"; active: boolean; monthlyAmount: number; nextDate: string }>(items: readonly T[]) {
+  const active = items.filter((item) => item.active);
+  const expenses = active.filter((item) => item.type === "expense");
+  const incomes = active.filter((item) => item.type === "income");
+  const total = (list: T[]) => Math.round(list.reduce((sum, item) => sum + item.monthlyAmount, 0) * 100) / 100;
+  const next = expenses.reduce<T | null>((first, item) => (!first || item.nextDate < first.nextDate ? item : first), null);
+  return { expense: total(expenses), income: total(incomes), expenseCount: expenses.length, incomeCount: incomes.length, next };
+}

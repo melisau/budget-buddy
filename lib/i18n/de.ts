@@ -901,4 +901,13 @@ export const de: Record<string, string> = {
   "Other": "Sonstiges",
   "Category selection": "Kategorieauswahl",
   "Scroll to see all": "Scrollen, um alle zu sehen",
+  " · Pick services like Netflix or Spotify with one tap while adding.": " · Wähle beim Hinzufügen Dienste wie Netflix oder Spotify mit einem Tipp.",
+  "Press “Add instruction” or tap a subscription below.": "Tippe auf „Hinzufügen“ oder unten auf ein Abo.",
+  "Waiting for confirmation": "Wartet auf Bestätigung",
+  "monthly": "monatlich",
+  "more actions": "weitere Aktionen",
+  "Next payment": "Nächste Zahlung",
+  "No upcoming payments": "Keine anstehenden Zahlungen",
+  "No subscriptions yet.": "Noch keine Abos.",
+  "Popular subscriptions": "Beliebte Abos",
 };
