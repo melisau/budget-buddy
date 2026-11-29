@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
+import 'category_chips.dart';
 import 'data.dart';
 import '../core/i18n.dart';
 
@@ -201,7 +202,7 @@ Future<bool> confirmDelete(BuildContext context, String name) async =>
     ) ??
     false;
 
-enum FieldKind { text, amount, choice, date }
+enum FieldKind { text, amount, choice, category, date }
 
 class FieldSpec {
   const FieldSpec(
@@ -317,6 +318,18 @@ class _FormSheetState extends State<_FormSheet> {
             if (f.resets != null) _values.remove(f.resets);
           }),
           validator: (v) => f.required && v == null ? t('Seçin') : null,
+        );
+      case FieldKind.category:
+        final options = f.options!(_values);
+        final current = options.containsKey(_values[f.key])
+            ? _values[f.key] as String
+            : null;
+        return CategoryChips(
+          key: ValueKey('${f.key}-${options.keys.join()}'),
+          options: options,
+          value: current,
+          required: f.required,
+          onChanged: (v) => setState(() => _values[f.key] = v),
         );
       case FieldKind.date:
         final value = _values[f.key] as String?;
