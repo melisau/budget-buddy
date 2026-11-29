@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useState, type CSSProperties } from "react";
 import {
   Area,
   AreaChart,
@@ -25,8 +25,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { formatCurrency } from "@/lib/finance/currency";
+import { localeOf } from "@/lib/i18n/localized";
 import { Logo } from "@/components/layout/logo";
-import { LanguageSelect, useT } from "@/components/providers/language-provider";
+import { LanguageContext, LanguageSelect, useT } from "@/components/providers/language-provider";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import type { Navigate } from "@/components/budgetbuddy/view-types";
@@ -59,6 +61,10 @@ const compactCard: CSSProperties = {
   minWidth: 0,
 };
 
+// The hero's sample month; savings and the percentage are worked out from these.
+const EXAMPLE_INCOME = 55_000;
+const EXAMPLE_EXPENSES = 30_700;
+
 const featureCards = [
   [FileSpreadsheet, "Review-first CSV import", "Add manually or approve imported rows."],
   [Landmark, "All accounts, one view", "Cash, checking, savings, cards and wallets."],
@@ -77,6 +83,9 @@ export function LandingScreen({ go }: { go: Navigate }) {
   const [menu, setMenu] = useState(false);
   const [compact, setCompact] = useState(false);
   const t = useT();
+  const { language } = useContext(LanguageContext);
+  const money = (value: number) => formatCurrency(value, "TRY", language);
+  const savedPercent = new Intl.NumberFormat(localeOf(language), { style: "percent", maximumFractionDigits: 1 }).format((EXAMPLE_INCOME - EXAMPLE_EXPENSES) / EXAMPLE_INCOME);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 900px)");
@@ -127,7 +136,7 @@ export function LandingScreen({ go }: { go: Navigate }) {
             </div>
           </div>
           <div className="hero-ui">
-            <div className="balance"><span>{t("Total balance")}<small>{t("All accounts")}</small></span><strong>₺82,600</strong></div>
+            <div className="balance"><span>{t("Total balance")}<small>{t("All accounts")}</small></span><strong>{money(82_600)}</strong></div>
             <div className="hero-chart">
               <ResponsiveContainer minWidth={0} initialDimension={{ width: 320, height: 220 }}>
                 <AreaChart data={flow}>
@@ -137,11 +146,11 @@ export function LandingScreen({ go }: { go: Navigate }) {
               </ResponsiveContainer>
             </div>
             <div className="mini-stats">
-              <span><i className="green"><ArrowUpRight /></i>{t("Income")}<b>₺55,000</b></span>
-              <span><i className="coral"><ArrowDownRight /></i>{t("Expenses")}<b>₺30,700</b></span>
-              <span><i><PiggyBank /></i>{t("Saved")}<b>44.2%</b></span>
+              <span><i className="green"><ArrowUpRight /></i>{t("Income")}<b>{money(EXAMPLE_INCOME)}</b></span>
+              <span><i className="coral"><ArrowDownRight /></i>{t("Expenses")}<b>{money(EXAMPLE_EXPENSES)}</b></span>
+              <span><i><PiggyBank /></i>{t("Saved")}<b>{savedPercent}</b></span>
             </div>
-            <div className="float-tip"><Sparkles /><span><b>{t("On track, Melisa")}</b><small>{t("You saved ₺24,300 this month.")}</small></span></div>
+            <div className="float-tip"><Sparkles /><span><b>{t("You are on track")}</b><small>{t("You saved {amount} this month.").replace("{amount}", money(EXAMPLE_INCOME - EXAMPLE_EXPENSES))}</small></span></div>
           </div>
         </section>
 
