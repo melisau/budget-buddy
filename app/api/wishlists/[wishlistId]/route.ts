@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { AccessError, getAcceptedFamilyRole, requireAppUser } from "@/lib/auth/authorization";
-import { parseWishlistColor, safeProductUrl } from "@/lib/finance/wishlist";
+import { occasions, parseWishlistColor, parseWishPrice, safeProductUrl } from "@/lib/finance/wishlist";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 type Context = { params: Promise<{ wishlistId: string }> };
@@ -28,14 +28,44 @@ async function contextFor(context: Context) {
 export async function PATCH(request: Request, context: Context) {
   try {
     const { user, list, supabase } = await contextFor(context);
-    const body = await request.json() as { action?: unknown; itemId?: unknown; name?: unknown; note?: unknown; productUrl?: unknown; surprise?: unknown; color?: unknown };
-    if (body.action === "add") {
-      if (list.owner_user_id !== user.id) throw new AccessError("Only the list owner can add wishes.");
+    const body = await request.json() as { action?: unknown; itemId?: unknown; name?: unknown; note?: unknown; productUrl?: unknown; surprise?: unknown; color?: unknown; title?: unknown; occasion?: unknown; eventDate?: unknown; price?: unknown; priority?: unknown };
+    if (body.action === "add" || body.action === "editItem") {
+      if (list.owner_user_id !== user.id) throw new AccessError("Only the list owner can change wishes.");
       const name = typeof body.name === "string" ? body.name.trim() : "";
       const note = typeof body.note === "string" ? body.note.trim() : "";
       const productUrl = safeProductUrl(body.productUrl);
-      if (!name || name.length > 120 || note.length > 300 || productUrl === undefined) return NextResponse.json({ error: "Check the wish details and URL." }, { status: 400 });
-      const { error } = await supabase.from("wishlist_items").insert({ wishlist_id: list.id, name, note, product_url: productUrl });
+      const price = parseWishPrice(body.price);
+      if (!name || name.length > 120 || note.length > 300 || productUrl === undefined || price === undefined) return NextResponse.json({ error: "Check the wish details and URL." }, { status: 400 });
+      let priceCurrency: string | null = null;
+      if (price !== null) {
+        const owner = await supabase.from("users").select("currency").eq("id", user.id).single();
+        if (owner.error) throw owner.error;
+        priceCurrency = owner.data.currency;
+      }
+      const wish = {
+        name, note, product_url: productUrl,
+        // Only sent when used or when editing, so adding plain wishes works before migration 0035.
+        ...(price !== null || body.action === "editItem" ? { price, price_currency: priceCurrency } : {}),
+        ...(body.priority === true || body.action === "editItem" ? { is_priority: body.priority === true } : {}),
+      };
+      if (body.action === "add") {
+        const { error } = await supabase.from("wishlist_items").insert({ wishlist_id: list.id, ...wish });
+        if (error) throw error;
+        return NextResponse.json({ ok: true });
+      }
+      if (typeof body.itemId !== "string") return NextResponse.json({ error: "Invalid wish." }, { status: 400 });
+      const { data, error } = await supabase.from("wishlist_items").update(wish).eq("id", body.itemId).eq("wishlist_id", list.id).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new AccessError("Wish not found.", 404);
+      return NextResponse.json({ ok: true });
+    }
+    if (body.action === "edit") {
+      if (list.owner_user_id !== user.id) throw new AccessError("Only the list owner can edit the list.");
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const eventDate = body.eventDate === "" || body.eventDate === null || body.eventDate === undefined ? null : body.eventDate;
+      if (title.length < 2 || title.length > 100 || !occasions.includes(body.occasion as typeof occasions[number])) return NextResponse.json({ error: "Check the wishlist fields." }, { status: 400 });
+      if (eventDate !== null && (typeof eventDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate))) return NextResponse.json({ error: "Invalid occasion date." }, { status: 400 });
+      const { error } = await supabase.from("wishlists").update({ title, occasion: body.occasion, event_date: eventDate }).eq("id", list.id).eq("owner_user_id", user.id);
       if (error) throw error;
       return NextResponse.json({ ok: true });
     }

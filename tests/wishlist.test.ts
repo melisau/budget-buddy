@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseWishlistColor, isShareToken, publicWishlistItem, safeProductUrl, visibleWishlistItem } from "../lib/finance/wishlist.ts";
+import { groupWishlists, parseWishlistColor, parseWishPrice, productHost, isShareToken, publicWishlistItem, safeProductUrl, visibleWishlistItem } from "../lib/finance/wishlist.ts";
 import { PLANS } from "../lib/billing/plans.ts";
 
 test("surprise mode never sends reservation state to its owner", () => {
@@ -44,4 +44,24 @@ test("wishlist colors are limited to the known ones", () => {
   assert.equal(parseWishlistColor(""), null);
   assert.equal(parseWishlistColor("red; background:url(x)"), undefined);
   assert.equal(parseWishlistColor(undefined), undefined);
+});
+
+test("wish prices are positive amounts or empty", () => {
+  assert.equal(parseWishPrice("1299.999"), 1300);
+  assert.equal(parseWishPrice(""), null);
+  assert.equal(parseWishPrice(undefined), null);
+  for (const bad of ["abc", 0, -5, 2_000_000_000, {}, true]) assert.equal(parseWishPrice(bad), undefined);
+});
+
+test("the shop name comes from a safe product link only", () => {
+  assert.equal(productHost("https://www.trendyol.com/x?y=1"), "trendyol.com");
+  assert.equal(productHost("javascript:alert(1)"), null);
+  assert.equal(productHost(null), null);
+});
+
+test("lists are ordered by the nearest occasion and past ones are apart", () => {
+  const list = (eventDate: string | null) => ({ eventDate });
+  const { current, past } = groupWishlists([list(null), list("2027-07-29"), list("2026-11-21"), list("2026-12-31"), list("2026-11-30")], "2026-11-30");
+  assert.deepEqual(current.map((item) => item.eventDate), ["2026-11-30", "2026-12-31", "2027-07-29", null]);
+  assert.deepEqual(past.map((item) => item.eventDate), ["2026-11-21"]);
 });

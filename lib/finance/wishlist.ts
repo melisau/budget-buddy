@@ -37,3 +37,25 @@ export function visibleWishlistItem(item: { id: string; name: string; note: stri
     reservedByMe: ownerId === viewerId ? false : item.reserved_by_user_id === viewerId,
   };
 }
+
+/** A positive price, null when empty, undefined when invalid. */
+export function parseWishPrice(value: unknown): number | null | undefined {
+  if (value === "" || value === null || value === undefined) return null;
+  const price = typeof value === "string" || typeof value === "number" ? Number(value) : NaN;
+  return Number.isFinite(price) && price > 0 && price <= 1_000_000_000 ? Math.round(price * 100) / 100 : undefined;
+}
+
+/** "trendyol.com" for a product link; null when it is not a web address. */
+export function productHost(url: string | null): string | null {
+  const safe = safeProductUrl(url);
+  return safe ? new URL(safe).hostname.replace(/^www\./, "") : null;
+}
+
+/** Nearest occasion first, then lists without a date; past ones apart, latest first. */
+export function groupWishlists<T extends { eventDate: string | null }>(lists: readonly T[], today: string): { current: T[]; past: T[] } {
+  const isPast = (list: T) => list.eventDate !== null && list.eventDate < today;
+  return {
+    current: lists.filter((list) => !isPast(list)).sort((a, b) => (a.eventDate ?? "9999").localeCompare(b.eventDate ?? "9999")),
+    past: lists.filter(isPast).sort((a, b) => (b.eventDate ?? "").localeCompare(a.eventDate ?? "")),
+  };
+}
