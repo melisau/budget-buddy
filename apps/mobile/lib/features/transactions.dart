@@ -552,146 +552,169 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
         !categories.any((c) => '${c['id']}' == _category)) {
       _category = null;
     }
-    return SingleChildScrollView(
-      child: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _editing ? i18n.t('İşlemi düzenle') : i18n.t('İşlem ekle'),
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: context.ink,
-              ),
-            ),
-            SizedBox(height: 14),
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: 'expense', label: Text(i18n.t('Gider'))),
-                ButtonSegment(value: 'income', label: Text(i18n.t('Gelir'))),
-              ],
-              selected: {_type},
-              onSelectionChanged: (v) => setState(() {
-                _type = v.first;
-                _category = null;
-                // A receipt is always an expense.
-                if (_type != 'expense') _scan = null;
-              }),
-            ),
-            if (!_editing && AppConfig.receiptScanEnabled) ...[
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: _busy || _scanning ? null : _scanReceipt,
-                icon: const Icon(Icons.document_scanner_outlined),
-                label: Text(
-                  _scanning ? i18n.t('Fiş okunuyor…') : i18n.t('Fiş tara'),
-                ),
-              ),
-            ],
-            if (_scan != null) ..._scanSummary(_scan!),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: TextFormField(
-                    controller: _amount,
-                    autofocus: !_editing,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+    return Form(
+      key: _form,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _editing ? i18n.t('İşlemi düzenle') : i18n.t('İşlem ekle'),
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: context.ink,
                     ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  ),
+                  SizedBox(height: 14),
+                  SegmentedButton<String>(
+                    segments: [
+                      ButtonSegment(
+                        value: 'expense',
+                        label: Text(i18n.t('Gider')),
+                      ),
+                      ButtonSegment(
+                        value: 'income',
+                        label: Text(i18n.t('Gelir')),
+                      ),
                     ],
-                    decoration: InputDecoration(
-                      errorMaxLines: 3,
-                      labelText: i18n.t('Tutar'),
-                      prefixText: '₺ ',
+                    selected: {_type},
+                    onSelectionChanged: (v) => setState(() {
+                      _type = v.first;
+                      _category = null;
+                      // A receipt is always an expense.
+                      if (_type != 'expense') _scan = null;
+                    }),
+                  ),
+                  if (!_editing && AppConfig.receiptScanEnabled) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _busy || _scanning ? null : _scanReceipt,
+                      icon: const Icon(Icons.document_scanner_outlined),
+                      label: Text(
+                        _scanning
+                            ? i18n.t('Fiş okunuyor…')
+                            : i18n.t('Fiş tara'),
+                      ),
                     ),
-                    validator: (v) {
-                      final amount = parseAmount(v ?? '');
-                      return amount != null && amount > 0
-                          ? null
-                          : i18n.t('Geçerli bir tutar girin.');
+                  ],
+                  if (_scan != null) ..._scanSummary(_scan!),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: TextFormField(
+                          controller: _amount,
+                          autofocus: !_editing,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'[0-9.,]'),
+                            ),
+                          ],
+                          decoration: InputDecoration(
+                            errorMaxLines: 3,
+                            labelText: i18n.t('Tutar'),
+                            prefixText: '₺ ',
+                          ),
+                          validator: (v) {
+                            final amount = parseAmount(v ?? '');
+                            return amount != null && amount > 0
+                                ? null
+                                : i18n.t('Geçerli bir tutar girin.');
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 3,
+                        child: TextFormField(
+                          controller: _title,
+                          maxLength: 160,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: InputDecoration(
+                            errorMaxLines: 3,
+                            labelText: i18n.t('Açıklama'),
+                            counterText: '',
+                          ),
+                          validator: (v) => (v ?? '').trim().length >= 2
+                              ? null
+                              : i18n.t('Kısa bir açıklama girin.'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  CategoryChips(
+                    key: ValueKey(_type),
+                    options: {
+                      for (final c in categories)
+                        '${c['id']}': categoryLabel('${c['name']}'),
                     },
+                    value: _category,
+                    onChanged: (v) => setState(() => _category = v),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 3,
-                  child: TextFormField(
-                    controller: _title,
-                    maxLength: 160,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      errorMaxLines: 3,
-                      labelText: i18n.t('Açıklama'),
-                      counterText: '',
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    initialValue: _account,
+                    decoration: InputDecoration(labelText: i18n.t('Hesap')),
+                    items: [
+                      for (final a in accounts)
+                        DropdownMenuItem(
+                          value: '${a['id']}',
+                          child: Text(
+                            '${a['name']}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) => _account = v,
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: _pickDate,
+                    icon: const Icon(Icons.calendar_today, size: 18),
+                    label: Text(shortDate(_date.toIso8601String())),
+                  ),
+
+                  if (_editing) ...[
+                    const SizedBox(height: 6),
+                    TextButton.icon(
+                      onPressed: _busy ? null : _delete,
+                      style: TextButton.styleFrom(
+                        foregroundColor: expense,
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(i18n.t('İşlemi sil')),
                     ),
-                    validator: (v) => (v ?? '').trim().length >= 2
-                        ? null
-                        : i18n.t('Kısa bir açıklama girin.'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            CategoryChips(
-              key: ValueKey(_type),
-              options: {
-                for (final c in categories)
-                  '${c['id']}': categoryLabel('${c['name']}'),
-              },
-              value: _category,
-              onChanged: (v) => setState(() => _category = v),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              isExpanded: true,
-              initialValue: _account,
-              decoration: InputDecoration(labelText: i18n.t('Hesap')),
-              items: [
-                for (final a in accounts)
-                  DropdownMenuItem(
-                    value: '${a['id']}',
-                    child: Text(
-                      '${a['name']}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-              onChanged: (v) => _account = v,
-            ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.calendar_today, size: 18),
-              label: Text(shortDate(_date.toIso8601String())),
-            ),
-            if (_error != null) Text(_error!, style: TextStyle(color: expense)),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: _busy ? null : _save,
-              child: Text(_busy ? i18n.t('Kaydediliyor…') : i18n.t('Kaydet')),
-            ),
-            if (_editing) ...[
-              const SizedBox(height: 6),
-              TextButton.icon(
-                onPressed: _busy ? null : _delete,
-                style: TextButton.styleFrom(
-                  foregroundColor: expense,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                icon: const Icon(Icons.delete_outline),
-                label: Text(i18n.t('İşlemi sil')),
+                  ],
+                ],
               ),
-            ],
-          ],
-        ),
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(_error!, style: const TextStyle(color: expense)),
+            ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _busy ? null : _save,
+            child: Text(_busy ? i18n.t('Kaydediliyor…') : i18n.t('Kaydet')),
+          ),
+        ],
       ),
     );
   }

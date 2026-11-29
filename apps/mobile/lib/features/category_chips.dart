@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/i18n.dart';
 import '../core/theme.dart';
+import 'side_scroll.dart';
 
 /// Most used first, the same order as the web form.
 const _popular = [
@@ -73,44 +74,24 @@ class _CategoryChipsState extends State<CategoryChips> {
     builder: (state) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                t('Kategori'),
-                style: TextStyle(color: context.muted, fontSize: 13),
-              ),
-            ),
-            Text(
-              tx(
-                'Kaydırarak tümünü gör',
-                'Scroll to see all',
-                'Scrollen, um alle zu sehen',
-              ),
-              style: TextStyle(color: context.muted, fontSize: 11),
-            ),
-          ],
+        Text(
+          t('Kategori'),
+          style: TextStyle(color: context.muted, fontSize: 13),
         ),
         const SizedBox(height: 4),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final option in orderCategories(widget.options))
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    key: option.key == widget.value ? _selected : null,
-                    label: Text(option.value),
-                    selected: option.key == widget.value,
-                    onSelected: (_) {
-                      widget.onChanged(option.key);
-                      state.didChange(option.key);
-                    },
-                  ),
-                ),
-            ],
-          ),
+        SideScroll(
+          children: [
+            for (final option in orderCategories(widget.options))
+              ChoiceChip(
+                key: option.key == widget.value ? _selected : null,
+                label: Text(option.value),
+                selected: option.key == widget.value,
+                onSelected: (_) {
+                  widget.onChanged(option.key);
+                  state.didChange(option.key);
+                },
+              ),
+          ],
         ),
         if (state.hasError)
           Text(

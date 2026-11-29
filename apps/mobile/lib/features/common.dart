@@ -394,37 +394,46 @@ class _FormSheetState extends State<_FormSheet> {
       20,
       MediaQuery.viewInsetsOf(context).bottom + 20,
     ),
-    child: SingleChildScrollView(
-      child: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              widget.title,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: context.ink,
+    child: Form(
+      key: _form,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    widget.title,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: context.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final f in widget.fields) ...[
+                    _field(f),
+                    const SizedBox(height: 12),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(height: 14),
-            for (final f in widget.fields) ...[
-              _field(f),
-              const SizedBox(height: 12),
-            ],
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(_error!, style: TextStyle(color: expense)),
-              ),
-            FilledButton(
-              onPressed: _busy ? null : _save,
-              child: Text(_busy ? t('Kaydediliyor…') : t('Kaydet')),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(_error!, style: const TextStyle(color: expense)),
             ),
-          ],
-        ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _busy ? null : _save,
+            child: Text(_busy ? t('Kaydediliyor…') : t('Kaydet')),
+          ),
+        ],
       ),
     ),
   );

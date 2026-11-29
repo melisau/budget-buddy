@@ -7,6 +7,7 @@ import '../core/config.dart';
 import '../core/theme.dart';
 import 'common.dart';
 import 'data.dart';
+import 'family_shared.dart';
 import '../core/i18n.dart';
 
 const _invitationsPath = 'family/invitations';
@@ -150,6 +151,8 @@ class FamilyScreen extends StatelessWidget {
           ),
           Gap(),
           _Shopping(groupId: '${g['id']}', canEdit: g['role'] != 'viewer'),
+          Gap(),
+          FamilyShared(group: g),
           SizedBox(height: 16),
         ],
       ];
