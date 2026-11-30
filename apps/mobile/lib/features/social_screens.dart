@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api.dart';
 import '../core/config.dart';
+import '../core/links.dart';
 import '../core/theme.dart';
 import 'common.dart';
 import 'data.dart';
@@ -789,6 +790,15 @@ class WishlistsScreen extends ConsumerWidget {
             ),
             SizedBox(height: 12),
             SelectableText(url),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              style: _cardButton(dialog).copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(46))),
+              onPressed: () => openLink(context, whatsAppLink(url)),
+              icon: const Icon(Icons.chat_outlined, size: 19),
+              label: Text(
+                tx('WhatsApp’ta paylaş', 'Share on WhatsApp', 'Auf WhatsApp teilen'),
+              ),
+            ),
           ],
         ),
         actions: [
@@ -1034,7 +1044,8 @@ class WishlistsScreen extends ConsumerWidget {
   ) {
     final note = '${i['note'] ?? ''}';
     final url = '${i['productUrl'] ?? ''}';
-    final host = Uri.tryParse(url)?.host.replaceFirst(RegExp(r'^www\.'), '') ?? '';
+    final link = webLink(url);
+    final host = link?.host.replaceFirst(RegExp(r'^www.'), '') ?? '';
     final mine = l['mine'] == true;
     final taken = i['reserved'] == true;
     return Padding(
@@ -1104,21 +1115,12 @@ class WishlistsScreen extends ConsumerWidget {
                         ),
                       if (host.isNotEmpty)
                         InkWell(
-                          onTap: () async {
-                            await Clipboard.setData(ClipboardData(text: url));
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(t('Ürün bağlantısı kopyalandı.')),
-                                ),
-                              );
-                            }
-                          },
+                          onTap: () => openLink(context, link!),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             spacing: 4,
                             children: [
-                              Icon(Icons.copy, size: 13, color: context.accent),
+                              Icon(Icons.open_in_new, size: 13, color: context.accent),
                               Flexible(
                                 child: Text(
                                   host,
