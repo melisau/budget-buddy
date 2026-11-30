@@ -352,7 +352,21 @@ class _FormSheetState extends State<_FormSheet> {
             child: InputDecorator(
               decoration: decoration.copyWith(
                 errorText: state.errorText,
-                suffixIcon: const Icon(Icons.calendar_today, size: 18),
+                // Optional dates can be taken out again.
+                suffixIcon: !f.required && _values[f.key] != null
+                    ? IconButton(
+                        tooltip: tx(
+                          'Tarihi kaldır',
+                          'Remove date',
+                          'Datum entfernen',
+                        ),
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () {
+                          setState(() => _values.remove(f.key));
+                          state.didChange(null);
+                        },
+                      )
+                    : const Icon(Icons.calendar_today, size: 18),
               ),
               child: Text(value == null ? t('Seçilmedi') : shortDate(value)),
             ),
