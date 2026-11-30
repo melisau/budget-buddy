@@ -53,9 +53,9 @@ log "dumping database to $DEST"
 # public: full schema + data (restorable data-only or, if needed, schema too).
 pg 'pg_dump "$DB_URL" --format=custom --compress=9 --no-owner --schema=public --file=/out/public.dump' \
   || fail "pg_dump public"
-# auth: only the user accounts and their sign-in identities (data only). The
+# auth: the user accounts, sign-in identities and two-step factors (data only). The
 # auth schema itself is managed by Supabase and exists in every project.
-pg 'pg_dump "$DB_URL" --format=custom --compress=9 --no-owner --data-only --table=auth.users --table=auth.identities --file=/out/auth.dump' \
+pg 'pg_dump "$DB_URL" --format=custom --compress=9 --no-owner --data-only --table=auth.users --table=auth.identities --table=auth.mfa_factors --file=/out/auth.dump' \
   || fail "pg_dump auth"
 # Quick self-check: both archives must be readable.
 pg 'pg_restore --list /out/public.dump >/dev/null && pg_restore --list /out/auth.dump >/dev/null' \

@@ -1,3 +1,4 @@
+import { publicStorageUrl } from "@/lib/supabase/public-storage-url";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 const bucket = "budgetbuddy-receipts";
@@ -34,7 +35,7 @@ export async function createReceiptUrl(path: string) {
   await ensureBucket();
   const { data, error } = await getSupabaseServerClient().storage.from(bucket).createSignedUrl(path, 60);
   if (error || !data?.signedUrl) throw new Error(`Unable to create a receipt link: ${error?.message ?? "Unknown storage error"}`);
-  return data.signedUrl;
+  return publicStorageUrl(data.signedUrl);
 }
 
 /** Removes many receipt files. Storage accepts up to 1000 paths per call. */

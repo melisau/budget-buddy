@@ -11,7 +11,8 @@
 # The target database must already have the schema: every migration in
 # supabase/migrations applied (a local `supabase db reset`, or a new hosted
 # project after `supabase db push`). This script then REPLACES all rows in the
-# public schema and all user accounts (auth.users, auth.identities) with the
+# public schema and all user accounts (auth.users, auth.identities,
+# auth.mfa_factors) with the
 # backup's rows.
 #
 # Optional: RESTORE_STORAGE_REMOTE (an rclone remote for the target project's
@@ -68,7 +69,7 @@ select 'truncate table ' || string_agg(format('%I.%I', schemaname, tablename), '
        || ' restart identity cascade'
   from pg_tables where schemaname = 'public' having count(*) > 0
 \gexec
-truncate table auth.identities, auth.users cascade;
+truncate table auth.mfa_factors, auth.identities, auth.users cascade;
 SQL
 
 echo "restore: row counts in the target"

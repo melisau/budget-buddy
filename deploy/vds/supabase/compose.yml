@@ -1,0 +1,182 @@
+# Self-hosted Supabase parts for BudgetBuddy: Postgres, PostgREST, Auth, Storage.
+# No service publishes a host port. See docs/vds-supabase.md.
+# Settings: .env next to this file (made by generate-env.mjs, never committed).
+name: budgetbuddy-supabase
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  db:
+    <<: *service
+    image: public.ecr.aws/supabase/postgres:17.11.0.004
+    mem_limit: 768m
+    shm_size: 128m
+    stop_grace_period: 60s
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_min_messages=warning", "-c", "shared_buffers=192MB", "-c", "max_connections=60", "-c", "max_wal_size=512MB"]
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run generate-env.mjs}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # Holds the key that decrypts encrypted columns; kept across recreations.
+      - db-config:/etc/postgresql-custom
+      - ./roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-budgetbuddy-roles.sql:ro
+    networks: [data]
+    healthcheck:
+      # Over TCP: during first-time setup the server listens only on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-q"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  auth:
+    <<: *service
+    image: public.ecr.aws/supabase/gotrue:v2.197.0
+    mem_limit: 128m
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${PUBLIC_URL:?}/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_DB_MAX_POOL_SIZE: 10
+      GOTRUE_SITE_URL: ${SITE_URL:?}
+      GOTRUE_URI_ALLOW_LIST: ${REDIRECT_URLS:?}
+      GOTRUE_JWT_ISSUER: ${PUBLIC_URL}/auth/v1
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${JWT_SECRET:?}
+      # Tokens are signed with ES256, so the app checks them locally (getClaims).
+      GOTRUE_JWT_KEYS: ${JWT_KEYS:?}
+      GOTRUE_JWT_VALIDMETHODS: ES256
+      GOTRUE_JWT_VALID_METHODS: ES256
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
+      GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED: "true"
+      GOTRUE_MAILER_OTP_EXP: 3600
+      GOTRUE_PASSWORD_MIN_LENGTH: 8
+      GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION: "true"
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: "true"
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: 10
+      GOTRUE_SECURITY_MANUAL_LINKING_ENABLED: "false"
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${PUBLIC_URL}/auth/v1/callback
+      GOTRUE_SMTP_HOST: ${SMTP_HOST:-}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT:-465}
+      GOTRUE_SMTP_USER: ${SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_FROM:-}
+      GOTRUE_SMTP_SENDER_NAME: BudgetBuddy
+      GOTRUE_SMTP_MAX_FREQUENCY: 60s
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://gateway:8000/templates/confirmation.html
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://gateway:8000/templates/recovery.html
+      GOTRUE_MAILER_TEMPLATES_EMAIL_CHANGE: http://gateway:8000/templates/email_change.html
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: ${SUBJECT_CONFIRMATION:-E-postanı doğrula · Confirm your email}
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: ${SUBJECT_RECOVERY:-Şifreni sıfırla · Reset your password}
+      GOTRUE_MAILER_SUBJECTS_EMAIL_CHANGE: ${SUBJECT_EMAIL_CHANGE:-E-posta değişikliğini onayla · Confirm your email change}
+      # Set by the gateway from the client's address, never by the client itself.
+      GOTRUE_RATE_LIMIT_HEADER: X-Real-IP
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 30
+      GOTRUE_RATE_LIMIT_VERIFY: 30
+      GOTRUE_RATE_LIMIT_TOKEN_REFRESH: 150
+      GOTRUE_CORS_ALLOWED_HEADERS: apikey,x-client-info,x-supabase-api-version
+    networks: [data, outbound]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9999/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  rest:
+    <<: *service
+    image: public.ecr.aws/supabase/postgrest:v16.4
+    mem_limit: 128m
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_MAX_ROWS: 1000
+      PGRST_DB_POOL: 10
+      PGRST_JWT_SECRET: ${JWT_JWKS:?}
+    networks: [data]
+
+  storage:
+    <<: *service
+    image: public.ecr.aws/supabase/storage-api:v1.79.36
+    mem_limit: 256m
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ANON_KEY: ${ANON_KEY:?}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY:?}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      JWT_JWKS: ${JWT_JWKS}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      DATABASE_MAX_CONNECTIONS: 10
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /mnt
+      FILE_SIZE_LIMIT: 5242880
+      TENANT_ID: stub
+      GLOBAL_S3_BUCKET: stub
+      STORAGE_S3_REGION: local
+      # S3 access is used only by backup.sh and restore.sh.
+      S3_PROTOCOL_ENABLED: "true"
+      S3_PROTOCOL_PREFIX: /storage/v1
+      S3_PROTOCOL_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
+      S3_PROTOCOL_ACCESS_KEY_SECRET: ${S3_SECRET_ACCESS_KEY:?}
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - storage-data:/mnt
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:5000/status"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  gateway:
+    <<: *service
+    image: caddy:2.8.4-alpine
+    mem_limit: 96m
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${TEMPLATES_DIR:-../../../supabase/templates}:/srv/templates:ro
+    networks:
+      data:
+      edge:
+        aliases: [budgetbuddy-supabase-gateway]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db-data:
+  db-config:
+  storage-data:
+
+networks:
+  # No way out to the internet, and no way in except through the gateway.
+  data: { internal: true, name: budgetbuddy-supabase-data }
+  # Only for Auth: e-mail and Google.
+  outbound:
+  # The app and the server's shared Caddy join this one.
+  edge: { name: budgetbuddy-supabase }

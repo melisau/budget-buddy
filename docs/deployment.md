@@ -21,6 +21,7 @@ Store real values only in a developer's `.env.local`, the server's `/opt/budgetb
 | `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | Browser | No |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Browser | No |
 | `NEXT_PUBLIC_SUPABASE_URL` | Browser + server | No |
+| `SUPABASE_URL` (optional, self-hosted only) | Server | No |
 | `SUPABASE_SECRET_KEY` | Server | Yes |
 | `GROQ_API_KEY` | Server | Yes |
 | `GROQ_MODEL` | Server | No |
