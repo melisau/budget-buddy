@@ -1,22 +1,21 @@
 # Google Play'e yayın rehberi
 
-> **Not:** Bu rehber eski Capacitor paketini anlatır. Capacitor projesi (`mobile/`) repodan kaldırıldı; yeni sürümler Flutter uygulamasından (`apps/mobile/`) ve `.github/workflows/android.yml` ile üretilir. Play Console adımları hâlâ geçerli olabilir; komutlar için git geçmişine bakın.
+BudgetBuddy, Play Store'da **Flutter** uygulaması olarak yayınlanır (`apps/mobile/`).
+Uygulama, web sitesiyle aynı API'yi kullanır; kendi ekranları vardır. Bu yüzden:
 
-BudgetBuddy, Play Store'da bir **Capacitor** uygulaması olarak yayınlanır:
-`mobile/android/` klasöründeki Android uygulaması, https://budgetbuddy.melisauyar.com
-adresini tam ekran açar ve Google ile girişi telefonun kendi hesap seçicisiyle yapar
-(bkz. [mobile.md](./mobile.md)). Web sitesinde yapılan her güncelleme uygulamaya da
-anında yansır; yeni paket yalnızca Android tarafında (ikon, eklenti, izin, hedef API)
-bir şey değiştiğinde gerekir.
+- **Yalnızca API ya da veritabanı değişirse** yeni paket gerekmez; web deploy'u yeter.
+- **Mobil ekran değişirse** yeni paket derlenip Play'e yüklenir.
+- Yeni paket yeni bir API'ye ihtiyaç duyuyorsa **önce migration, sonra web deploy'u, en son Play** yapılır.
+  Eski sürümler bir süre kullanılmaya devam eder; API değişiklikleri geriye uyumlu olmalıdır.
 
-Eski Trusted Web Activity paketi (`android/`) da repodan kaldırıldı.
+Eski Capacitor (`mobile/`) ve Trusted Web Activity (`android/`) projeleri repodan kaldırıldı.
 
 | Bilgi | Değer |
 | --- | --- |
 | Paket adı | `com.melisauyar.budgetbuddy` (bir kez seçilir, sonra değiştirilemez) |
-| Hedef API | 36 (Android 16) — 31 Ağustos 2026'dan beri yeni uygulamalar için zorunlu |
-| En düşük Android | 7.0 (API 24) |
-| Paket | GitHub Actions → **Android app bundle** → imzalı `.aab` (Actions çalışmıyorsa: aşağıdaki "Actions olmadan derleme") |
+| Hedef ve en düşük API | Flutter'ın varsayılanları (`apps/mobile/android/app/build.gradle.kts`); Flutter sürümü `.github/workflows/android.yml` içinde |
+| İzinler | İnternet (manifestte); eklentiler derlemede başka izin ekleyebilir |
+| Paket | GitHub Actions → **Android app bundle** → imzalı `.aab` |
 
 ## 0. Tek seferlik hazırlık
 
@@ -40,15 +39,28 @@ Eski Trusted Web Activity paketi (`android/`) da repodan kaldırıldı.
 Uygulama · Ücretsiz. Ücretsiz olarak yayınlanan uygulama sonradan ücretliye
 çevrilemez; ileride abonelik eklemek ise mümkündür.
 
-## 3. İlk paketi derle
+## 3. Paketi derle
 
-1. GitHub → **Actions → Android app bundle → Run workflow**
-   (versionCode `1`, versionName `1.0.0`). Her yeni yüklemede versionCode artırılır.
-2. Bitince çalışmanın sayfasından **budgetbuddy-1.0.0-1** paketini indir (zip içinde `app-release.aab`).
+1. GitHub → **Actions → Android app bundle → Run workflow**, dal `main`.
+2. Alanlar:
+
+| Alan | Değer |
+| --- | --- |
+| `versionCode` | Son yüklenenden büyük tam sayı (1.2.16 için 216) |
+| `versionName` | Kullanıcının gördüğü sürüm (`1.2.16`) |
+| `apiUrl` | `https://budgetbuddy.melisauyar.com` |
+| `supabaseUrl` | Üretim Supabase adresi (İrlanda projesi) |
+| `supabasePublishableKey` | `sb_publishable_…` anahtarının **tamamı**; gizli anahtar asla girilmez |
+| `googleWebClientId` | Google **web** istemci kimliği |
+| `receiptScanEnabled` | Fiş tarama için işaretli |
+
+   Bu değerler sitenin zaten herkese açık sunduğu istemci ayarlarıdır. Anahtar eksik
+   kopyalanırsa uygulama açılır ama giriş yapılamaz; derlemeden önce uzunluğunu kontrol et.
+3. Bitince çalışmanın sayfasından `budgetbuddy-<sürüm>-<kod>` paketini indir (zip içinde `app-release.aab`).
 
 ## 4. Kapalı test
 
-1. **Test et ve yayınla → Kapalı test → Yeni kanal** → `.aab` dosyasını yükle.
+1. **Test et ve yayınla → Kapalı test** → yeni sürüm → `.aab` dosyasını yükle, sürüm notunu dil etiketiyle yaz (ör. `<en-US>…</en-US>`, dil başına en çok 500 karakter).
 2. **Play Uygulama İmzalama**'yı kabul et (Google uygulama imzalama anahtarını kendisi saklar).
 3. Test kullanıcılarının Gmail adreslerini bir listeye ekle, katılım bağlantısını onlara gönder.
    12 kişi bağlantıdan katılıp uygulamayı yüklemeli ve 14 gün testte kalmalı.
@@ -71,7 +83,7 @@ mağazadan yüklenen uygulamada çalışmaz.
 
 **Grafikler** (`android-assets/`): uygulama ikonu `play-store-icon-512.png`, öne çıkan
 grafik `feature-graphic-1024x500.png`. **Telefon ekran görüntüleri:** en az 2 (önerilen 4–8),
-gerçek uygulamadan: Genel bakış, İşlemler, Bütçeler, Aile grubu.
+gerçek uygulamanın güncel sürümünden: Genel Bakış, Analiz, Bütçeler, Hedefler, Otomatik Talimatlar, Dilek Listeleri.
 
 ### Türkçe (varsayılan)
 
@@ -82,14 +94,16 @@ gerçek uygulamadan: Genel bakış, İşlemler, Bütçeler, Aile grubu.
 > BudgetBuddy, karmaşık tablolar olmadan paranı yönetmen için tasarlanmış sade bir kişisel finans uygulaması.
 >
 > • Gelir ve giderlerini kolayca kaydet, kategorilere ayır
-> • Aylık bütçeler oluştur, limite yaklaşınca uyarı al
-> • Birikim hedefleri belirle, ilerlemeni takip et
+> • Genel ve kategori bütçeleri oluştur, limite yaklaşınca uyarı al
+> • Birikim hedefleri belirle, ayda ne kadar ayırman gerektiğini gör
+> • Gün gün ve aylık analizlerle paranın nereye gittiğini anla
+> • Kira, maaş ve abonelikler için talimat oluştur, ödeme hatırlatması al
 > • Nakit, banka, birikim ve kredi kartı hesaplarını tek ekranda gör
-> • Aile grubu kur: ortak harcamaları, harçlık planını, alışveriş ve dilek listelerini paylaş
-> • Fiş fotoğraflarını işlemlerine ekle
+> • Aile grubu kur: ortak harcamaları, alışveriş ve dilek listelerini, seçtiğin hedefleri paylaş
+> • Fişini tara, tutarı otomatik doldur
 > • CSV ile içe ve dışa aktar
 > • Harcamalarını yapay zekâ asistanına sor, sade açıklamalar al
-> • Türkçe ve İngilizce
+> • Türkçe, İngilizce ve Almanca
 >
 > BudgetBuddy banka hesaplarına bağlanmaz, kart bilgisi istemez ve para transferi yapmaz. Verilerin yalnızca senin ve izin verdiğin aile üyelerinin erişimindedir. Yapay zekâ yanıtları yatırım tavsiyesi değildir.
 >
@@ -104,14 +118,16 @@ gerçek uygulamadan: Genel bakış, İşlemler, Bütçeler, Aile grubu.
 > BudgetBuddy is a simple personal finance app that helps you manage money without complicated spreadsheets.
 >
 > • Record income and expenses and organize them by category
-> • Create monthly budgets and get warned before you overspend
-> • Set savings goals and track your progress
+> • Create overall and category budgets and get warned before you overspend
+> • Set savings goals and see how much to put aside each month
+> • Understand your spending with daily and monthly analytics
+> • Schedule rent, salary and subscriptions and get payment reminders
 > • See cash, bank, savings and credit card accounts in one place
-> • Create a family group to share expenses, allowance plans, shopping lists and wishlists
-> • Attach receipt photos to transactions
+> • Create a family group to share expenses, shopping lists, wishlists and the goals you choose
+> • Scan a receipt to fill in the amount
 > • Import and export CSV
 > • Ask the AI assistant about your spending in plain language
-> • Turkish and English
+> • Turkish, English and German
 >
 > BudgetBuddy does not connect to your bank, never asks for card details and cannot move money. Your data is visible only to you and the family members you invite. AI answers are not investment advice.
 >
@@ -159,27 +175,24 @@ Onaydan sonra **Üretim → Yeni sürüm** ile kapalı testteki paketi üretime 
 
 ## Actions olmadan derleme
 
-GitHub Actions kullanılamıyorsa paket JDK 21+ ve Android SDK (platform 36,
-build-tools 36) olan herhangi bir makinede derlenir:
+GitHub Actions kullanılamıyorsa paket, workflow'daki Flutter sürümü, JDK ve Android SDK olan
+bir makinede derlenir. Komutların ve imzalamanın güncel hâli `.github/workflows/android.yml`
+içindedir; özet:
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm exec cap sync android
-cd mobile/android
-./gradlew bundleRelease -PversionCode=2 -PversionName=1.0.1
-jarsigner -keystore budgetbuddy-upload.p12 -storetype PKCS12 \
-  app/build/outputs/bundle/release/app-release.aab upload
-jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+cd apps/mobile
+flutter pub get
+flutter build appbundle --release --build-number=<versionCode> --build-name=<versionName> \
+  --dart-define=API_URL=https://budgetbuddy.melisauyar.com \
+  --dart-define=SUPABASE_URL=<URL> \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=<PUBLISHABLE_KEY>
 ```
 
-Windows'ta Gradle "Unable to establish loopback connection" hatası verirse kısa bir
-geçici klasör kullan: `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/Users/Public/gtmp`.
+Google girişi ve fiş tarama ayarlarının `--dart-define` adları için workflow'a bak. Çıkan paket
+yükleme anahtarıyla imzalanmadan Play'e yüklenemez.
 
-Supabase'i uyanık tutan günlük kontrol, Actions'a bağlı kalmaması için
-sunucudaki `/etc/cron.d/budgetbuddy-keepalive` zamanlayıcısıyla çalışır (bkz. `docs/vds.md`).
+## Her sürümden önce
 
-## Güncelleme
-
-Web sitesi değişiklikleri için yeni paket gerekmez. Android projesi değişirse
-(ör. yeni hedef API zorunluluğu — her yıl Ağustos'ta), versionCode'u artırıp
-workflow'u yeniden çalıştır ve yeni `.aab`'ı yükle.
+1. Gerekli migration'lar üretimde mi? (`supabase migration list --linked`)
+2. Web deploy edildi mi ve `/api/health` sağlıklı mı?
+3. Önceki sürüm Play'den yüklü bir telefonda güncelleme ve giriş denendi mi?
