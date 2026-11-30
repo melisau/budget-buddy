@@ -36,9 +36,13 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
   String _month = _now;
   String _show = 'all';
   bool _allCategories = false;
+  String _scope = 'personal';
+  String _account = 'all';
+  String _currency = 'TRY';
   Map<String, dynamic>? _last;
 
-  String get _path => 'analytics?period=$_period&month=$_month';
+  String get _path =>
+      'analytics?${Uri(queryParameters: {'period': '$_period', 'month': _month, 'scope': _scope, 'account': _account, 'currency': _currency}).query}';
 
   String _monthName(String month) =>
       DateFormat('MMMM yyyy', I18n.locale).format(DateTime.parse('$month-01'));
@@ -71,6 +75,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
                 children: [
                   _controls(context),
+                  _viewBar(context, data),
                   const Gap(),
                   if (async.isLoading)
                     const Padding(
@@ -82,6 +87,161 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               ),
       ),
     );
+  }
+
+  /// What the figures cover, and a button to change it.
+  Widget _viewBar(BuildContext context, Map<String, dynamic> data) {
+    final filters = data['filters'] as Map<String, dynamic>;
+    final accounts = rows(filters['accounts']);
+    final groups = rows(filters['familyGroups']);
+    String name(List<Map<String, dynamic>> list, String id, String fallback) {
+      for (final i in list) {
+        if ('${i['id']}' == id) return '${i['name']}';
+      }
+      return fallback;
+    }
+
+    final scope = _scope == 'personal'
+        ? tx('Kişisel', 'Personal', 'Persönlich')
+        : name(groups, _scope.replaceFirst('family:', ''), t('Aile Grubu'));
+    final account = _account == 'all'
+        ? tx('Tüm hesaplar', 'All accounts', 'Alle Konten')
+        : name(accounts, _account, t('Hesap'));
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(46),
+          backgroundColor: context.surface,
+          side: BorderSide(color: context.line),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        onPressed: () => _pickView(accounts, groups, filters),
+        icon: const Icon(Icons.tune, size: 19),
+        label: Text(
+          '$scope · $account · $_currency',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickView(
+    List<Map<String, dynamic>> accounts,
+    List<Map<String, dynamic>> groups,
+    Map<String, dynamic> filters,
+  ) async {
+    var scope = _scope, account = _account, currency = _currency;
+    final apply = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, update) {
+          Widget section(
+            String title,
+            List<(String, String)> options,
+            String value,
+            void Function(String)? pick,
+          ) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              Text(title, style: TextStyle(color: sheet.muted)),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (id, label) in options)
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: id == value,
+                      onSelected: pick == null
+                          ? null
+                          : (_) => update(() => pick(id)),
+                    ),
+                ],
+              ),
+            ],
+          );
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 18,
+              children: [
+                Text(
+                  tx('Görünüm', 'View', 'Ansicht'),
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: sheet.ink,
+                  ),
+                ),
+                section(
+                  tx('Kapsam', 'Scope', 'Bereich'),
+                  [
+                    ('personal', tx('Kişisel', 'Personal', 'Persönlich')),
+                    for (final g in groups)
+                      ('family:${g['id']}', '${g['name']}'),
+                  ],
+                  scope,
+                  (id) {
+                    if (id != scope) account = 'all';
+                    scope = id;
+                  },
+                ),
+                // Another scope has its own accounts, known after it is applied.
+                if (scope == _scope)
+                  section(
+                    t('Hesap'),
+                    [
+                      (
+                        'all',
+                        tx('Tüm hesaplar', 'All accounts', 'Alle Konten'),
+                      ),
+                      for (final a in accounts)
+                        ('${a['id']}', '${a['name']} · ${a['currency']}'),
+                    ],
+                    account,
+                    (id) {
+                      account = id;
+                      for (final a in accounts) {
+                        if ('${a['id']}' == id) currency = '${a['currency']}';
+                      }
+                    },
+                  ),
+                section(
+                  t('Para birimi'),
+                  [
+                    for (final c
+                        in (filters['currencies'] as List?) ??
+                            const ['TRY', 'EUR', 'USD', 'GBP'])
+                      ('$c', '$c'),
+                  ],
+                  currency,
+                  account == 'all' ? (id) => currency = id : null,
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(sheet, true),
+                  child: Text(tx('Uygula', 'Apply', 'Anwenden')),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (apply != true || !mounted) return;
+    setState(() {
+      _scope = scope;
+      _account = account;
+      _currency = currency;
+    });
   }
 
   Widget _controls(BuildContext context) => Card(
@@ -604,8 +764,67 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             ),
           ),
         ),
+        Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text(
+              tx(
+                'Tablo olarak göster',
+                'Show as a table',
+                'Als Tabelle anzeigen',
+              ),
+              style: TextStyle(
+                color: context.accent,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            children: [
+              for (final p in points)
+                if (asNum(p['income']) != 0 || asNum(p['expense']) != 0)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    child: Row(
+                      spacing: 10,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _title(p, granularity),
+                            style: TextStyle(color: context.ink, fontSize: 13),
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            if (asNum(p['income']) != 0)
+                              Text(
+                                '+${cash(p['income'])}',
+                                style: const TextStyle(
+                                  color: income,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            if (asNum(p['expense']) != 0)
+                              Text(
+                                '−${cash(p['expense'])}',
+                                style: const TextStyle(
+                                  color: expense,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
         if (highest != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           Text(
             tx(
               'En çok harcadığın gün ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
