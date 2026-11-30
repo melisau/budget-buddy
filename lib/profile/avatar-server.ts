@@ -1,3 +1,4 @@
+import { publicStorageUrl } from "@/lib/supabase/public-storage-url";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { avatarMaxBytes, isAvatarIcon, ownedAvatarPath, validateAvatarFile, type ProfileAvatarData, type AvatarIcon } from "@/lib/profile/avatar";
 
@@ -13,7 +14,7 @@ export async function resolveAvatars(profiles: Profile[]): Promise<Map<string, P
     const { data, error } = await getSupabaseServerClient().storage.from(bucket).createSignedUrls(paths, 3600);
     if (!error) for (const profile of profiles) {
       const signed = data?.find((item) => item.path === profile.avatar_path && item.signedUrl && !item.error);
-      if (signed) result.get(profile.id)!.url = signed.signedUrl;
+      if (signed?.signedUrl) result.get(profile.id)!.url = publicStorageUrl(signed.signedUrl);
     }
   } catch {
     console.error("[avatar] image URLs unavailable");

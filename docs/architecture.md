@@ -87,6 +87,7 @@ needs no sign-in, is `noindex`, sends no referrer, and shows only the title,
 occasion, date and wishes: never reservations or owner identity. Rotating
 the link replaces the token; turning it off clears it, revoking access.
 
+- The Supabase parts can also run on the VDS ([vds-supabase.md](./vds-supabase.md); prepared, not in use). `SUPABASE_URL` is then the private address and `NEXT_PUBLIC_SUPABASE_URL` the public one.
 - Make persistent schema changes only through SQL files under `supabase/migrations/`.
 - Migrations must be ordered, repeatable where practical, and backward-compatible whenever possible.
 - Split breaking changes across releases with expand-contract: add the new structure, deploy compatible code, migrate data, then remove the old structure in a later release.
