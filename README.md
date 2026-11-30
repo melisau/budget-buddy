@@ -1,6 +1,6 @@
 # Budget Buddy
 
-Budget Buddy is a bilingual personal-finance app for individuals and families. It helps people track money, make shared plans, and turn everyday financial habits into goals that are easy to start and maintain.
+Budget Buddy is a personal-finance app in Turkish, English and German for individuals and families. It helps people track money, make shared plans, and turn everyday financial habits into goals that are easy to start and maintain.
 
 The application uses **Supabase Auth** for authentication and Supabase/PostgreSQL for application data.
 
@@ -8,31 +8,32 @@ The application uses **Supabase Auth** for authentication and Supabase/PostgreSQ
 
 - Create a password-based account, confirm an email address, recover a password, sign out, and optionally use Google sign-in or two-step verification with an authenticator app.
 - Track income, expenses, transfers, balances, budgets, financial reports, and savings goals. A bank account is optional for a transaction.
-- Set up recurring items such as rent, salary, and bills, and track subscriptions like Netflix or Spotify; the matching transactions are created on schedule.
+- Set up recurring items such as rent, salary, and bills, and track subscriptions like Netflix or Spotify. Transactions are created on schedule, or, with a reminder, after you confirm the payment.
+- Set an overall monthly budget and category budgets, with what is left per day and a warning when spending runs ahead of the month.
+- See analytics for 1, 3, 6 or 12 months: every day of a month, comparisons with the previous period, categories, spending pace and weekdays.
 - Add category rules ("if the description contains Migros, use Groceries") so new and imported transactions are categorized automatically.
 - Get in-app notifications for budgets and goals, plus an optional daily e-mail digest.
 - Start with a goal in minutes: a bank account or historical transaction is not required.
-- Share selected goal progress with a family group without exposing private transactions.
+- Share selected goal progress and recurring payments with a family group without exposing private transactions.
 - Create a private monthly allowance plan with a savings percentage.
 - Manage family groups, invitations, roles, shared transactions, a shared shopping note, and a live shopping checklist.
-- Build occasion wishlists for birthdays, housewarmings, New Year, and other events, on your own or with a family group. Family members can reserve a gift so it is not bought twice. A personal wishlist can also have a revocable, read-only share link.
+- Build occasion wishlists for birthdays, housewarmings, New Year, and other events, on your own or with a family group. Family members can reserve a gift so it is not bought twice. Wishes can have a price, a product link and a "most wanted" mark. A list can also have a revocable, read-only share link.
 - Choose surprise mode for a wishlist: the owner cannot see reservations, while other family members can.
 - Upload private receipt images, import/export CSV data, and use the Groq-powered financial assistant and voice transaction drafts.
 - Choose a profile photo or an icon avatar.
-- Use the interface in Turkish or English, in the browser or as an installable web app (PWA).
+- Use the interface in Turkish, English or German, in light or dark mode, in the browser or as an installable web app (PWA).
 
 ## Mobile app
 
 The Flutter app in `apps/mobile` is the only mobile release channel. It calls the same API as the website and authenticates with verified Supabase bearer tokens.
 
-**The Flutter app is not feature-complete and has not replaced the current test build.** It has email and password sign-in, overview, transactions list and entry, assistant, accounts, budgets, goals, recurring items, analytics, family, wishlists, and basic settings. These are still missing:
+It covers email and Google sign-in, sign-up, password recovery and two-step verification; overview, transactions (add, edit, delete, CSV, receipt scanning), accounts, budgets, goals, recurring items with reminders, analytics, category rules, family groups and invitations, wishlists, the AI assistant, notifications, and settings with avatar, language and theme.
 
-- Google sign-in (in progress, not merged or verified)
-- Sign-up, password recovery, and two-step verification
-- Transaction edit and delete
-- Receipt scanning
-- Family invitations
-- Some settings
+Known differences from the website:
+
+- The assistant has no voice input.
+- There are no push notifications; notifications are shown inside the app.
+- Only Android is built and released. An iOS folder exists but has no release setup.
 
 Google Play test tracks now receive Flutter builds only. The earlier Capacitor and Trusted Web Activity projects were removed from the repository (recover them from git history if needed).
 
@@ -143,7 +144,7 @@ pnpm build
 - [Architecture](docs/architecture.md)
 - [Deployment and release process](docs/deployment.md)
 - [VDS hosting](docs/vds.md)
-- [Google Play release guide](docs/play-store.md) (describes the earlier, now removed Capacitor build)
+- [Google Play release guide](docs/play-store.md)
 - [Legacy account migration runbook](docs/supabase-auth-migration.md)
 - [Contributing guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
