@@ -10,15 +10,16 @@ The files are in [`deploy/vds/supabase/`](../deploy/vds/supabase/). They run the
 | `auth` | GoTrue: password, Google, TOTP, e-mail | 128 MB |
 | `rest` | PostgREST | 128 MB |
 | `storage` | Storage API, files on local disk | 256 MB |
-| `gateway` | Caddy | 96 MB |
+| `gateway` | Caddy, private routes | 96 MB |
+| `budgetbuddy-supabase-public` | Caddy, public routes | 96 MB |
 
-The limits add up to about 1.4 GB. An idle stack used about 290 MB in the local test.
+The limits add up to about 1.5 GB. An idle stack used about 290 MB in the local test.
 
 ## Network
 
 - No service publishes a host port. Postgres, PostgREST and Storage have no internet access; only Auth does (e-mail and Google).
-- Gateway port **8080** is public, behind the server's shared Caddy. It serves Auth without its admin routes, signed file links, and the single database function `sync_authenticated_user`. Everything else answers 403.
-- Gateway port **8000** is private, for the app and the backup scripts. It must never be put behind the shared Caddy.
+- `budgetbuddy-supabase-public:8080` joins the shared `berkdev-proxy` network, so the shared Caddy container itself is never changed. It serves Auth without its admin routes, signed file links, and the single database function `sync_authenticated_user`. Everything else answers 403.
+- `gateway:8000` is private, for the app and the backup scripts. It must never join `berkdev-proxy`, which other projects share.
 - The app uses the public address in `NEXT_PUBLIC_SUPABASE_URL` and the private one in `SUPABASE_URL`. `publicStorageUrl()` gives signed links the public address.
 
 Access tokens are signed with ES256, so the app checks them locally, as it does today. The anonymous and service keys are JWTs signed with the same key.
@@ -45,7 +46,7 @@ Each step needs the owner's approval. Use a test address, for example `auth-test
    sh migrate.sh
    ```
 
-5. Connect the shared Caddy container to the `budgetbuddy-supabase` network and route the test address to `budgetbuddy-supabase-gateway:8080`. The shared Caddy must be the only way in, because the gateway trusts the client address it passes.
+5. In the shared Caddyfile (back it up, validate, then reload; never restart the container), add a block that routes the test address to `budgetbuddy-supabase-public:8080`. Other containers on that network could send a false client address, which only affects rate limits.
 6. Copy the updated `backup.sh` to the server. It now also saves two-step factors; run it once by hand and check that it ends with `backup: done`. If the hosted database refuses to export `auth.mfa_factors`, keep the old script and decide how to move those accounts first.
 7. Restore that backup into the new database with `restore.sh`. Set `BACKUP_DOCKER_NETWORK=budgetbuddy-supabase-data` and use `db:5432` as the host. Check that row counts match.
 8. Test with a separate copy of the app: password, Google, TOTP, password reset e-mail, avatar, receipt, account deletion, response times.
@@ -88,7 +89,7 @@ A restored bucket is private but has no size or type limits of its own; the app 
 
 ## Monitoring
 
-`check.sh` looks at the five services, Auth and the data API through the gateway, the public address, disk, memory and the age of the last backup. It prints only problems.
+`check.sh` looks at the services, Auth and the data API through the gateway, the public address, disk, memory and the age of the last backup. It prints only problems.
 
 `/opt/budgetbuddy/check.env` (mode 600):
 

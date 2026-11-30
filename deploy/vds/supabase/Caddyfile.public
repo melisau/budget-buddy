@@ -1,0 +1,54 @@
+# Public gateway, behind the server's shared Caddy (auth.<domain>)
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:8080 {
+	request_body {
+		max_size 1MB
+	}
+
+	# Account administration is server-only.
+	@admin path /auth/v1/admin /auth/v1/admin/*
+	handle @admin {
+		respond 403
+	}
+
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	# The one database function the app calls with the user's own token. It
+	# takes its identity from that token (see docs/supabase-auth-migration.md).
+	@sync {
+		method POST OPTIONS
+		path /rest/v1/rpc/sync_authenticated_user
+	}
+	handle @sync {
+		uri strip_prefix /rest/v1
+		reverse_proxy rest:3000
+	}
+
+	# Short-lived signed links to receipts and avatars; nothing else of Storage.
+	@signed {
+		method GET HEAD OPTIONS
+		path /storage/v1/object/sign/*
+	}
+	handle @signed {
+		uri strip_prefix /storage/v1
+		reverse_proxy storage:5000
+	}
+
+	handle /healthz {
+		respond 200
+	}
+	handle {
+		respond 403
+	}
+}

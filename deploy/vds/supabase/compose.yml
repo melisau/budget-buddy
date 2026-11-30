@@ -168,6 +168,21 @@ services:
       timeout: 5s
       retries: 5
 
+  # Joins the network every project on the server shares, so it carries only the
+  # public routes and a name that cannot clash with another project's.
+  budgetbuddy-supabase-public:
+    <<: *service
+    image: caddy:2.8.4-alpine
+    mem_limit: 96m
+    volumes:
+      - ./Caddyfile.public:/etc/caddy/Caddyfile:ro
+    networks: [data, proxy]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
 volumes:
   db-data:
   db-config:
@@ -178,5 +193,7 @@ networks:
   data: { internal: true, name: budgetbuddy-supabase-data }
   # Only for Auth: e-mail and Google.
   outbound:
-  # The app and the server's shared Caddy join this one.
+  # Only the app joins this one.
   edge: { name: budgetbuddy-supabase }
+  # The shared Caddy's existing network.
+  proxy: { external: true, name: "${PROXY_NETWORK:-berkdev-proxy}" }

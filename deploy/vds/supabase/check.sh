@@ -17,7 +17,7 @@ problems=""
 add() { problems="$problems$1
 "; }
 
-for service in db auth rest storage gateway; do
+for service in db auth rest storage gateway budgetbuddy-supabase-public; do
   id="$(docker ps -q --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=$service")"
   [ -n "$id" ] || { add "$service is not running"; continue; }
   state="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$id")"
