@@ -84,4 +84,12 @@ void main() {
     final chip = find.text(categoryLabel('Insurance'));
     expect(tester.getTopLeft(chip).dx, inInclusiveRange(0, 375));
   });
+
+  test('a picked category fills only an empty or untouched description', () {
+    expect(titleForCategory('', '', 'Market'), 'Market');
+    expect(titleForCategory('Market', 'Market', 'Ulaşım'), 'Ulaşım');
+    expect(titleForCategory('Market', 'Market', ''), '');
+    expect(titleForCategory('Migros', '', 'Market'), 'Migros');
+    expect(titleForCategory('Market 2', 'Market', 'Ulaşım'), 'Market 2');
+  });
 }

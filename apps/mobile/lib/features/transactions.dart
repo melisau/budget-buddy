@@ -252,6 +252,17 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
   final _title = TextEditingController();
   String _type = 'expense';
   String? _category;
+
+  /// The description last filled in from a category; the user can change it.
+  String _autoTitle = '';
+
+  void _fillTitle(String label) {
+    final next = titleForCategory(_title.text, _autoTitle, label);
+    if (next == _title.text) return;
+    _autoTitle = next;
+    _title.text = next;
+  }
+
   String? _account;
   String? _error;
   DateTime _date = DateTime.now();
@@ -283,7 +294,10 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
         _scan = scan;
         _scanId = newScanId();
         _saveItems = false;
-        if (_type != 'expense') _category = null;
+        if (_type != 'expense') {
+          _category = null;
+          _fillTitle('');
+        }
         _type = 'expense';
         if (scan.total != null) _amount.text = amountText(scan.total!);
         if ((scan.merchant ?? '').length >= 2) _title.text = scan.merchant!;
@@ -588,6 +602,7 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                     onSelectionChanged: (v) => setState(() {
                       _type = v.first;
                       _category = null;
+                      _fillTitle('');
                       // A receipt is always an expense.
                       if (_type != 'expense') _scan = null;
                     }),
@@ -662,7 +677,13 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                         '${c['id']}': categoryLabel('${c['name']}'),
                     },
                     value: _category,
-                    onChanged: (v) => setState(() => _category = v),
+                    onChanged: (v) => setState(() {
+                      _category = v;
+                      final picked = categories.firstWhere(
+                        (c) => '${c['id']}' == v,
+                      );
+                      _fillTitle(categoryLabel('${picked['name']}'));
+                    }),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
