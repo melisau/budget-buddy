@@ -115,6 +115,17 @@ export function afterSettling(schedule: Omit<RecurringSchedule, "nextDate">, dat
   return { nextDate, finished: schedule.endDate !== null && nextDate > schedule.endDate };
 }
 
+type Schedule = { startDate: string; frequency: Frequency; interval: number };
+
+/**
+ * The next date after an edit. While the schedule itself is unchanged it stays,
+ * so a payment that was already paid or skipped does not become due again.
+ */
+export function nextDateAfterEdit(before: Schedule & { nextDate: string }, after: Schedule, fresh: string): string {
+  const same = before.startDate === after.startDate && before.frequency === after.frequency && before.interval === after.interval;
+  return same ? before.nextDate : fresh;
+}
+
 /** Brand color and short mark for the popular subscription presets. */
 export const presetBrands: Record<(typeof subscriptionPresets)[number], { color: string; mark: string }> = {
   Spotify: { color: "#1ED760", mark: "S" },

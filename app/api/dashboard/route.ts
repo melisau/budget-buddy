@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
 import { materializeDueRecurringSafely } from "@/lib/finance/recurring-service";
 import { calculateSavingsRate } from "@/lib/finance/calculations";
+import { loadDefaultCurrency } from "@/lib/finance/default-currency";
 import { createServerTiming } from "@/lib/observability/server-timing";
 import { fetchAllRows } from "@/lib/supabase/query";
 import { todayInIstanbul } from "@/lib/notifications/rules";
@@ -70,7 +71,8 @@ export async function GET(request: Request) {
     const month = monthPattern.test(requestedMonth) ? requestedMonth : todayInIstanbul().slice(0, 7);
     const scope = params.get("scope") ?? "personal";
     const requestedCurrency = params.get("currency") as Currency | null;
-    const currency: Currency = requestedCurrency && currencies.includes(requestedCurrency) ? requestedCurrency : "TRY";
+    const defaultCurrency = await timing.measure("currency", () => loadDefaultCurrency(user.id));
+    const currency: Currency = requestedCurrency && currencies.includes(requestedCurrency) ? requestedCurrency : defaultCurrency;
     const requestedAccountId = params.get("account") ?? "all";
     const familyId = scope.startsWith("family:") ? scope.slice(7) : null;
     const { start, end } = monthRange(month);
@@ -129,6 +131,6 @@ export async function GET(request: Request) {
     const flowByMonth = new Map(totals.cashFlow.map((entry) => [entry.month, entry]));
     const cashFlow = flowMonths.map((value) => ({ month: value, income: Number(flowByMonth.get(value)?.income ?? 0), expense: Number(flowByMonth.get(value)?.expense ?? 0) }));
     const categories = totals.categories.map(({ name, value }) => ({ name, value: Number(value) })).sort((a, b) => b.value - a.value);
-    return NextResponse.json({ hasGoals: (goalsResult.count ?? 0) > 0, filters: { month, scope: familyId ? scope : "personal", accountId: selectedAccount?.id ?? "all", currency: effectiveCurrency, accounts: availableAccounts, familyGroups, currencies }, summary: { balance, income, expenses, savingsRate: calculateSavingsRate(income, expenses) }, categories, recent, cashFlow }, { headers: { "Server-Timing": timing.header() } });
+    return NextResponse.json({ hasGoals: (goalsResult.count ?? 0) > 0, filters: { month, scope: familyId ? scope : "personal", accountId: selectedAccount?.id ?? "all", currency: effectiveCurrency, defaultCurrency, accounts: availableAccounts, familyGroups, currencies }, summary: { balance, income, expenses, savingsRate: calculateSavingsRate(income, expenses) }, categories, recent, cashFlow }, { headers: { "Server-Timing": timing.header() } });
   } catch (error) { return errorResponse(error); }
 }

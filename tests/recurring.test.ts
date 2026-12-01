@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { daysUntil, dueOccurrences, isSubscriptionItem, MAX_CATCH_UP, monthlyEquivalent, nextOccurrenceAfter, occurrenceAt, occurrencesBetween, summarizeRecurring } from "../lib/finance/recurring.ts";
+import { daysUntil, dueOccurrences, isSubscriptionItem, MAX_CATCH_UP, monthlyEquivalent, nextDateAfterEdit, nextOccurrenceAfter, occurrenceAt, occurrencesBetween, summarizeRecurring } from "../lib/finance/recurring.ts";
 
 describe("occurrences", () => {
   test("monthly keeps the day, and clamps to short months without drifting", () => {
@@ -118,4 +118,11 @@ describe("recurring overview", () => {
   test("there is no next payment without an active expense", () => {
     assert.equal(summarizeRecurring([]).next, null);
   });
+});
+
+test("editing keeps the next date unless the schedule changed", () => {
+  const before = { startDate: "2026-01-05", frequency: "monthly" as const, interval: 1, nextDate: "2027-01-05" };
+  assert.equal(nextDateAfterEdit(before, { startDate: "2026-01-05", frequency: "monthly", interval: 1 }, "2026-12-05"), "2027-01-05");
+  assert.equal(nextDateAfterEdit(before, { startDate: "2026-01-05", frequency: "monthly", interval: 2 }, "2026-12-05"), "2026-12-05");
+  assert.equal(nextDateAfterEdit(before, { startDate: "2026-01-20", frequency: "monthly", interval: 1 }, "2026-12-20"), "2026-12-20");
 });

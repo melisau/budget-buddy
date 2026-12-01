@@ -3,7 +3,7 @@ import { AccessError, getAcceptedFamilyRole, type AppUser } from "@/lib/auth/aut
 import { createDailyGate } from "@/lib/finance/daily-gate";
 import { ensureDefaultAccount } from "@/lib/finance/default-account";
 import { ensureDefaultCategories } from "@/lib/finance/default-categories";
-import { afterSettling, dueOccurrences, monthlyEquivalent, nextOccurrenceAfter, reminderIsDue, type Frequency, type ReminderDays } from "@/lib/finance/recurring";
+import { afterSettling, dueOccurrences, monthlyEquivalent, nextDateAfterEdit, nextOccurrenceAfter, reminderIsDue, type Frequency, type ReminderDays } from "@/lib/finance/recurring";
 import { todayInIstanbul } from "@/lib/notifications/rules";
 import { isMissingSchemaError } from "@/lib/supabase/schema-errors";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -26,10 +26,11 @@ export type RecurringInput = {
   sharedFamilyGroupId?: string | null;
 };
 
-type Joined = { id: string; name: string } | { id: string; name: string }[] | null;
+type JoinedRow = { id: string; name: string; currency?: string };
+type Joined = JoinedRow | JoinedRow[] | null;
 const first = (value: Joined) => (Array.isArray(value) ? value[0] ?? null : value);
 
-const columns = "id, kind, type, title, amount, frequency, interval_count, start_date, next_date, end_date, active, reminder_days, shared_family_group_id, category:categories(id, name), account:accounts(id, name)";
+const columns = "id, kind, type, title, amount, frequency, interval_count, start_date, next_date, end_date, active, reminder_days, shared_family_group_id, category:categories(id, name), account:accounts(id, name, currency)";
 
 function toClient(row: Record<string, unknown>) {
   const category = first(row.category as Joined);
@@ -59,15 +60,33 @@ function toClient(row: Record<string, unknown>) {
   };
 }
 
+async function mainCurrency(userId: string): Promise<string> {
+  const { data, error } = await getSupabaseServerClient().from("users").select("currency").eq("id", userId).single();
+  if (error) throw error;
+  return (data.currency as string | null) ?? "TRY";
+}
+
+/** Amounts are in the main currency, so a transaction may only go to an account in it. */
+async function payingAccount(userId: string, accountId: string | null, currency: string): Promise<string | null> {
+  if (accountId) {
+    const { data, error } = await getSupabaseServerClient().from("accounts").select("currency").eq("id", accountId).eq("user_id", userId).maybeSingle();
+    if (error) throw error;
+    if (data?.currency === currency) return accountId;
+  }
+  return ensureDefaultAccount(userId);
+}
+
 async function assertReferences(user: AppUser, input: RecurringInput) {
   const supabase = getSupabaseServerClient();
-  const [category, account] = await Promise.all([
+  const [currency, category, account] = await Promise.all([
+    mainCurrency(user.id),
     supabase.from("categories").select("id, type").eq("id", input.categoryId).eq("user_id", user.id).maybeSingle(),
-    input.accountId ? supabase.from("accounts").select("id").eq("id", input.accountId).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: { id: null }, error: null }),
+    input.accountId ? supabase.from("accounts").select("id, currency").eq("id", input.accountId).eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: { id: null, currency: null as string | null }, error: null }),
   ]);
   if (category.error) throw category.error;
   if (account.error) throw account.error;
   if (!category.data || !account.data || category.data.type !== input.type) throw new Error("The selected account or category is unavailable.");
+  if (input.accountId && account.data.currency !== currency) throw new AccessError("Choose an account in your main currency.", 409);
   // Sharing is only possible with a group the user is an accepted member of.
   if (input.sharedFamilyGroupId && !await getAcceptedFamilyRole(user.id, input.sharedFamilyGroupId)) throw new AccessError("Family group not found.", 404);
 }
@@ -100,11 +119,12 @@ export async function materializeDueRecurring(user: AppUser): Promise<number> {
     if (isMissingSchemaError(due.error)) return 0;
     throw due.error;
   }
+  const currency = due.data?.length ? await mainCurrency(user.id) : "";
   let created = 0;
   for (const item of due.data ?? []) {
     const result = dueOccurrences({ startDate: item.start_date, frequency: item.frequency as Frequency, interval: item.interval_count, nextDate: item.next_date, endDate: item.end_date }, today);
     if (result.dates.length) {
-      const accountId = item.account_id ?? await ensureDefaultAccount(user.id);
+      const accountId = await payingAccount(user.id, item.account_id, currency);
       const { data, error } = await supabase.from("transactions").upsert(
         result.dates.map((date) => ({
           user_id: user.id, owner_user_id: user.id, created_by_user_id: user.id,
@@ -158,19 +178,24 @@ export async function listRecurring(user: AppUser) {
   const [items, categories, accounts, profile, memberships] = await Promise.all([
     supabase.from("recurring_items").select(columns).eq("user_id", user.id).order("next_date"),
     supabase.from("categories").select("id, name, type").eq("user_id", user.id).order("name"),
-    supabase.from("accounts").select("id, name").eq("user_id", user.id).is("archived_at", null).order("name"),
+    supabase.from("accounts").select("id, name, currency").eq("user_id", user.id).is("archived_at", null).order("name"),
     supabase.from("users").select("currency").eq("id", user.id).single(),
     supabase.from("family_members").select("group:family_groups(id, name)").eq("user_id", user.id).eq("invitation_status", "accepted"),
   ]);
   if (isMissingSchemaError(items.error)) return unavailable;
   if (memberships.error) throw memberships.error;
   for (const result of [items, categories, accounts, profile]) if (result.error) throw result.error;
+  const currency = (profile.data?.currency as string | undefined) ?? "TRY";
   return {
     available: true as const,
-    items: (items.data ?? []).map((row) => toClient(row as unknown as Record<string, unknown>)),
+    // An account in another currency is not used, so it is not offered or shown either.
+    items: (items.data ?? []).map((row) => {
+      const account = first(row.account as Joined);
+      return toClient({ ...row as unknown as Record<string, unknown>, ...(account && account.currency !== currency ? { account: null } : {}) });
+    }),
     categories: categories.data ?? [],
-    accounts: accounts.data ?? [],
-    currency: (profile.data?.currency as string | undefined) ?? "TRY",
+    accounts: (accounts.data ?? []).filter((account) => account.currency === currency).map(({ id, name }) => ({ id, name })),
+    currency,
     familyGroups: (memberships.data ?? []).map((row) => first(row.group as Joined)).filter((group): group is { id: string; name: string } => Boolean(group)),
   };
 }
@@ -195,16 +220,20 @@ export async function updateRecurring(user: AppUser, id: string, request: Recurr
   await assertReferences(user, request);
   const today = todayInIstanbul();
   const input = { ...request };
-  if (input.interval === undefined) {
-    // An older app edits the item: keep "every 6 months" unless it changed the unit.
-    const found = await getSupabaseServerClient().from("recurring_items").select("frequency, interval_count").eq("id", id).eq("user_id", user.id).maybeSingle();
-    if (found.error) throw found.error;
-    input.interval = found.data?.frequency === input.frequency ? found.data.interval_count as number : 1;
-  }
+  const found = await getSupabaseServerClient().from("recurring_items").select("frequency, interval_count, start_date, next_date").eq("id", id).eq("user_id", user.id).maybeSingle();
+  if (found.error) throw found.error;
+  if (!found.data) return null;
+  // An older app edits the item: keep "every 6 months" unless it changed the unit.
+  input.interval ??= found.data.frequency === input.frequency ? found.data.interval_count as number : 1;
+  // A payment already marked as paid or skipped must not come back.
+  const nextDate = nextDateAfterEdit(
+    { startDate: found.data.start_date, frequency: found.data.frequency as Frequency, interval: found.data.interval_count, nextDate: found.data.next_date },
+    { startDate: input.startDate, frequency: input.frequency, interval: input.interval }, firstNextDate(input, today),
+  );
   const { data, error } = await getSupabaseServerClient().from("recurring_items").update({
     kind: input.kind, type: input.type, title: input.title, amount: input.amount,
-    category_id: input.categoryId, account_id: input.accountId ?? null, frequency: input.frequency, interval_count: input.interval ?? 1,
-    start_date: input.startDate, next_date: firstNextDate(input, today), end_date: input.endDate ?? null,
+    category_id: input.categoryId, account_id: input.accountId ?? null, frequency: input.frequency, interval_count: input.interval,
+    start_date: input.startDate, next_date: nextDate, end_date: input.endDate ?? null,
     reminder_days: input.reminderDays ?? null,
     ...(input.sharedFamilyGroupId !== undefined ? { shared_family_group_id: input.sharedFamilyGroupId } : {}),
     updated_at: new Date().toISOString(),
@@ -216,13 +245,13 @@ export async function updateRecurring(user: AppUser, id: string, request: Recurr
 
 export async function setRecurringActive(user: AppUser, id: string, active: boolean) {
   const supabase = getSupabaseServerClient();
-  const found = await supabase.from("recurring_items").select("frequency, interval_count, start_date, end_date").eq("id", id).eq("user_id", user.id).maybeSingle();
+  const found = await supabase.from("recurring_items").select("frequency, interval_count, start_date, next_date, end_date").eq("id", id).eq("user_id", user.id).maybeSingle();
   if (found.error) throw found.error;
   if (!found.data) return false;
   // Resuming never back-fills the paused time: continue from the next date that is not in the past.
   const next = nextOccurrenceAfter(found.data.start_date, found.data.frequency as Frequency, yesterday(todayInIstanbul()), found.data.interval_count);
   const { error } = await supabase.from("recurring_items")
-    .update({ active, ...(active ? { next_date: next } : {}), updated_at: new Date().toISOString() })
+    .update({ active, ...(active ? { next_date: next > found.data.next_date ? next : found.data.next_date } : {}), updated_at: new Date().toISOString() })
     .eq("id", id).eq("user_id", user.id);
   if (error) throw error;
   dailyCheck.forget(user.id);
@@ -272,7 +301,7 @@ export async function settleRecurring(user: AppUser, id: string, date: string, p
   const item = found.data;
   if (!item || !item.active || item.next_date !== date) return false;
   if (paid) {
-    const accountId = item.account_id ?? await ensureDefaultAccount(user.id);
+    const accountId = await payingAccount(user.id, item.account_id, await mainCurrency(user.id));
     const { error } = await supabase.from("transactions").upsert({
       user_id: user.id, owner_user_id: user.id, created_by_user_id: user.id,
       account_id: accountId, category_id: item.category_id, type: item.type,
@@ -305,9 +334,13 @@ export async function listFamilyUpcoming(user: AppUser, familyGroupId: string, d
   const today = todayInIstanbul();
   const until = new Date(`${today}T00:00:00Z`);
   until.setUTCDate(until.getUTCDate() + days);
+  const members = await getSupabaseServerClient().from("family_members").select("user_id").eq("family_group_id", familyGroupId).eq("invitation_status", "accepted");
+  if (members.error) throw members.error;
+  // Someone who left or was removed no longer shares anything.
+  const memberIds = (members.data ?? []).flatMap((member) => member.user_id ? [member.user_id as string] : []);
   const { data, error } = await getSupabaseServerClient().from("recurring_items")
     .select("id, user_id, title, amount, type, frequency, next_date")
-    .eq("shared_family_group_id", familyGroupId).eq("active", true)
+    .eq("shared_family_group_id", familyGroupId).in("user_id", memberIds).eq("active", true)
     .gte("next_date", today).lte("next_date", until.toISOString().slice(0, 10))
     .order("next_date");
   if (isMissingSchemaError(error)) return [];

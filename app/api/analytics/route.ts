@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
 import { calculateBudgetUsage, calculateSavingsRate, getBudgetStatus } from "@/lib/finance/calculations";
+import { loadDefaultCurrency } from "@/lib/finance/default-currency";
 import { analyticsOverview } from "@/lib/finance/analytics-overview";
 import { analyticsSeries } from "@/lib/finance/analytics-series";
 import { fetchAllRows } from "@/lib/supabase/query";
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
     const user = await requireAppUser(); const params = new URL(request.url).searchParams; const supabase = getSupabaseServerClient();
     const requestedMonth = params.get("month") ?? todayInIstanbul().slice(0, 7); const endMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : todayInIstanbul().slice(0, 7);
     const requestedPeriod = Number(params.get("period") ?? 6); const period = [1, 3, 6, 12].includes(requestedPeriod) ? requestedPeriod : 6;
-    const requestedCurrency = params.get("currency") as Currency | null; const currency: Currency = requestedCurrency && currencies.includes(requestedCurrency) ? requestedCurrency : "TRY";
+    const requestedCurrency = params.get("currency") as Currency | null; const currency: Currency = requestedCurrency && currencies.includes(requestedCurrency) ? requestedCurrency : await loadDefaultCurrency(user.id);
     const scope = params.get("scope") ?? "personal"; const requestedAccountId = params.get("account") ?? "all";
     const [accountsResult, membershipsResult, userResult] = await Promise.all([
       supabase.from("accounts").select("id, name, currency").eq("user_id", user.id).is("archived_at", null).order("name"),

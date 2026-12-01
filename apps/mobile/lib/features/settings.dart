@@ -184,8 +184,38 @@ class SettingsScreen extends ConsumerWidget {
                     for (final c in const ['TRY', 'EUR', 'USD', 'GBP'])
                       DropdownMenuItem(value: c, child: Text(c)),
                   ],
-                  onChanged: (v) {
-                    if (v != null && v != d['currency']) {
+                  onChanged: (v) async {
+                    if (v == null || v == d['currency']) return;
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: Text(
+                          tx(
+                            'Ana para birimin $v olsun mu?',
+                            'Change your main currency to $v?',
+                            'Hauptwährung auf $v ändern?',
+                          ),
+                        ),
+                        content: Text(
+                          tx(
+                            'Bütçe, hedef ve düzenli ödeme tutarların çevrilmez; aynı sayılar $v olarak görünür. Hesapların ve işlemlerin değişmez.',
+                            'Budgets, goals and recurring payments are not converted; the same numbers appear in $v. Your accounts and transactions do not change.',
+                            'Budgets, Ziele und regelmäßige Zahlungen werden nicht umgerechnet; dieselben Zahlen erscheinen in $v. Konten und Transaktionen bleiben unverändert.',
+                          ),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(c, false),
+                            child: Text(t('Vazgeç')),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(c, true),
+                            child: Text(tx('Değiştir', 'Change', 'Ändern')),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (ok == true && context.mounted) {
                       _save(context, ref, 'account', 'patch', {
                         'currency': v,
                       }, t('Para birimi güncellendi.'));

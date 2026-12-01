@@ -107,3 +107,20 @@ test("only the server role can execute the functions", async () => {
     assert.deepEqual(rows[0], { totals: false, accounts: false });
   }
 });
+
+test("the default account follows the main currency; receipts stay in TRY", async () => {
+  await db.exec("begin");
+  const user = "b0000000-0000-4000-8000-000000000009";
+  await db.query("insert into public.users(id, email, name, currency) values ($1, 'eur@example.test', 'e', 'EUR')", [user]);
+  const ensure = async () => (await db.query<{ id: string; name: string; currency: string }>("select a.id, a.name, a.currency from public.ensure_default_account($1) as d(id) join public.accounts a on a.id = d.id", [user])).rows[0];
+  await db.query("select public.ensure_default_account($1)", [user]);
+  const first = await ensure();
+  assert.deepEqual([first.name, first.currency], ["Nakit EUR", "EUR"]);
+  assert.equal((await ensure()).id, first.id);
+  const category = (await db.query<{ id: string }>("insert into public.categories(user_id, name, type) values ($1, 'Food', 'expense') returning id", [user])).rows[0].id;
+  const receipt = { scanId: "f1000000-0000-4000-8000-000000000001", merchant: "Market", date: "2026-03-05", total: 50, tax: null, parserVersion: 1, edited: { merchant: false, date: false, total: false, tax: false }, items: [] };
+  const saved = (await db.query<{ id: string }>("select public.save_scanned_receipt($1, null, $2, 'Market', $3::jsonb) as id", [user, category, JSON.stringify(receipt)])).rows[0].id;
+  assert.equal((await db.query<{ currency: string }>("select a.currency from public.transactions t join public.accounts a on a.id = t.account_id where t.id = $1", [saved])).rows[0].currency, "TRY");
+  assert.equal((await db.query<{ ok: boolean }>("select has_function_privilege('authenticated', 'public.ensure_account_in_currency(uuid, text)', 'execute') as ok")).rows[0].ok, false);
+  await db.exec("rollback");
+});
