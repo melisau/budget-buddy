@@ -3,7 +3,7 @@ export function isAuthMode(value: unknown): value is AuthMode {
   return typeof value === "string" && ["sign-in", "sign-up", "forgot-password", "update-password"].includes(value);
 }
 export const authMessages: Record<string, string> = {
-  confirmation: "Hesabınızı doğrulamak için e-postanızı kontrol edin. Doğrulama sonrasında giriş yapabilirsiniz.",
+  confirmation: "Hesabınızı doğrulamak için e-postanızı kontrol edin. Doğrulama sonrasında giriş yapabilirsiniz. E-posta gelmezse bu adresle zaten bir hesabınız olabilir: Google ile giriş yapın ya da şifrenizi sıfırlayın.",
   recovery: "Bu e-posta için bir hesap varsa şifre yenileme bağlantısı gönderildi.",
 };
 export const authErrors: Record<string, string> = {
