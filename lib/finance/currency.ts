@@ -12,10 +12,11 @@ export function formatCurrency(amount: number, currency: Currency = "TRY", langu
   return new Intl.NumberFormat(language ? localeOf(language) : locales[currency], {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 
 export function formatNumber(amount: number, language: Language) {
-  return amount.toLocaleString(localeOf(language));
+  return amount.toLocaleString(localeOf(language), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

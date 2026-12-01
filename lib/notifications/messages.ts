@@ -10,7 +10,7 @@ export type RenderedNotification = { title: string; body: string; href: "/budget
 
 function money(value: unknown, currency: unknown, language: Language) {
   const code = typeof currency === "string" && /^[A-Z]{3}$/.test(currency) ? currency : "TRY";
-  return new Intl.NumberFormat(localeOf(language), { style: "currency", currency: code, maximumFractionDigits: 0 }).format(Number(value) || 0);
+  return new Intl.NumberFormat(localeOf(language), { style: "currency", currency: code }).format(Number(value) || 0);
 }
 
 function dateText(value: unknown, language: Language) {
