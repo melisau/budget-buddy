@@ -30,7 +30,7 @@ on:
         description: "Public Supabase project URL"
         required: true
       supabasePublishableKey:
-        description: "Supabase publishable key (never a secret key)"
+        description: "Supabase publishable key, or the self-hosted ANON_KEY (never a secret key)"
         required: true
       googleWebClientId:
         description: "Public Google web client ID"
@@ -89,7 +89,15 @@ jobs:
           fi
           case "$API_URL" in https://*) ;; *) echo "::error::apiUrl must use https."; exit 1 ;; esac
           case "$SUPABASE_URL" in https://*) ;; *) echo "::error::supabaseUrl must use https."; exit 1 ;; esac
-          case "$SUPABASE_KEY" in sb_publishable_*) ;; *) echo "::error::Use the Supabase publishable key."; exit 1 ;; esac
+          case "$SUPABASE_KEY" in
+            sb_publishable_*) ;;
+            eyJ*.*.*)
+              # Self-hosted: a JWT. Only the public "anon" role may go into the app.
+              role="$(node -p 'JSON.parse(Buffer.from(process.env.SUPABASE_KEY.split(".")[1], "base64url")).role')"
+              [ "$role" = anon ] || { echo "::error::This key is not the public anon key."; exit 1; }
+              ;;
+            *) echo "::error::Use the Supabase publishable key."; exit 1 ;;
+          esac
 
       - name: Restore upload key
         if: github.event_name == 'workflow_dispatch'
