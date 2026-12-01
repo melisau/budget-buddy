@@ -632,6 +632,7 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 
 /* Automatic instructions */
 .recurring-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.recurring-add { display: flex; flex-wrap: wrap; gap: 8px; }
 .recurring-help-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; border: 0; background: none; color: var(--c-t-66708b); font-size: .88rem; cursor: pointer; }
 .recurring-help-toggle:hover { text-decoration: underline; }
 .recurring-help-toggle svg { width: 17px; height: 17px; }

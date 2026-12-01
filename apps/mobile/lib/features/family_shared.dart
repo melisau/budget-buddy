@@ -57,8 +57,8 @@ class FamilyShared extends ConsumerWidget {
           context,
           tx('Yaklaşan ödemeler', 'Upcoming payments', 'Anstehende Zahlungen'),
           tx(
-            'Üyelerin paylaştığı talimatlar · 30 gün',
-            'Instructions members share · 30 days',
+            'Üyelerin paylaştığı ödemeler · 30 gün',
+            'Payments members share · 30 days',
             'Von Mitgliedern geteilt · 30 Tage',
           ),
           upcoming,

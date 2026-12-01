@@ -21,6 +21,18 @@ describe("occurrences", () => {
     assert.equal(occurrenceAt("2026-03-10", "yearly", 2), "2028-03-10");
   });
 
+  test("every N weeks, months or years", () => {
+    assert.equal(occurrenceAt("2026-08-31", "monthly", 1, 6), "2027-02-28");
+    assert.equal(occurrenceAt("2026-08-31", "monthly", 2, 6), "2027-08-31");
+    assert.equal(occurrenceAt("2026-12-01", "weekly", 2, 2), "2026-12-29");
+    assert.equal(nextOccurrenceAfter("2026-01-15", "monthly", "2026-03-15", 6), "2026-07-15");
+    const due = dueOccurrences({ startDate: "2026-01-15", frequency: "monthly", interval: 6, nextDate: "2026-01-15", endDate: null }, "2026-11-16");
+    assert.deepEqual(due.dates, ["2026-01-15", "2026-07-15"]);
+    assert.equal(due.nextDate, "2027-01-15");
+    assert.equal(monthlyEquivalent(600, "monthly", 6), 100);
+    assert.equal(monthlyEquivalent(2400, "yearly", 2), 100);
+  });
+
   test("occurrencesBetween is inclusive on both ends", () => {
     assert.deepEqual(occurrencesBetween("2026-01-15", "monthly", "2026-02-15", "2026-04-15"), ["2026-02-15", "2026-03-15", "2026-04-15"]);
     assert.deepEqual(occurrencesBetween("2026-01-15", "monthly", "2026-02-16", "2026-03-14"), []);

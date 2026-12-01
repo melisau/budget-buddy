@@ -83,7 +83,7 @@ mağazadan yüklenen uygulamada çalışmaz.
 
 **Grafikler** (`android-assets/`): uygulama ikonu `play-store-icon-512.png`, öne çıkan
 grafik `feature-graphic-1024x500.png`. **Telefon ekran görüntüleri:** en az 2 (önerilen 4–8),
-gerçek uygulamanın güncel sürümünden: Genel Bakış, Analiz, Bütçeler, Hedefler, Otomatik Talimatlar, Dilek Listeleri.
+gerçek uygulamanın güncel sürümünden: Genel Bakış, Analiz, Bütçeler, Hedefler, Düzenli Ödemeler, Dilek Listeleri.
 
 ### Türkçe (varsayılan)
 

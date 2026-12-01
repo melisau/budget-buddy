@@ -160,6 +160,10 @@ test("a recurring occurrence is created only once, and browsers cannot read recu
   await db.query(plain, [ownerId]); await db.query(plain, [ownerId]);
   // A subscription must be an expense.
   await assert.rejects(db.query("insert into public.recurring_items(user_id, kind, type, title, amount, frequency, start_date, next_date) values ($1, 'subscription', 'income', 'Bad', 1, 'monthly', '2026-11-01', '2026-11-01')", [ownerId]));
+  // Existing rows repeat every 1 month; the interval has limits.
+  assert.equal((await db.query<{ interval_count: number }>("select interval_count from public.recurring_items where id=$1", [item])).rows[0].interval_count, 1);
+  await db.query("update public.recurring_items set interval_count=6 where id=$1", [item]);
+  await assert.rejects(db.query("update public.recurring_items set interval_count=0 where id=$1", [item]));
   // Row level security: no policy, so a signed-in browser client sees nothing.
   const visible = await asUser(authId, async () => (await db.query("select id from public.recurring_items")).rows.length);
   assert.equal(visible, 0);

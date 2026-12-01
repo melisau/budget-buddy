@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { frequencies, parseReminderDays, type Frequency } from "@/lib/finance/recurring";
+import { frequencies, MAX_INTERVAL, parseReminderDays, type Frequency } from "@/lib/finance/recurring";
 import type { RecurringInput } from "@/lib/finance/recurring-service";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date.");
@@ -13,6 +13,8 @@ export const recurringRequestSchema = z.object({
   category: z.string().uuid("Choose a valid category."),
   account: z.union([z.literal(""), z.string().uuid("Choose a valid account.")]).optional().transform(emptyToUndefined),
   frequency: z.enum(frequencies as unknown as [string, ...string[]]),
+  // Missing in older apps: 1 for a new item, unchanged for an existing one.
+  interval: z.coerce.number().int().min(1).max(MAX_INTERVAL).optional(),
   startDate: date,
   endDate: z.union([z.literal(""), date]).optional().transform(emptyToUndefined),
   // "" or missing: no reminder, the transaction is created automatically.
@@ -30,7 +32,7 @@ export function toRecurringInput(body: unknown): RecurringInput {
   return {
     kind: payload.kind, type: payload.type, title: payload.title, amount: payload.amount,
     categoryId: payload.category, accountId: payload.account, frequency: payload.frequency as Frequency,
-    startDate: payload.startDate, endDate: payload.endDate, reminderDays: parseReminderDays(payload.reminderDays),
+    interval: payload.interval, startDate: payload.startDate, endDate: payload.endDate, reminderDays: parseReminderDays(payload.reminderDays),
     sharedFamilyGroupId: payload.sharedFamilyGroupId === undefined ? undefined : payload.sharedFamilyGroupId || null,
   };
 }
