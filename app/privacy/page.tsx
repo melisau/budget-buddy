@@ -42,12 +42,13 @@ const tr: Section[] = [
   {
     title: "4. Verilerin aktarıldığı hizmet sağlayıcılar",
     paragraphs: [
-      "Uygulama aşağıdaki hizmet sağlayıcılarla çalışır; her biri yalnızca kendi görevi için gerekli veriyi işler. Barındırma dışındaki sağlayıcıların sunucuları Türkiye dışında (ABD ve/veya Avrupa Birliği) bulunduğundan verileriniz yurt dışına aktarılır. Aktarımlar KVKK m. 9'da öngörülen güvencelere dayanır ve hizmetin sunulması için zorunludur.",
+      "Uygulama aşağıdaki hizmet sağlayıcılarla çalışır; her biri yalnızca kendi görevi için gerekli veriyi işler. Hesabınız ve finans kayıtlarınız Türkiye'deki sunucuda saklanır. Aşağıdaki diğer sağlayıcıların sunucuları Türkiye dışında (ABD ve/veya Avrupa Birliği) bulunduğundan, her maddede belirtilen veriler yurt dışına aktarılır. Aktarımlar KVKK m. 9'da öngörülen güvencelere dayanır ve hizmetin sunulması için zorunludur.",
     ],
     items: [
-      "Supabase: hesap oluşturma, giriş ve oturum yönetimi; veritabanı ve fiş görsellerinin saklandığı özel depolama.",
       "E-posta gönderim hizmeti (Resend): hesap doğrulama, şifre sıfırlama ve bildirim e-postalarının (bütçe ve hedef özetleri, aile daveti) iletilmesi. E-posta adresiniz ve e-postanın içeriği gönderilir; bildirim e-postalarını Ayarlar bölümünden kapatabilirsiniz.",
-      "Keyubu: uygulamanın barındırılması. Sunucu Türkiye'dedir.",
+      "Keyubu: uygulamanın, giriş sisteminin, veritabanının ve dosyaların (profil fotoğrafı, eski fiş görselleri) barındırıldığı sunucu. Sunucu Türkiye'dedir.",
+      "Backblaze: yedeklerin sunucu dışındaki kopyası. Yedekler gönderilmeden önce sunucuda şifrelenir.",
+      "Supabase: önceki barındırma hizmeti. Taşımadan önceki verilerin kopyası, kapatılana kadar Avrupa Birliği'nde kalır.",
       "Groq: AI asistanının yanıt üretmesi. Yalnızca sorunuz ve sorunun yanıtlanması için gereken özet finans bilgisi gönderilir.",
       "Sentry: hata izleme. Yalnızca uygulama içi kullanıcı numaranız gönderilir; adınız ve e-postanız gönderilmez.",
     ],
@@ -55,7 +56,7 @@ const tr: Section[] = [
   {
     title: "5. Saklama süresi",
     paragraphs: [
-      "Verileriniz hesabınız açık olduğu sürece saklanır. Hesabınızı Ayarlar bölümünden sildiğinizde giriş hesabınız, kişisel finans kayıtlarınız, sahibi olduğunuz aile grupları ve fiş görselleriniz silinir. Başka üyelerin oluşturduğu aile grubu işlemleri o üyelerin kaydı olarak kalır.",
+      "Verileriniz hesabınız açık olduğu sürece saklanır. Hesabınızı Ayarlar bölümünden sildiğinizde giriş hesabınız, kişisel finans kayıtlarınız, sahibi olduğunuz aile grupları ve fiş görselleriniz silinir. Başka üyelerin oluşturduğu aile grubu işlemleri o üyelerin kaydı olarak kalır. Silinen veriler yedeklerde en fazla yaklaşık 60 gün daha kalabilir.",
       "Hata kayıtları ve sistem günlükleri güvenlik ve hata giderme amacıyla en fazla 90 gün tutulur ve ardından otomatik olarak silinir. Yasal bir saklama yükümlülüğü bulunan veriler ilgili süre boyunca saklanır.",
     ],
   },
@@ -128,12 +129,13 @@ const en: Section[] = [
   {
     title: "4. Service providers and transfers abroad",
     paragraphs: [
-      "The app relies on the providers below, each processing only what its role requires. Except for hosting, their servers are located outside Türkiye (the United States and/or the European Union), so your data is transferred abroad. Transfers rely on the safeguards set out in KVKK Art. 9 and are necessary to provide the service.",
+      "The app relies on the providers below, each processing only what its role requires. Your account and financial records are stored on a server in Türkiye. The other providers' servers are located outside Türkiye (the United States and/or the European Union), so the data named in each item is transferred abroad. Transfers rely on the safeguards set out in KVKK Art. 9 and are necessary to provide the service.",
     ],
     items: [
-      "Supabase: sign-up, sign-in and session management; database and private storage for receipt images.",
       "Email delivery (Resend): sending account verification, password reset and notification emails (budget and goal summaries, family invitations). Your email address and the content of the email are sent; you can turn notification emails off in Settings.",
-      "Keyubu: application hosting. The server is located in Türkiye.",
+      "Keyubu: the server that hosts the app, the sign-in system, the database and files (profile photos, older receipt images). The server is located in Türkiye.",
+      "Backblaze: an off-site copy of backups. Backups are encrypted on our server before they are sent.",
+      "Supabase: the previous hosting service. A copy of the data from before the move stays in the European Union until it is closed.",
       "Groq: generating AI assistant answers. Only your question and the summary financial data needed to answer it are sent.",
       "Sentry: error monitoring. Only your internal user ID is sent, never your name or email.",
     ],
@@ -141,7 +143,7 @@ const en: Section[] = [
   {
     title: "5. Retention",
     paragraphs: [
-      "Your data is kept while your account is open. When you delete your account from Settings, your sign-in account, personal financial records, family groups you own and your receipt images are deleted. Family transactions created by other members remain as their records.",
+      "Your data is kept while your account is open. When you delete your account from Settings, your sign-in account, personal financial records, family groups you own and your receipt images are deleted. Family transactions created by other members remain as their records. Deleted data can stay in backups for up to about 60 more days.",
       "Error reports and system logs are kept for up to 90 days for security and troubleshooting and are then deleted automatically. Data subject to a legal retention obligation is kept for the required period.",
     ],
   },
