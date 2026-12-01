@@ -10,6 +10,7 @@ import '../core/receipt_parser.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'category_chips.dart';
+import 'common.dart' show runAction;
 import 'data.dart';
 import 'receipt_scan.dart';
 import '../core/i18n.dart' as i18n;
@@ -138,6 +139,41 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     );
   }
 
+  /// A transfer has an entry in two accounts, so it is only deleted as a whole.
+  Future<void> _transfer(Map<String, dynamic> t) async {
+    final delete = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('${t['title']}'),
+        content: Text(
+          i18n.tx(
+            'Transferler düzenlenemez. Silersen iki hesaptaki kaydı da silinir.',
+            'Transfers cannot be edited. Deleting it removes the entries in both accounts.',
+            'Überweisungen können nicht bearbeitet werden. Beim Löschen werden die Einträge in beiden Konten entfernt.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(i18n.t('Vazgeç')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            style: TextButton.styleFrom(foregroundColor: context.expense),
+            child: Text(i18n.t('Sil')),
+          ),
+        ],
+      ),
+    );
+    if (delete != true || !mounted) return;
+    await runAction(
+      context,
+      ref,
+      'accounts',
+      (api) => api.delete('transactions/${t['id']}'),
+    );
+  }
+
   Widget _list(Map<String, dynamic> data) {
     final searching = _query.isNotEmpty;
     final items = [
@@ -204,7 +240,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               amount: t['amount'] as num,
               isIncome: t['type'] == 'income',
               currency: '${t['currency'] ?? 'TRY'}',
-              onTap: () => showEditTransaction(context, t),
+              onTap: () => t['isTransfer'] == true
+                  ? _transfer(t)
+                  : showEditTransaction(context, t),
             ),
           );
         },

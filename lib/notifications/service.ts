@@ -10,6 +10,7 @@ import { isLanguage } from "@/lib/i18n/localized";
 import { SITE_URL } from "@/lib/site";
 import { isMissingSchemaError } from "@/lib/supabase/schema-errors";
 import { escapeLikePattern, fetchAllRows } from "@/lib/supabase/query";
+import { countsForBudget, type BudgetRow } from "@/lib/finance/total-budget-math";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 type Person = { id: string; email: string | null };
@@ -53,17 +54,18 @@ export async function syncNotificationsForUser(person: Person, currencyHint?: st
   const candidates: NotificationCandidate[] = [];
 
   if (budgets.data?.length || total) {
-    const { data: expenses, error } = await fetchAllRows<{ category_id: string; amount: number | string; transaction_date: string; transfer_group_id: string | null }>(() => supabase.from("transactions").select("id, category_id, amount, transaction_date, transfer_group_id")
+    const { data: allExpenses, error } = await fetchAllRows<BudgetRow & { category_id: string; amount: number | string; transaction_date: string }>(() => supabase.from("transactions").select("id, category_id, amount, transaction_date, transfer_group_id, account:accounts(currency)")
       .eq("user_id", person.id).is("family_group_id", null).eq("type", "expense").gte("transaction_date", monthStart));
     if (error) throw error;
+    const budgetCurrency = currency;
+    const expenses = (allExpenses ?? []).filter((expense) => countsForBudget(expense, budgetCurrency));
     if (total) {
-      // Transfers between the user's own accounts are not spending.
-      const spent = (expenses ?? []).reduce((sum, expense) => expense.transfer_group_id ? sum : sum + Number(expense.amount), 0);
+      const spent = expenses.reduce((sum, expense) => sum + Number(expense.amount), 0);
       const candidate = totalBudgetNotification({ id: total.id, limit: Number(total.amount_limit), spent, month: monthStart.slice(0, 7) }, currency);
       if (candidate) candidates.push(candidate);
     }
     for (const budget of budgets.data ?? []) {
-      const spent = (expenses ?? []).reduce((total, expense) =>
+      const spent = expenses.reduce((total, expense) =>
         expense.category_id === budget.category_id && expense.transaction_date >= budget.start_date && (!budget.end_date || expense.transaction_date <= budget.end_date)
           ? total + Number(expense.amount) : total, 0);
       const category = Array.isArray(budget.category) ? budget.category[0] : budget.category;

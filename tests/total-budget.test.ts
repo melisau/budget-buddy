@@ -13,5 +13,13 @@ test("transfers between own accounts are neither spending nor income", () => {
     { type: "income", amount: 3000, transfer_group_id: null },
     { type: "expense", amount: 500, transfer_group_id: "t1" },
     { type: "income", amount: 500, transfer_group_id: "t1" },
-  ]), { spent: 120.5, income: 3000 });
+  ], "TRY"), { spent: 120.5, income: 3000 });
+});
+
+test("only the main currency counts; a transaction without an account does", () => {
+  assert.deepEqual(monthTotals([
+    { type: "expense", amount: 10, transfer_group_id: null, account: { currency: "USD" } },
+    { type: "expense", amount: 20, transfer_group_id: null, account: [{ currency: "TRY" }] },
+    { type: "expense", amount: 5, transfer_group_id: null, account: null },
+  ], "TRY"), { spent: 25, income: 0 });
 });

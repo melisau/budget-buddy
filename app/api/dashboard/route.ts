@@ -10,7 +10,8 @@ import type { Currency } from "@/types/finance";
 const currencies: Currency[] = ["TRY", "EUR", "USD", "GBP"];
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 type Account = { id: string; name: string; currency: Currency; initial_balance: number | string };
-type Transaction = { id: string; title: string; type: "income" | "expense"; amount: number | string; transaction_date: string; account_id: string | null; account: { id: string; name: string; currency: Currency } | { id: string; name: string; currency: Currency }[] | null; category: { name: string } | { name: string }[] | null };
+type RowAccount = { id: string; name: string; currency: Currency; archived_at: string | null };
+type Transaction = { id: string; title: string; type: "income" | "expense"; amount: number | string; transaction_date: string; account_id: string | null; transfer_group_id: string | null; account: RowAccount | RowAccount[] | null; category: { name: string } | { name: string }[] | null };
 
 function relation<T>(value: T | T[] | null) { return Array.isArray(value) ? value[0] ?? null : value; }
 function monthRange(month: string) { const [year, number] = month.split("-").map(Number); return { start: `${month}-01`, end: new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10) }; }
@@ -18,14 +19,15 @@ function previousMonths(month: string) { const [year, number] = month.split("-")
 type AccountOption = { id: string; name: string; currency: Currency };
 type Totals = { balance: number | string; income: number | string; expenses: number | string; categories: { name: string; value: number | string }[]; cashFlow: { month: string; income: number | string; expense: number | string }[] };
 function isMissingFunction(error: unknown) { return (error as { code?: string } | null | undefined)?.code === "PGRST202"; }
-function totalsFromRows(rows: Transaction[], start: string, end: string): Totals {
+function totalsFromRows(rows: Transaction[], start: string, end: string, skipArchived: boolean): Totals {
   const totals = { balance: 0, income: 0, expenses: 0 };
   const categories = new Map<string, number>();
   const flow = new Map<string, { month: string; income: number; expense: number }>();
   for (const item of rows) {
     if (item.transaction_date > end) continue;
     const amount = Number(item.amount);
-    totals.balance += item.type === "income" ? amount : -amount;
+    if (!(skipArchived && relation(item.account)?.archived_at)) totals.balance += item.type === "income" ? amount : -amount;
+    if (item.transfer_group_id) continue; // Neither income nor expense.
     const key = item.transaction_date.slice(0, 7);
     const entry = flow.get(key) ?? { month: key, income: 0, expense: 0 };
     if (item.type === "income") entry.income += amount; else entry.expense += amount;
@@ -98,13 +100,13 @@ export async function GET(request: Request) {
     const allTransactions = useRows ? await loadAllTransactions() : null;
     async function loadAllTransactions() {
       const result = await fetchAllRows<Transaction>(() => {
-        const query = supabase.from("transactions").select("id, title, type, amount, transaction_date, account_id, account:accounts(id, name, currency), category:categories(name)");
+        const query = supabase.from("transactions").select("id, title, type, amount, transaction_date, account_id, transfer_group_id, account:accounts(id, name, currency, archived_at), category:categories(name)");
         return (familyId ? query.eq("family_group_id", familyId) : query.eq("user_id", user.id).is("family_group_id", null)).order("transaction_date", { ascending: false }).order("created_at", { ascending: false });
       });
       if (result.error) throw result.error;
       return result.data;
     }
-    const rowAccounts = allTransactions ? [...new Map(allTransactions.map((item) => relation(item.account)).filter((account): account is AccountOption => Boolean(account)).map((account) => [account.id, account])).values()] : [];
+    const rowAccounts = allTransactions ? [...new Map(allTransactions.map((item) => relation(item.account)).filter((account): account is RowAccount => Boolean(account)).map(({ id, name, currency: rowCurrency }) => [id, { id, name, currency: rowCurrency }])).values()] : [];
     const availableAccounts: AccountOption[] = familyId
       ? (allTransactions ? rowAccounts : (familyAccounts?.data ?? []) as AccountOption[])
       : ownAccounts.map(({ id, name, currency: accountCurrency }) => ({ id, name, currency: accountCurrency }));
@@ -117,7 +119,7 @@ export async function GET(request: Request) {
     if (!totals) {
       // The migration may reach production after this code: keep the row-based result until then.
       const rows = (allTransactions ?? await loadAllTransactions()).filter((item) => relation(item.account)?.currency === effectiveCurrency && (!selectedAccount || item.account_id === selectedAccount.id));
-      totals = totalsFromRows(rows, start, end);
+      totals = totalsFromRows(rows, start, end, !familyId && !selectedAccount);
       recent = rows.filter((item) => item.transaction_date >= start && item.transaction_date <= end).slice(0, 5);
     }
     const income = Number(totals.income);

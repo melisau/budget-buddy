@@ -193,11 +193,11 @@ function TransactionActions({ transaction }: { transaction: StoredTransaction })
   return <div className="tx-actions">
     <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" disabled={isDeleting} aria-label={`${t("Actions")}: ${transaction.title}`}><MoreVertical /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuGroup>
       {transaction.hasReceipt && <ReceiptLink transactionId={transaction.id} language={language} />}
-      <DropdownMenuItem onSelect={() => setIsEditOpen(true)}><Pencil />{t("Edit")}</DropdownMenuItem>
+      {!transaction.isTransfer && <DropdownMenuItem onSelect={() => setIsEditOpen(true)}><Pencil />{t("Edit")}</DropdownMenuItem>}
       <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteOpen(true)}><Trash2 />{t("Delete")}</DropdownMenuItem>
     </DropdownMenuGroup></DropdownMenuContent></DropdownMenu>
     <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}><DialogContent><DialogHeader><DialogTitle>{t("Edit transaction")}</DialogTitle><DialogDescription>{t("Update the transaction details.")}</DialogDescription></DialogHeader><TransactionForm key={transaction.id} transaction={transaction} onSuccess={() => setIsEditOpen(false)} /></DialogContent></Dialog>
-    <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{t("Delete this transaction?")}</AlertDialogTitle><AlertDialogDescription>{t("This action cannot be undone.")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => void removeTransaction()}>{t("Delete")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{t("Delete this transaction?")}</AlertDialogTitle><AlertDialogDescription>{transaction.isTransfer && `${language === "tr" ? "Bu bir transfer: iki hesaptaki kaydı da silinir." : localized("This is a transfer: its entries in both accounts are deleted.")} `}{t("This action cannot be undone.")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => void removeTransaction()}>{t("Delete")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div>;
 }
 

@@ -30,6 +30,8 @@ export interface StoredTransaction extends FinanceTransaction {
   ownerUserId?: string | null;
   createdByUserId?: string | null;
   hasReceipt?: boolean;
+  /** One side of a transfer between own accounts. */
+  isTransfer?: boolean;
 }
 
 export interface BudgetSummary {

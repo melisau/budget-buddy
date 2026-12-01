@@ -54,6 +54,24 @@ before(async () => {
 
 after(async () => { await db.close(); });
 
+test("transfers are neither income nor expense, and archived accounts leave the overall balance", async () => {
+  await db.exec("begin");
+  const before = await totals(alice, null, null);
+  const group = "d1000000-0000-4000-8000-000000000001";
+  await db.query(`insert into public.transactions(user_id, account_id, type, amount, title, transaction_date, transfer_group_id) values
+    ($1, $2, 'expense', 300, 'out', '2026-03-12', $4), ($1, $3, 'income', 300, 'in', '2026-03-12', $4)`, [alice, tryAccount, secondTry, group]);
+  assert.deepEqual(await totals(alice, null, null), before);
+  const single = await totals(alice, null, secondTry);
+  assert.equal(single.income, 0);
+  assert.equal(single.balance, 275); // 300 in, 25 spent
+  await db.query("update public.accounts set archived_at = now() where id = $1", [secondTry]);
+  const archived = await totals(alice, null, null);
+  assert.equal(archived.balance, Math.round((before.balance + 25 - 300) * 100) / 100);
+  assert.equal(archived.expenses, before.expenses);
+  assert.equal((await totals(alice, null, secondTry)).balance, 275);
+  await db.exec("rollback");
+});
+
 test("personal totals keep the dashboard's month, balance, and currency rules", async () => {
   const result = await totals(alice, null, null);
   assert.equal(result.income, 1000.1);

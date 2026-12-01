@@ -190,13 +190,32 @@ String shortDate(String iso) {
       : DateFormat('d MMM yyyy', I18n.locale).format(date);
 }
 
-/// Accepts Turkish input such as 1.250,50 as well as 1250.50.
+/// Reads 1250, 1.250, 1.250,50, 1250,5 and 1,250.50. A single dot or comma
+/// followed by exactly three digits separates thousands. Null for anything
+/// unclear, such as more than two decimals. The web has the same rules in
+/// `lib/finance/amount.ts`.
 double? parseAmount(String input) {
-  final value = input.trim();
-  final normalized = value.contains(',')
-      ? value.replaceAll('.', '').replaceAll(',', '.')
-      : value;
-  return double.tryParse(normalized);
+  final text = input.replaceAll(RegExp(r'\s'), '');
+  final match = RegExp(r'^(-?)(\d[\d.,]*|[.,]\d{1,2})$').firstMatch(text);
+  if (match == null) return null;
+  final sign = match.group(1)!, body = match.group(2)!;
+  final last = body.lastIndexOf(RegExp('[.,]'));
+  if (last == -1) return double.parse(text);
+  final separator = body[last], other = separator == '.' ? ',' : '.';
+  bool grouped(String value, String mark) =>
+      RegExp('^[1-9]\\d{0,2}(\\$mark\\d{3})+\$').hasMatch(value);
+  if (!body.contains(other) && grouped(body, separator)) {
+    return double.parse('$sign${body.replaceAll(separator, '')}');
+  }
+  final whole = body.substring(0, last), decimals = body.substring(last + 1);
+  if (!RegExp(r'^\d{1,2}$').hasMatch(decimals)) return null;
+  if (whole.isNotEmpty &&
+      !RegExp(r'^\d+$').hasMatch(whole) &&
+      !grouped(whole, other)) {
+    return null;
+  }
+  final digits = whole.replaceAll(other, '');
+  return double.parse('$sign${digits.isEmpty ? '0' : digits}.$decimals');
 }
 
 String monthLabel(String month) {

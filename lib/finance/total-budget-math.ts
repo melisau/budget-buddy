@@ -6,10 +6,22 @@ export function monthBounds(month: string): { start: string; end: string } | nul
   return { start: `${month}-01`, end: new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10) };
 }
 
-/** Spending and income totals for one month; transfers are not income or spending. */
-export function monthTotals(rows: { type: string; amount: number | string; transfer_group_id: string | null }[]) {
+type AccountCurrency = { currency: string };
+export type BudgetRow = { transfer_group_id: string | null; account?: AccountCurrency | AccountCurrency[] | null };
+
+/**
+ * Budgets are in the user's main currency. Transfers between own accounts and
+ * amounts in other currencies do not count; nothing is converted.
+ */
+export function countsForBudget(row: BudgetRow, currency: string): boolean {
+  const account = Array.isArray(row.account) ? row.account[0] : row.account;
+  return !row.transfer_group_id && (!account || account.currency === currency);
+}
+
+/** Spending and income totals for one month. */
+export function monthTotals(rows: (BudgetRow & { type: string; amount: number | string })[], currency: string) {
   return rows.reduce((totals, row) => {
-    if (row.transfer_group_id) return totals;
+    if (!countsForBudget(row, currency)) return totals;
     if (row.type === "expense") totals.spent += Number(row.amount);
     else if (row.type === "income") totals.income += Number(row.amount);
     return totals;

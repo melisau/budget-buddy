@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseAmountInput } from "@/lib/finance/amount";
 
 export const transactionSchema = z.object({
   type: z.enum(["income", "expense"]),
@@ -10,9 +11,14 @@ export const transactionSchema = z.object({
   note: z.string().trim().max(500, "Note can contain at most 500 characters.").optional(),
 });
 
+/** The web form: the amount is typed text such as 1.250,50. The API takes numbers. */
+export const transactionFormSchema = transactionSchema.extend({
+  amount: z.preprocess((value) => (typeof value === "string" ? parseAmountInput(value) : value), z.number().positive("Amount must be greater than zero.")),
+});
+
 export type TransactionInput = z.infer<typeof transactionSchema>;
 /** What the form holds before validation (zod 4 types a coerced field's input as unknown). */
-export type TransactionFormValues = z.input<typeof transactionSchema>;
+export type TransactionFormValues = z.input<typeof transactionFormSchema>;
 
 export const transactionRequestSchema = transactionSchema.extend({
   account: z.union([z.literal(""), z.string().uuid("Choose a valid account.")]).optional().transform((value) => value || undefined),

@@ -17,10 +17,10 @@ export type TransactionPayload = {
   familyGroupId?: string;
 };
 
-const transactionSelect = "id, type, amount, title, note, transaction_date, family_group_id, owner_user_id, created_by_user_id, receipt_path, receipt_content_type, account:accounts(id, name, currency), category:categories(id, name)";
+const transactionSelect = "id, type, amount, title, note, transaction_date, family_group_id, owner_user_id, created_by_user_id, receipt_path, receipt_content_type, transfer_group_id, account:accounts(id, name, currency), category:categories(id, name)";
 type Named = { id: string; name: string };
 type AccountRef = Named & { currency: string };
-type TransactionRow = { id: string; type: string; amount: number | string; title: string; note: string | null; transaction_date: string; family_group_id: string | null; owner_user_id: string | null; created_by_user_id: string | null; receipt_path: string | null; receipt_content_type: string | null; account: AccountRef | AccountRef[] | null; category: Named | Named[] | null };
+type TransactionRow = { id: string; type: string; amount: number | string; title: string; note: string | null; transaction_date: string; family_group_id: string | null; owner_user_id: string | null; created_by_user_id: string | null; receipt_path: string | null; receipt_content_type: string | null; transfer_group_id: string | null; account: AccountRef | AccountRef[] | null; category: Named | Named[] | null };
 
 async function assertPersonalReferences(user: AppUser, payload: TransactionPayload) {
   const supabase = getSupabaseServerClient();
@@ -185,6 +185,10 @@ async function findByRequestId(user: AppUser, requestId: string, payload: Transa
 export async function updateTransaction(user: AppUser, transactionId: string, payload: TransactionPayload) {
   await assertPersonalReferences(user, payload);
   const supabase = getSupabaseServerClient();
+  const existing = await supabase.from("transactions").select("transfer_group_id").eq("id", transactionId).maybeSingle();
+  if (existing.error) throw new Error(`Unable to look up the transaction: ${existing.error.message}`);
+  // Changing one side would leave the two accounts disagreeing.
+  if (existing.data?.transfer_group_id) throw new AccessError("A transfer cannot be edited. Delete it and add it again.", 409);
   const accountId = payload.accountId ?? await ensureDefaultAccount(user.id);
   const { data, error } = await supabase
     .from("transactions")
@@ -205,11 +209,15 @@ export async function updateTransaction(user: AppUser, transactionId: string, pa
   return data;
 }
 
+/** Deleting one side of a transfer deletes the other side too. */
 export async function deleteTransaction(transactionId: string) {
   const supabase = getSupabaseServerClient();
-  const { data: transaction, error: lookupError } = await supabase.from("transactions").select("receipt_path").eq("id", transactionId).maybeSingle();
+  const { data: transaction, error: lookupError } = await supabase.from("transactions").select("receipt_path, user_id, transfer_group_id").eq("id", transactionId).maybeSingle();
   if (lookupError) throw new Error(`Unable to look up the transaction receipt: ${lookupError.message}`);
-  const { error } = await supabase.from("transactions").delete().eq("id", transactionId);
+  const removal = supabase.from("transactions").delete();
+  const { error } = await (transaction?.transfer_group_id
+    ? removal.eq("transfer_group_id", transaction.transfer_group_id).eq("user_id", transaction.user_id)
+    : removal.eq("id", transactionId));
   if (error) throw new Error(`Unable to delete the transaction: ${error.message}`);
   return transaction?.receipt_path ?? null;
 }
