@@ -55,9 +55,9 @@ class _AuthFrame extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 subtitle,
-                style: TextStyle(fontSize: 15, color: context.muted),
+                style: TextStyle(fontSize: 16, color: context.muted),
               ),
-              const SizedBox(height: 26),
+              const SizedBox(height: 28),
               ...children,
             ],
           ),
@@ -73,7 +73,7 @@ Widget _message(BuildContext context, String text, {bool error = false}) =>
       child: Text(
         text,
         style: TextStyle(
-          color: error ? expense : income,
+          color: error ? expense : context.income,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -157,8 +157,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
     ),
     children: _sent
         ? [
-            Icon(Icons.mark_email_read_outlined, size: 56, color: brand),
-            const SizedBox(height: 14),
+            Icon(
+              Icons.mark_email_read_outlined,
+              size: 56,
+              color: context.accent,
+            ),
+            const SizedBox(height: 16),
             Text(
               tx(
                 '${_email.text.trim()} adresine bir doğrulama e-postası gönderdik. Bağlantıya tıkla, sonra buradan giriş yap.',
@@ -166,7 +170,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 'Wir haben eine Bestätigungs-E-Mail an ${_email.text.trim()} gesendet. Öffne den Link und melde dich dann hier an.',
               ),
               textAlign: TextAlign.center,
-              style: TextStyle(color: context.ink, fontSize: 15),
+              style: TextStyle(color: context.ink, fontSize: 16),
             ),
             const SizedBox(height: 20),
             FilledButton(
@@ -197,7 +201,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ? t('En az 2 karakter girin.')
                           : null,
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                     TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
@@ -211,7 +215,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ? null
                           : t('Geçerli bir e-posta girin.'),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                     TextFormField(
                       controller: _password,
                       obscureText: _hidden,
@@ -250,7 +254,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Text(
               tx(
                 'Hesap oluşturarak Kullanım Koşulları\'nı kabul etmiş ve kişisel verilerinin Gizlilik Politikası\'nda açıklandığı şekilde işleneceğini öğrenmiş olursun.',
@@ -260,7 +264,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               style: TextStyle(fontSize: 12, color: context.muted),
             ),
             if (_error != null) _message(context, _error!, error: true),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             FilledButton(
               onPressed: _busy ? null : _submit,
               child: _busy
@@ -353,8 +357,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     ),
     children: [
       if (_sent) ...[
-        Icon(Icons.mark_email_read_outlined, size: 56, color: brand),
-        const SizedBox(height: 14),
+        Icon(Icons.mark_email_read_outlined, size: 56, color: context.accent),
+        const SizedBox(height: 16),
         Text(
           tx(
             'Bu e-posta için bir hesap varsa sıfırlama bağlantısı gönderildi.',
@@ -362,7 +366,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             'Falls es ein Konto mit dieser E-Mail gibt, wurde ein Link zum Zurücksetzen gesendet.',
           ),
           textAlign: TextAlign.center,
-          style: TextStyle(color: context.ink, fontSize: 15),
+          style: TextStyle(color: context.ink, fontSize: 16),
         ),
         const SizedBox(height: 20),
         FilledButton(
@@ -381,7 +385,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
         ),
         if (_error != null) _message(context, _error!, error: true),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
         FilledButton(
           onPressed: _busy ? null : _submit,
           child: _busy
@@ -495,7 +499,7 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
         maxLength: 6,
         textAlign: TextAlign.center,
         style: const TextStyle(
-          fontSize: 26,
+          fontSize: 28,
           letterSpacing: 8,
           fontWeight: FontWeight.w700,
         ),
@@ -510,7 +514,7 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
         ),
       ),
       if (_error != null) _message(context, _error!, error: true),
-      const SizedBox(height: 18),
+      const SizedBox(height: 20),
       FilledButton(
         onPressed: _busy ? null : _verify,
         child: _busy

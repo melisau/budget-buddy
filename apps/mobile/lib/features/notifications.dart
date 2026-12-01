@@ -196,7 +196,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       child: ListTile(
         leading: Icon(
           unread ? Icons.notifications_active : Icons.notifications_none,
-          color: unread ? brand : context.muted,
+          color: unread ? context.accent : context.muted,
         ),
         title: Text(
           text.title,

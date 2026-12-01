@@ -151,7 +151,7 @@ class RecurringScreen extends StatelessWidget {
     isScrollControlled: true,
     useSafeArea: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (_) => RecurringForm(
       data: data,
@@ -200,7 +200,7 @@ class RecurringScreen extends StatelessWidget {
           tx('$count aktif kayıt', '$count active', '$count aktiv');
       return [
         add,
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         SummaryCards([
           (
             label: tx('Aylık gider', 'Monthly expenses', 'Monatliche Ausgaben'),
@@ -254,7 +254,7 @@ class RecurringScreen extends StatelessWidget {
     WidgetRef ref,
     Map<String, dynamic> data,
   ) => Row(
-    spacing: 10,
+    spacing: 12,
     children: [
       for (final (preset, label, icon) in [
         (
@@ -286,11 +286,11 @@ class RecurringScreen extends StatelessWidget {
                 onTap: () => _open(context, ref, data, preset: preset),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 6,
+                    vertical: 16,
+                    horizontal: 8,
                   ),
                   child: Column(
-                    spacing: 6,
+                    spacing: 8,
                     children: [
                       Icon(
                         icon,
@@ -375,7 +375,7 @@ class RecurringScreen extends StatelessWidget {
     final muted = TextStyle(color: context.muted, fontSize: 13);
     final badge = _due(context, item);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
       child: Row(
         children: [
           Opacity(
@@ -401,7 +401,7 @@ class RecurringScreen extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: active ? context.ink : context.muted,
                   ),
@@ -418,9 +418,9 @@ class RecurringScreen extends StatelessWidget {
                     _reminders['${item['reminderDays']}'] ?? '',
                     style: muted,
                   ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Wrap(
-                  spacing: 6,
+                  spacing: 8,
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
@@ -446,8 +446,8 @@ class RecurringScreen extends StatelessWidget {
                   color: !active
                       ? context.muted
                       : isIncome
-                      ? income
-                      : expense,
+                      ? context.income
+                      : context.expense,
                 ),
               ),
               if (item['frequency'] != 'monthly' || _intervalOf(item) != 1)
@@ -480,7 +480,7 @@ class RecurringScreen extends StatelessWidget {
               PopupMenuItem(value: 'edit', child: Text(t('Düzenle'))),
               PopupMenuItem(
                 value: 'delete',
-                child: Text(t('Sil'), style: const TextStyle(color: expense)),
+                child: Text(t('Sil'), style: TextStyle(color: context.expense)),
               ),
             ],
             onSelected: (action) async {
@@ -747,7 +747,7 @@ class _RecurringFormState extends State<RecurringForm> {
                               ),
                             },
                       style: TextStyle(
-                        fontSize: 22,
+                        fontSize: 24,
                         fontWeight: FontWeight.w800,
                         color: context.ink,
                       ),
@@ -929,8 +929,8 @@ class _RecurringFormState extends State<RecurringForm> {
             ),
             if (_error != null)
               Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(_error!, style: const TextStyle(color: expense)),
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(_error!, style: TextStyle(color: context.expense)),
               ),
             const SizedBox(height: 12),
             FilledButton(

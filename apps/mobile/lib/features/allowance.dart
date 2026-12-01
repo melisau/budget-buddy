@@ -81,7 +81,7 @@ class AllowanceScreen extends ConsumerWidget {
         return [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -97,16 +97,16 @@ class AllowanceScreen extends ConsumerWidget {
                       color: context.ink,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: LinearProgressIndicator(
                       value: percent / 100,
                       minHeight: 10,
-                      color: income,
+                      color: context.income,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   _row(
                     context,
                     tx(
@@ -115,9 +115,9 @@ class AllowanceScreen extends ConsumerWidget {
                       'Sparen ($percent %)',
                     ),
                     money(split.saved, currency),
-                    income,
+                    context.income,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   _row(
                     context,
                     t('Harcayabilirsin'),

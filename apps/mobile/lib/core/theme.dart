@@ -5,8 +5,12 @@ import 'package:intl/intl.dart';
 import 'i18n.dart';
 
 const brand = Color(0xFF4258D5);
-const income = Color(0xFF238B70);
-const expense = Color(0xFFD45050);
+const income = Color(0xFF1F7D64);
+const expense = Color(0xFFC23B3B);
+
+// Reachable inside the extension, where the getters hide the constants.
+const _income = income;
+const _expense = expense;
 
 /// The few colors that differ between light and dark mode.
 class _Palette {
@@ -32,7 +36,7 @@ class _Palette {
 const _light = _Palette(
   ink: Color(0xFF17213C),
   // The web's muted gray: 4.5:1 on white, unlike the earlier #737C91.
-  muted: Color(0xFF66708B),
+  muted: Color(0xFF5F6982),
   line: Color(0xFFE3E6EE),
   page: Color(0xFFF6F7FB),
   surface: Colors.white,
@@ -62,13 +66,24 @@ extension AppColors on BuildContext {
   Color get surface => _palette.surface;
   Color get soft => _palette.soft;
   Color get accent => _palette.primary;
+  Color get income => Theme.of(this).brightness == Brightness.dark
+      ? const Color(0xFF4FCFAB)
+      : _income;
+  Color get expense => Theme.of(this).brightness == Brightness.dark
+      ? const Color(0xFFF08A8A)
+      : _expense;
 }
 
 ThemeData buildTheme([Brightness brightness = Brightness.light]) {
   final p = brightness == Brightness.dark ? _dark : _light;
   final fieldBorder = OutlineInputBorder(
     borderRadius: BorderRadius.circular(12),
-    borderSide: BorderSide(color: p.line),
+    // 3:1 against the page, so a field edge is visible (WCAG 1.4.11).
+    borderSide: BorderSide(
+      color: brightness == Brightness.dark
+          ? const Color(0xFF66718C)
+          : const Color(0xFF868FA4),
+    ),
   );
   return ThemeData(
     useMaterial3: true,
@@ -106,16 +121,17 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       centerTitle: false,
       titleTextStyle: TextStyle(
         color: p.ink,
-        fontSize: 26,
+        fontSize: 24,
         fontWeight: FontWeight.w800,
       ),
     ),
     cardTheme: CardThemeData(
       color: p.surface,
+      clipBehavior: Clip.antiAlias,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: p.line),
       ),
     ),
@@ -124,8 +140,28 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       fillColor: p.surface,
       border: fieldBorder,
       enabledBorder: fieldBorder,
+      focusedBorder: fieldBorder.copyWith(
+        borderSide: BorderSide(color: p.primary, width: 2),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     ),
     navigationBarTheme: NavigationBarThemeData(backgroundColor: p.surface),
+    dividerTheme: DividerThemeData(color: p.line, space: 1, thickness: 1),
+    listTileTheme: ListTileThemeData(iconColor: p.muted, textColor: p.ink),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(64, 48),
+        side: BorderSide(color: p.line),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+    ),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: p.surface),
     dialogTheme: DialogThemeData(backgroundColor: p.surface),
     filledButtonTheme: FilledButtonThemeData(

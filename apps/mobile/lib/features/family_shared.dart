@@ -95,7 +95,7 @@ class FamilyShared extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
+        spacing: 12,
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,7 +130,7 @@ class FamilyShared extends ConsumerWidget {
     final progress = asNum(goal['progress']).clamp(0, 100).toInt();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 5,
+      spacing: 4,
       children: [
         Row(
           children: [
@@ -161,7 +161,7 @@ class FamilyShared extends ConsumerWidget {
     final brandName = brandFor('${item['title']}');
     final isIncome = item['type'] == 'income';
     return Row(
-      spacing: 10,
+      spacing: 12,
       children: [
         if (brandName != null)
           BrandBadge(brandName, size: 20)
@@ -183,7 +183,7 @@ class FamilyShared extends ConsumerWidget {
           '${isIncome ? '+' : '−'}${money(asNum(item['amount']), '${group['currency'] ?? 'TRY'}')}',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: isIncome ? income : expense,
+            color: isIncome ? income : context.expense,
           ),
         ),
       ],

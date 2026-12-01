@@ -97,7 +97,7 @@ export function AuthPage({ mode, redirectTo = "/dashboard", errorCode = "", stat
         </div>
 
         <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-12 sm:py-16">
-          <div className="mb-8"><span className="text-xs font-extrabold tracking-[0.16em] text-[var(--c-t-5267df)]">{content.eyebrow}</span><h1 id="auth-title" className="mt-4 text-3xl font-bold leading-tight tracking-[-0.045em] sm:text-[2.45rem]">{content.title}</h1><p className="mt-3 text-[15px] leading-7 text-[var(--c-t-69738c)]">{content.description}</p></div>
+          <div className="mb-8"><span className="text-xs font-extrabold tracking-[0.16em] text-[var(--c-t-5267df)]">{content.eyebrow}</span><h1 id="auth-title" className="mt-4 text-3xl font-bold leading-tight tracking-[-0.045em] sm:text-[2.45rem]">{content.title}</h1><p className="mt-3 text-base leading-7 text-[var(--c-t-69738c)]">{content.description}</p></div>
 
           <form method="post" action="/auth/submit" onSubmit={() => setBusy(true)} className="space-y-5">
             <input type="hidden" name="mode" value={mode} />
@@ -113,7 +113,7 @@ export function AuthPage({ mode, redirectTo = "/dashboard", errorCode = "", stat
                 ? <>Mit dem Erstellen eines Kontos akzeptierst du die <Link href="/terms" className={linkClass}>Nutzungsbedingungen</Link> und nimmst zur Kenntnis, dass deine personenbezogenen Daten wie in der <Link href="/privacy" className={linkClass}>Datenschutzerklärung</Link> beschrieben verarbeitet werden.</>
                 : <>By creating an account you accept the <Link href="/terms" className={linkClass}>Terms of Use</Link> and acknowledge that your personal data is processed as described in the <Link href="/privacy" className={linkClass}>Privacy Policy</Link>.</>}</p>}
             {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</p>}
-            <Button type="submit" className="h-12 w-full rounded-xl bg-[var(--c-s-4258d5)] text-sm font-bold shadow-lg shadow-[var(--c-s-4258d5)]/20 hover:bg-[var(--c-s-3549bd)]" disabled={busy}>{busy ? L("Lütfen bekleyin…", "Please wait…", "Bitte warten…") : <>{content.button}<ArrowRight className="ml-1 size-4" aria-hidden="true" /></>}</Button>
+            <Button type="submit" className="h-12 w-full rounded-xl text-sm font-bold shadow-lg shadow-[var(--c-s-4258d5)]/20" disabled={busy}>{busy ? L("Lütfen bekleyin…", "Please wait…", "Bitte warten…") : <>{content.button}<ArrowRight className="ml-1 size-4" aria-hidden="true" /></>}</Button>
           </form>
 
           {(mode === "sign-in" || mode === "sign-up") && <>

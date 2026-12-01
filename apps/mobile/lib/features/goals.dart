@@ -144,11 +144,11 @@ class GoalsScreen extends ConsumerWidget {
     final has = money(saved), needs = money(monthly);
     final color = enough ? income : PlanBadge.soon(context);
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: color.withValues(alpha: .11),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         enough
@@ -177,7 +177,7 @@ class GoalsScreen extends ConsumerWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: IconTile(
           child: Icon(Icons.savings_outlined, color: context.accent),
         ),
@@ -212,7 +212,7 @@ class GoalsScreen extends ConsumerWidget {
     if (days < 0) {
       return PlanBadge(
         tx('Süresi geçti', 'Past the target date', 'Zieldatum überschritten'),
-        color: expense,
+        color: context.expense,
       );
     }
     return PlanBadge(
@@ -300,18 +300,18 @@ class GoalsScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 6,
+              spacing: 8,
               children: [
                 Text(
                   money(current, currency),
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: 24,
                     fontWeight: FontWeight.w800,
                     color: context.ink,
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 3),
+                  padding: const EdgeInsets.only(bottom: 4),
                   child: Text('/ ${money(target, currency)}', style: muted),
                 ),
               ],
@@ -351,21 +351,21 @@ class GoalsScreen extends ConsumerWidget {
               ],
             ),
             if (needed != null) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 tx(
                   'Yetişmek için ayda yaklaşık ${money(needed, currency)}',
                   'About ${money(needed, currency)} a month to make it',
                   'Etwa ${money(needed, currency)} im Monat, um es zu schaffen',
                 ),
-                style: TextStyle(color: context.ink, fontSize: 13.5),
+                style: TextStyle(color: context.ink, fontSize: 14),
               ),
             ],
             if (badge != null || sharedNames.isNotEmpty) ...[
               const SizedBox(height: 8),
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   ?badge,
                   for (final name in sharedNames) PlanBadge(name),
@@ -425,7 +425,7 @@ class GoalsScreen extends ConsumerWidget {
         ),
       PopupMenuItem(
         value: 'delete',
-        child: Text(t('Sil'), style: const TextStyle(color: expense)),
+        child: Text(t('Sil'), style: TextStyle(color: context.expense)),
       ),
     ],
     onSelected: (action) async {

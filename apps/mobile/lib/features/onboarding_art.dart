@@ -99,7 +99,7 @@ class IntroArt extends StatelessWidget {
           padding: padding,
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x33101838),
@@ -157,13 +157,13 @@ class IntroArt extends StatelessWidget {
     height: size,
     decoration: BoxDecoration(
       color: color.withValues(alpha: .13),
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(12),
     ),
     child: Icon(icon, color: color, size: size * .55),
   );
 
   Widget _row(Widget leading, String title, String note, String value) => Row(
-    spacing: 10,
+    spacing: 12,
     children: [
       leading,
       Expanded(
@@ -201,12 +201,12 @@ class IntroArt extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           _text(_money(12480), size: 27, weight: FontWeight.w800),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           SizedBox(
             height: 74,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
-              spacing: 9,
+              spacing: 8,
               children: [
                 for (final (i, h) in const [
                   .45,
@@ -223,7 +223,7 @@ class IntroArt extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: i == 5 ? brand : const Color(0xFFCBD3F7),
-                          borderRadius: BorderRadius.circular(7),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                     ),
@@ -255,7 +255,7 @@ class IntroArt extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: _soft,
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: const BrandBadge('Spotify', size: 21),
             ),
@@ -272,7 +272,7 @@ class IntroArt extends StatelessWidget {
       width: 62,
       depth: 120,
       angle: .12,
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.all(12),
       child: const Icon(
         Icons.document_scanner_outlined,
         color: brand,
@@ -311,7 +311,7 @@ class IntroArt extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           _text(tx('Tatil', 'Holiday', 'Urlaub'), size: 15),
           _text(
             '${_money(32000)} / ${_money(50000)}',
@@ -328,7 +328,7 @@ class IntroArt extends StatelessWidget {
       width: 118,
       depth: 110,
       angle: .07,
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
@@ -350,7 +350,7 @@ class IntroArt extends StatelessWidget {
       width: 284,
       depth: 70,
       child: Column(
-        spacing: 11,
+        spacing: 12,
         children: [
           _row(
             _tile(Icons.shopping_basket_outlined, brand),
@@ -401,7 +401,7 @@ class IntroArt extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           _text(
             tx('Bizim ev', 'Our home', 'Unser Zuhause'),
             size: 17,
@@ -422,9 +422,9 @@ class IntroArt extends StatelessWidget {
       width: 92,
       depth: 115,
       angle: .09,
-      padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
       child: Column(
-        spacing: 5,
+        spacing: 4,
         children: [
           const Icon(
             Icons.card_giftcard_rounded,
@@ -442,7 +442,7 @@ class IntroArt extends StatelessWidget {
       depth: 70,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
+        spacing: 12,
         children: [
           _text(
             tx('Alışveriş listesi', 'Shopping list', 'Einkaufsliste'),
@@ -454,7 +454,7 @@ class IntroArt extends StatelessWidget {
             (false, tx('Domates', 'Tomatoes', 'Tomaten')),
           ])
             Row(
-              spacing: 10,
+              spacing: 12,
               children: [
                 Icon(
                   done ? Icons.check_circle_rounded : Icons.circle_outlined,
@@ -482,7 +482,7 @@ class IntroArt extends StatelessWidget {
             color: Colors.white.withValues(alpha: .16),
             shape: BoxShape.circle,
           ),
-          padding: const EdgeInsets.all(19),
+          padding: const EdgeInsets.all(20),
           child: const DecoratedBox(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -512,9 +512,9 @@ class IntroArt extends StatelessWidget {
         top: 156 + i * 52,
         width: 272,
         depth: 50 + i * 35,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
-          spacing: 10,
+          spacing: 12,
           children: [
             const Icon(Icons.check_circle_rounded, color: income, size: 22),
             Expanded(child: _text(text, size: 14)),

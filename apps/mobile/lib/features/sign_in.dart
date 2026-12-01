@@ -103,7 +103,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     t('Finansal yolculuğuna devam et.'),
                     style: TextStyle(fontSize: 16, color: context.muted),
                   ),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 32),
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
@@ -117,7 +117,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         ? null
                         : t('Geçerli bir e-posta girin.'),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   TextFormField(
                     controller: _password,
                     obscureText: _hidden,
@@ -159,7 +159,10 @@ class _SignInScreenState extends State<SignInScreen> {
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text(_error!, style: TextStyle(color: expense)),
+                      child: Text(
+                        _error!,
+                        style: TextStyle(color: context.expense),
+                      ),
                     ),
                   const SizedBox(height: 20),
                   FilledButton(

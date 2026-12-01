@@ -79,7 +79,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   const Gap(),
                   if (async.isLoading)
                     const Padding(
-                      padding: EdgeInsets.only(bottom: 10),
+                      padding: EdgeInsets.only(bottom: 12),
                       child: LinearProgressIndicator(minHeight: 3),
                     ),
                   ..._body(context, data),
@@ -115,7 +115,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           backgroundColor: context.surface,
           side: BorderSide(color: context.line),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
         onPressed: () => _pickView(accounts, groups, filters),
@@ -172,12 +172,12 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 18,
+              spacing: 20,
               children: [
                 Text(
                   tx('Görünüm', 'View', 'Ansicht'),
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: 24,
                     fontWeight: FontWeight.w800,
                     color: sheet.ink,
                   ),
@@ -246,7 +246,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 
   Widget _controls(BuildContext context) => Card(
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
       child: Column(
         children: [
           SizedBox(
@@ -394,8 +394,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       final color = flat
           ? context.muted
           : (value > 0) == upIsGood
-          ? income
-          : expense;
+          ? context.income
+          : context.expense;
       return Text.rich(
         TextSpan(
           children: [
@@ -423,13 +423,13 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     ) => Expanded(
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 3,
+            spacing: 4,
             children: [
               Row(
-                spacing: 6,
+                spacing: 8,
                 children: [
                   Icon(icon, size: 17, color: color),
                   Expanded(
@@ -447,7 +447,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 child: Text(
                   value,
                   style: TextStyle(
-                    fontSize: 19,
+                    fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: context.ink,
                   ),
@@ -462,23 +462,23 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     Text note(String text) =>
         Text(text, style: TextStyle(color: context.muted, fontSize: 12));
     return Column(
-      spacing: 10,
+      spacing: 12,
       children: [
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
+            spacing: 12,
             children: [
               card(
                 Icons.north_east,
-                income,
+                context.income,
                 t('Gelir'),
                 cash(o['income']),
                 delta('income', true),
               ),
               card(
                 Icons.south_east,
-                expense,
+                context.expense,
                 t('Gider'),
                 cash(o['expense']),
                 delta('expense', false),
@@ -489,7 +489,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
+            spacing: 12,
             children: [
               card(
                 Icons.account_balance_wallet_outlined,
@@ -563,7 +563,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       for (final (name, color) in items)
         Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: 6,
+          spacing: 8,
           children: [
             Container(
               width: 10,
@@ -612,11 +612,11 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         final i = value.toInt();
         if (i < 0 || i >= count || value != i) return const SizedBox();
         return Padding(
-          padding: const EdgeInsets.only(top: 7),
+          padding: const EdgeInsets.only(top: 8),
           child: Text(
             label(i),
             maxLines: 1,
-            style: TextStyle(fontSize: 10, color: context.muted),
+            style: TextStyle(fontSize: 12, color: context.muted),
           ),
         );
       },
@@ -631,7 +631,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           ? const SizedBox()
           : Text(
               _compact(value),
-              style: TextStyle(fontSize: 10, color: context.muted),
+              style: TextStyle(fontSize: 12, color: context.muted),
             ),
     ),
   );
@@ -694,9 +694,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ),
         const SizedBox(height: 12),
         _legend(context, [
-          for (final k in keys) (names[k]!, k == 'income' ? income : expense),
+          for (final k in keys)
+            (names[k]!, k == 'income' ? income : context.expense),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -750,7 +751,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                             BarChartRodData(
                               toY: asNum(p[k]).toDouble(),
                               width: barWidth,
-                              color: k == 'income' ? income : expense,
+                              color: k == 'income' ? income : context.expense,
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(4),
                               ),
@@ -784,9 +785,9 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               for (final p in points)
                 if (asNum(p['income']) != 0 || asNum(p['expense']) != 0)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(
-                      spacing: 10,
+                      spacing: 12,
                       children: [
                         Expanded(
                           child: Text(
@@ -800,8 +801,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                             if (asNum(p['income']) != 0)
                               Text(
                                 '+${cash(p['income'])}',
-                                style: const TextStyle(
-                                  color: income,
+                                style: TextStyle(
+                                  color: context.income,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -809,8 +810,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                             if (asNum(p['expense']) != 0)
                               Text(
                                 '−${cash(p['expense'])}',
-                                style: const TextStyle(
-                                  color: expense,
+                                style: TextStyle(
+                                  color: context.expense,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -831,7 +832,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               'Highest spending on ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
               'Höchste Ausgaben am ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
             ),
-            style: TextStyle(color: context.muted, fontSize: 13.5),
+            style: TextStyle(color: context.muted, fontSize: 14),
           ),
         ],
       ],
@@ -860,10 +861,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       [
         for (final c in shown)
           Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.only(bottom: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 5,
+              spacing: 4,
               children: [
                 Row(
                   children: [
@@ -933,7 +934,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     return Text(
       '${value > 0 ? '+' : ''}${_percent(value)}',
       style: TextStyle(
-        color: value > 0 ? expense : income,
+        color: value > 0 ? expense : context.income,
         fontSize: 12,
         fontWeight: FontWeight.w700,
       ),
@@ -986,7 +987,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           (names[0], context.accent),
           (names[1], context.muted),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         SizedBox(
           height: 200,
           child: LineChart(
@@ -1036,7 +1037,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           ),
         ),
         if (gap != null && gap.round() != 0) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             gap > 0
                 ? tx(
@@ -1049,7 +1050,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     '${cash(-gap)} less than at the same point before.',
                     '${cash(-gap)} weniger als zum gleichen Zeitpunkt zuvor.',
                   ),
-            style: TextStyle(color: context.muted, fontSize: 13.5),
+            style: TextStyle(color: context.muted, fontSize: 14),
           ),
         ],
       ],
@@ -1069,18 +1070,18 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       [
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: 6,
+          spacing: 8,
           children: [
             for (final (i, d) in days.indexed)
               Expanded(
                 child: Column(
-                  spacing: 5,
+                  spacing: 4,
                   children: [
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
                         _compact(asNum(d['average']).round()),
-                        style: TextStyle(color: context.muted, fontSize: 11),
+                        style: TextStyle(color: context.muted, fontSize: 12),
                       ),
                     ),
                     Container(

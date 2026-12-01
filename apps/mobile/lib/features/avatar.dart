@@ -45,7 +45,7 @@ class ProfileAvatar extends ConsumerWidget {
     return CircleAvatar(
       radius: radius,
       backgroundColor: brand.withValues(alpha: 0.15),
-      foregroundColor: brand,
+      foregroundColor: context.accent,
       backgroundImage: url != null ? NetworkImage(url) : null,
       child: url != null
           ? null
@@ -100,7 +100,7 @@ Future<void> showAvatarPicker(
                 color: sheet.ink,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.photo_library_outlined),
@@ -128,14 +128,14 @@ Future<void> showAvatarPicker(
             ),
             const SizedBox(height: 8),
             Text('ya da bir simge', style: TextStyle(color: sheet.muted)),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 12,
               runSpacing: 12,
               children: [
                 for (final entry in avatarIcons.entries)
                   InkWell(
-                    borderRadius: BorderRadius.circular(30),
+                    borderRadius: BorderRadius.circular(28),
                     onTap: () => run(
                       () => ref.read(apiProvider).patch(avatarPath, {
                         'icon': entry.key,
@@ -144,7 +144,7 @@ Future<void> showAvatarPicker(
                     child: CircleAvatar(
                       radius: 26,
                       backgroundColor: brand.withValues(alpha: 0.12),
-                      foregroundColor: brand,
+                      foregroundColor: context.accent,
                       child: entry.key == 'initials'
                           ? Text(
                               initialsOf(name),
