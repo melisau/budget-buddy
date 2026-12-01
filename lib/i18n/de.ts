@@ -446,7 +446,7 @@ export const de: Record<string, string> = {
   "Archived": "Archiviert",
   "No accounts yet": "Noch keine Konten",
   "Create your first account to track money movements.": "Erstelle dein erstes Konto, um Geldbewegungen zu verfolgen.",
-  "Set the account name, currency, and opening balance.": "Lege Kontoname, Währung und Anfangssaldo fest.",
+  "Set the account name, type, currency, and opening balance.": "Lege Kontoname, Art, Währung und Anfangssaldo fest.",
   "Account name": "Kontoname",
   "Transfer the full balance": "Gesamten Saldo überweisen",
   "Enter a valid amount.": "Gib einen gültigen Betrag ein.",
