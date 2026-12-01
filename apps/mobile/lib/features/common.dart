@@ -213,6 +213,11 @@ class FieldSpec {
     this.required = true,
     this.initial,
     this.resets,
+    this.helper,
+    this.allowNegative = false,
+    this.fill,
+    this.fillLabel,
+    this.visible,
   });
 
   final String key;
@@ -224,6 +229,29 @@ class FieldSpec {
 
   /// Another field to clear when this one changes.
   final String? resets;
+
+  /// Explanation under the field.
+  final String? helper;
+
+  /// Amount fields: an overdrawn account starts below zero.
+  final bool allowNegative;
+
+  /// Amount fields: a one-tap value, offered while it is not null.
+  final String? Function(Map<String, dynamic> values)? fill;
+  final String? fillLabel;
+
+  /// Hidden fields are neither validated nor sent.
+  final bool Function(Map<String, dynamic> values)? visible;
+}
+
+/// Same text when only letter case (also Turkish ı/i) or spacing differs.
+bool sameTyped(String a, String b) {
+  String fold(String s) => s
+      .trim()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(RegExp('[İIı]'), 'i')
+      .toLowerCase();
+  return fold(a) == fold(b);
 }
 
 Future<void> showFormSheet(
@@ -258,12 +286,30 @@ class _FormSheetState extends State<_FormSheet> {
     for (final f in widget.fields)
       if (f.initial != null) f.key: f.initial,
   };
+  late final Map<String, TextEditingController> _amounts = {
+    for (final f in widget.fields)
+      if (f.kind == FieldKind.amount)
+        f.key: TextEditingController(text: f.initial?.toString()),
+  };
   bool _busy = false;
   String? _error;
+
+  @override
+  void dispose() {
+    for (final controller in _amounts.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  bool _shown(FieldSpec f) => f.visible?.call(_values) ?? true;
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     _form.currentState!.save();
+    for (final f in widget.fields) {
+      if (!_shown(f)) _values.remove(f.key);
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -294,7 +340,11 @@ class _FormSheetState extends State<_FormSheet> {
   }
 
   Widget _field(FieldSpec f) {
-    final decoration = InputDecoration(labelText: f.label);
+    final decoration = InputDecoration(
+      labelText: f.label,
+      helperText: f.helper,
+      helperMaxLines: 3,
+    );
     switch (f.kind) {
       case FieldKind.choice:
         final options = f.options!(_values);
@@ -373,19 +423,38 @@ class _FormSheetState extends State<_FormSheet> {
           ),
         );
       case FieldKind.amount:
-        return TextFormField(
-          initialValue: f.initial?.toString(),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        final fill = f.fill?.call(_values);
+        final field = TextFormField(
+          controller: _amounts[f.key],
+          // Not every numeric keyboard has a minus key.
+          keyboardType: f.allowNegative
+              ? TextInputType.text
+              : const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+            FilteringTextInputFormatter.allow(
+              RegExp(f.allowNegative ? r'[0-9.,-]' : r'[0-9.,]'),
+            ),
           ],
           decoration: decoration,
           validator: (v) {
             if (!f.required && (v ?? '').isEmpty) return null;
             final n = parseAmount(v ?? '');
-            return n != null && n >= 0 ? null : t('Geçerli bir tutar girin.');
+            return n != null && (f.allowNegative || n >= 0)
+                ? null
+                : t('Geçerli bir tutar girin.');
           },
           onSaved: (v) => _values[f.key] = parseAmount(v ?? ''),
+        );
+        if (fill == null) return field;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            field,
+            TextButton(
+              onPressed: () => _amounts[f.key]!.text = fill,
+              child: Text(f.fillLabel!),
+            ),
+          ],
         );
       case FieldKind.text:
         return TextFormField(
@@ -429,7 +498,7 @@ class _FormSheetState extends State<_FormSheet> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  for (final f in widget.fields) ...[
+                  for (final f in widget.fields.where(_shown)) ...[
                     _field(f),
                     const SizedBox(height: 12),
                   ],

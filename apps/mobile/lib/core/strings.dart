@@ -217,7 +217,6 @@ const Map<String, List<String>> strings = {
   ],
   'Henüz hesap yok.': ['No accounts yet.', 'Noch keine Konten.'],
   'Hesap işlemleri': ['Account actions', 'Kontoaktionen'],
-  'Adını değiştir': ['Rename', 'Umbenennen'],
   'Arşivle': ['Archive', 'Archivieren'],
   'Geri al': ['Restore', 'Wiederherstellen'],
   'İşlemleri silinmez. Hesap listelerde ve formlarda görünmez; istediğin zaman geri alabilirsin.':
@@ -225,7 +224,12 @@ const Map<String, List<String>> strings = {
         'Its transactions are kept. The account is hidden from lists and forms; you can restore it any time.',
         'Die Transaktionen bleiben erhalten. Das Konto wird in Listen und Formularen ausgeblendet; du kannst es jederzeit wiederherstellen.',
       ],
-  'Hesabın adını değiştir': ['Rename account', 'Konto umbenennen'],
+  'Hesabı düzenle': ['Edit account', 'Konto bearbeiten'],
+  'Tüm bakiyeyi aktar': [
+    'Transfer the full balance',
+    'Gesamten Saldo überweisen',
+  ],
+  'Hesaba geçen tutar': ['Amount received', 'Erhaltener Betrag'],
   'Gönderen hesap': ['From account', 'Von Konto'],
   'Alan hesap': ['To account', 'Auf Konto'],
   'Tutar': ['Amount', 'Betrag'],

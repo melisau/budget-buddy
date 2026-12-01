@@ -792,11 +792,17 @@ class WishlistsScreen extends ConsumerWidget {
             SelectableText(url),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              style: _cardButton(dialog).copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(46))),
+              style: _cardButton(dialog).copyWith(
+                minimumSize: const WidgetStatePropertyAll(Size.fromHeight(46)),
+              ),
               onPressed: () => openLink(context, whatsAppLink(url)),
               icon: const Icon(Icons.chat_outlined, size: 19),
               label: Text(
-                tx('WhatsApp’ta paylaş', 'Share on WhatsApp', 'Auf WhatsApp teilen'),
+                tx(
+                  'WhatsApp’ta paylaş',
+                  'Share on WhatsApp',
+                  'Auf WhatsApp teilen',
+                ),
               ),
             ),
           ],
@@ -852,7 +858,11 @@ class WishlistsScreen extends ConsumerWidget {
       ),
       FieldSpec(
         'priority',
-        tx('Ne kadar istiyorsun?', 'How much do you want it?', 'Wie sehr wünschst du es dir?'),
+        tx(
+          'Ne kadar istiyorsun?',
+          'How much do you want it?',
+          'Wie sehr wünschst du es dir?',
+        ),
         kind: FieldKind.choice,
         options: (_) => {
           'false': tx('Olsa güzel olur', 'Nice to have', 'Wäre schön'),
@@ -999,31 +1009,35 @@ class WishlistsScreen extends ConsumerWidget {
         ),
       );
 
-  Widget _tag(BuildContext context, IconData icon, String text, [Color? color]) =>
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          color: context.surface,
-          borderRadius: BorderRadius.circular(99),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 5,
-          children: [
-            Icon(icon, size: 13, color: color ?? context.muted),
-            Flexible(
-              child: Text(
-                text,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: color ?? context.muted,
-                  fontWeight: color == null ? FontWeight.w400 : FontWeight.w700,
-                ),
-              ),
+  Widget _tag(
+    BuildContext context,
+    IconData icon,
+    String text, [
+    Color? color,
+  ]) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: context.surface,
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 5,
+      children: [
+        Icon(icon, size: 13, color: color ?? context.muted),
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12,
+              color: color ?? context.muted,
+              fontWeight: color == null ? FontWeight.w400 : FontWeight.w700,
             ),
-          ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   String _countdown(int days) => days < 0
       ? tx('Geçti', 'Past', 'Vorbei')
@@ -1109,7 +1123,11 @@ class WishlistsScreen extends ConsumerWidget {
                       if (taken)
                         PlanBadge(
                           i['reservedByMe'] == true
-                              ? tx('Sen alıyorsun', 'You are getting this', 'Du besorgst das')
+                              ? tx(
+                                  'Sen alıyorsun',
+                                  'You are getting this',
+                                  'Du besorgst das',
+                                )
                               : t('Alınıyor'),
                           color: income,
                         ),
@@ -1120,7 +1138,11 @@ class WishlistsScreen extends ConsumerWidget {
                             mainAxisSize: MainAxisSize.min,
                             spacing: 4,
                             children: [
-                              Icon(Icons.open_in_new, size: 13, color: context.accent),
+                              Icon(
+                                Icons.open_in_new,
+                                size: 13,
+                                color: context.accent,
+                              ),
                               Flexible(
                                 child: Text(
                                   host,
@@ -1199,7 +1221,8 @@ class WishlistsScreen extends ConsumerWidget {
         _occasionColors['other']!;
     final items = [...rows(l['items'])]
       ..sort(
-        (a, b) => (b['priority'] == true ? 1 : 0) - (a['priority'] == true ? 1 : 0),
+        (a, b) =>
+            (b['priority'] == true ? 1 : 0) - (a['priority'] == true ? 1 : 0),
       );
     final chosen = items.where((i) => i['reserved'] == true).length;
     final days = daysLeft(l['eventDate'], DateTime.now());
@@ -1368,46 +1391,43 @@ class WishlistsScreen extends ConsumerWidget {
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
   );
 
-  Widget _menu(BuildContext context, WidgetRef ref, Map<String, dynamic> l) =>
-      PopupMenuButton<String>(
-        tooltip: t('Liste seçenekleri'),
-        icon: Icon(Icons.more_horiz, color: context.muted),
-        onSelected: (action) => _onMenu(context, ref, l, action),
-        itemBuilder: (_) => [
-          PopupMenuItem(
-            value: 'edit',
-            child: Text(tx('Listeyi düzenle', 'Edit list', 'Liste bearbeiten')),
-          ),
-          PopupMenuItem(
-            value: 'color',
-            child: Text(
-              tx('Arka plan rengi', 'Background color', 'Hintergrundfarbe'),
-            ),
-          ),
-          PopupMenuItem(
-            value: 'surprise',
-            child: Text(
-              l['surprise'] == true
-                  ? t('Sürpriz modunu kapat')
-                  : t('Sürpriz modunu aç'),
-            ),
-          ),
-          if (l['shareToken'] != null) ...[
-            PopupMenuItem(
-              value: 'share',
-              child: Text(t('Yeni bağlantı oluştur')),
-            ),
-            PopupMenuItem(value: 'unshare', child: Text(t('Bağlantıyı kaldır'))),
-          ],
-          PopupMenuItem(
-            value: 'delete',
-            child: Text(
-              t('Listeyi sil'),
-              style: const TextStyle(color: expense),
-            ),
-          ),
-        ],
-      );
+  Widget _menu(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> l,
+  ) => PopupMenuButton<String>(
+    tooltip: t('Liste seçenekleri'),
+    icon: Icon(Icons.more_horiz, color: context.muted),
+    onSelected: (action) => _onMenu(context, ref, l, action),
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        value: 'edit',
+        child: Text(tx('Listeyi düzenle', 'Edit list', 'Liste bearbeiten')),
+      ),
+      PopupMenuItem(
+        value: 'color',
+        child: Text(
+          tx('Arka plan rengi', 'Background color', 'Hintergrundfarbe'),
+        ),
+      ),
+      PopupMenuItem(
+        value: 'surprise',
+        child: Text(
+          l['surprise'] == true
+              ? t('Sürpriz modunu kapat')
+              : t('Sürpriz modunu aç'),
+        ),
+      ),
+      if (l['shareToken'] != null) ...[
+        PopupMenuItem(value: 'share', child: Text(t('Yeni bağlantı oluştur'))),
+        PopupMenuItem(value: 'unshare', child: Text(t('Bağlantıyı kaldır'))),
+      ],
+      PopupMenuItem(
+        value: 'delete',
+        child: Text(t('Listeyi sil'), style: const TextStyle(color: expense)),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ApiPage(
@@ -1417,12 +1437,18 @@ class WishlistsScreen extends ConsumerWidget {
     onAdd: (context, ref, _) => _create(context, ref),
     builder: (context, ref, d) {
       final groups = _groups(ref);
-      final (:current, :past) = splitWishlists(rows(d['lists']), DateTime.now());
+      final (:current, :past) = splitWishlists(
+        rows(d['lists']),
+        DateTime.now(),
+      );
       if (current.isEmpty && past.isEmpty) {
         return [EmptyNote(t('Henüz dilek listen yok.'))];
       }
       return [
-        for (final l in current) ...[_card(context, ref, l, groups), const Gap()],
+        for (final l in current) ...[
+          _card(context, ref, l, groups),
+          const Gap(),
+        ],
         if (past.isNotEmpty) ...[
           PlanHeading(tx('Geçmiş listeler', 'Past lists', 'Vergangene Listen')),
           for (final l in past) ...[
@@ -1455,7 +1481,7 @@ class _DeleteGroupDialogState extends State<_DeleteGroupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final ready = _input.text.trim() == widget.name.trim();
+    final ready = sameTyped(_input.text, widget.name);
     return AlertDialog(
       title: Text(t('Aile grubu silinsin mi?')),
       content: Column(

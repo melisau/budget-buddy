@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme.dart';
 import 'common.dart';
 import 'data.dart';
+import 'transactions.dart' show amountText;
 import '../core/i18n.dart';
 
 Map<String, String> get _accountTypes => {
@@ -92,14 +93,11 @@ class AccountsScreen extends StatelessWidget {
               ),
               trailing: PopupMenuButton<String>(
                 tooltip: t('Hesap işlemleri'),
-                onSelected: (v) => v == 'rename'
-                    ? _rename(context, ref, a)
+                onSelected: (v) => v == 'edit'
+                    ? _edit(context, ref, a)
                     : _setArchived(context, ref, a, true),
                 itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'rename',
-                    child: Text(t('Adını değiştir')),
-                  ),
+                  PopupMenuItem(value: 'edit', child: Text(t('Düzenle'))),
                   PopupMenuItem(value: 'archive', child: Text(t('Arşivle'))),
                 ],
               ),
@@ -177,22 +175,45 @@ class AccountsScreen extends StatelessWidget {
     ref.invalidate(pageProvider(_archivedPath));
   }
 
-  static Future<void> _rename(
+  static Future<void> _edit(
     BuildContext context,
     WidgetRef ref,
     Map<String, dynamic> a,
-  ) => showFormSheet(
-    context,
-    title: t('Hesabın adını değiştir'),
-    fields: [FieldSpec('name', t('Hesap adı'), initial: '${a['name']}')],
-    onSubmit: (v) async {
-      await ref.read(apiProvider).patch('accounts/${a['id']}', {
-        'name': '${v['name']}'.trim(),
-      });
-      ref.invalidate(pageProvider(_path));
-      ref.invalidate(dashboardProvider);
-    },
-  );
+  ) {
+    final initial = a['initialBalance'] as num;
+    // Cents may carry floating point noise.
+    final recorded = num.parse(
+      ((a['balance'] as num) - initial).toStringAsFixed(2),
+    );
+    final total = money(recorded, '${a['currency']}');
+    return showFormSheet(
+      context,
+      title: t('Hesabı düzenle'),
+      fields: [
+        FieldSpec('name', t('Hesap adı'), initial: '${a['name']}'),
+        FieldSpec(
+          'initialBalance',
+          '${t('Başlangıç bakiyesi')} (${a['currency']})',
+          kind: FieldKind.amount,
+          allowNegative: true,
+          initial: amountText(initial),
+          helper: tx(
+            'Güncel bakiye = başlangıç bakiyesi + kayıtlı işlemler ($total).',
+            'Current balance = opening balance + recorded transactions ($total).',
+            'Aktueller Saldo = Anfangssaldo + erfasste Buchungen ($total).',
+          ),
+        ),
+      ],
+      onSubmit: (v) async {
+        await ref.read(apiProvider).patch('accounts/${a['id']}', {
+          'name': '${v['name']}'.trim(),
+          'initialBalance': v['initialBalance'],
+        });
+        ref.invalidate(pageProvider(_path));
+        ref.invalidate(dashboardProvider);
+      },
+    );
+  }
 
   static Future<void> _transfer(
     BuildContext context,
@@ -202,6 +223,8 @@ class AccountsScreen extends StatelessWidget {
     final names = {
       for (final a in accounts) '${a['id']}': '${a['name']} (${a['currency']})',
     };
+    Map<String, dynamic>? account(Object? id) =>
+        accounts.where((a) => a['id'] == id).firstOrNull;
     return showFormSheet(
       context,
       title: t('Hesaplar arası transfer'),
@@ -219,7 +242,29 @@ class AccountsScreen extends StatelessWidget {
           kind: FieldKind.choice,
           options: (v) => {...names}..remove(v['fromAccountId']),
         ),
-        FieldSpec('amount', t('Tutar'), kind: FieldKind.amount),
+        FieldSpec(
+          'amount',
+          t('Tutar'),
+          kind: FieldKind.amount,
+          fillLabel: t('Tüm bakiyeyi aktar'),
+          fill: (v) {
+            final balance = num.parse(
+              ((account(v['fromAccountId'])?['balance'] as num?) ?? 0)
+                  .toStringAsFixed(2),
+            );
+            return balance > 0 ? amountText(balance) : null;
+          },
+        ),
+        FieldSpec(
+          'receivedAmount',
+          t('Hesaba geçen tutar'),
+          kind: FieldKind.amount,
+          visible: (v) {
+            final from = account(v['fromAccountId'])?['currency'];
+            final to = account(v['toAccountId'])?['currency'];
+            return from != null && to != null && from != to;
+          },
+        ),
         FieldSpec(
           'date',
           t('Tarih'),

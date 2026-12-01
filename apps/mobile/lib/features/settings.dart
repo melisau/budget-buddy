@@ -263,7 +263,6 @@ class _DeleteAccountDialog extends StatefulWidget {
 }
 
 class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
-  static Set<String> get _accepted => {'SİL', 'SIL', t('Sil'), 'sil'};
   final _input = TextEditingController();
 
   @override
@@ -274,7 +273,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final ready = _accepted.contains(_input.text.trim());
+    final ready =
+        sameTyped(_input.text, 'SİL') || sameTyped(_input.text, t('Sil'));
     return AlertDialog(
       title: Text(t('Hesabın silinsin mi?')),
       content: Column(
