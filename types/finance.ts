@@ -23,6 +23,8 @@ export interface TransactionOption {
 export interface StoredTransaction extends FinanceTransaction {
   categoryId: string;
   accountId: string;
+  /** The currency of the account. */
+  currency?: Currency;
   note: string | null;
   familyGroupId: string | null;
   ownerUserId?: string | null;
