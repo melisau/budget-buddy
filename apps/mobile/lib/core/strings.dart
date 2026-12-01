@@ -179,10 +179,11 @@ const Map<String, List<String>> strings = {
     'The CSV file can be at most 2 MB.',
     'Die CSV-Datei darf höchstens 2 MB groß sein.',
   ],
-  'Bu dosyadan işlem okunamadı. Tarih, açıklama ve tutar sütunları olmalı.': [
-    'No transactions could be read from this file. It needs date, description and amount columns.',
-    'Aus dieser Datei konnten keine Transaktionen gelesen werden. Sie braucht Spalten für Datum, Beschreibung und Betrag.',
-  ],
+  'Bu dosyadan işlem okunamadı. Tarih, açıklama ve tutar sütunları olmalı; giderler eksi yazılmalı ya da tür sütunu olmalı.':
+      [
+        'No transactions could be read from this file. It needs date, description and amount columns; write expenses as negative amounts or add a type column.',
+        'Aus dieser Datei konnten keine Transaktionen gelesen werden. Sie braucht Spalten für Datum, Beschreibung und Betrag; schreibe Ausgaben negativ oder füge eine Typ-Spalte hinzu.',
+      ],
   ' Daha önce eklenmiş aynı işlemler tekrar eklenmez.': [
     ' Transactions that were added before are not added again.',
     ' Bereits hinzugefügte Transaktionen werden nicht erneut hinzugefügt.',

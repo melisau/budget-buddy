@@ -60,6 +60,9 @@ function requestsCurrentEurTryRate(question: string) {
   return mentionsEuro && asksForCurrentValue;
 }
 
+/** A failure whose text is written for the user; anything else stays in the log. */
+class AssistantError extends Error {}
+
 async function getCurrentEurTryAnswer(language: "tr" | "en") {
   let response: Response;
   try {
@@ -68,12 +71,12 @@ async function getCurrentEurTryAnswer(language: "tr" | "en") {
       next: { revalidate: 3_600 },
     });
   } catch {
-    throw new Error(language === "tr" ? "Güncel EUR/TRY kuru şu anda alınamıyor. Lütfen biraz sonra tekrar dene." : "The current EUR/TRY rate is unavailable. Please try again shortly.");
+    throw new AssistantError(language === "tr" ? "Güncel EUR/TRY kuru şu anda alınamıyor. Lütfen biraz sonra tekrar dene." : "The current EUR/TRY rate is unavailable. Please try again shortly.");
   }
 
   const rate = (await response.json().catch(() => ({}))) as ExchangeRateResponse;
   if (!response.ok || typeof rate.rate !== "number" || !rate.date) {
-    throw new Error(language === "tr" ? "Güncel EUR/TRY kuru şu anda alınamıyor. Lütfen biraz sonra tekrar dene." : "The current EUR/TRY rate is unavailable. Please try again shortly.");
+    throw new AssistantError(language === "tr" ? "Güncel EUR/TRY kuru şu anda alınamıyor. Lütfen biraz sonra tekrar dene." : "The current EUR/TRY rate is unavailable. Please try again shortly.");
   }
 
   const formattedRate = new Intl.NumberFormat(language === "tr" ? "tr-TR" : "en-US", {
@@ -157,7 +160,7 @@ export async function POST(request: Request) {
         }),
       });
     } catch {
-      throw new Error(selectedLanguage === "tr" ? "Groq servisine şu anda ulaşılamıyor. Lütfen biraz sonra tekrar dene." : "Groq is currently unavailable. Please try again shortly.");
+      throw new AssistantError(selectedLanguage === "tr" ? "Groq servisine şu anda ulaşılamıyor. Lütfen biraz sonra tekrar dene." : "Groq is currently unavailable. Please try again shortly.");
     }
 
     const payload = (await response.json().catch(() => ({}))) as GroqResponse;
@@ -178,6 +181,6 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof AccessError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error("[assistant] request failed", error);
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to answer this question." }, { status: 500 });
+    return NextResponse.json({ error: error instanceof AssistantError ? error.message : "Unable to answer this question." }, { status: 500 });
   }
 }

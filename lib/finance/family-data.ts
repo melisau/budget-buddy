@@ -158,6 +158,12 @@ export async function createFamilyInvite(user: AppUser, familyGroupId: string, e
     .maybeSingle();
   if (existingError) throw new Error(`Unable to check the invitation: ${existingError.message}`);
   if (existing) throw new AccessError("This email already has an active family invitation.");
+  const members = await supabase.from("family_members").select("user:users(email)").eq("family_group_id", familyGroupId).eq("invitation_status", "accepted");
+  if (members.error) throw new Error(`Unable to check the members: ${members.error.message}`);
+  for (const member of members.data ?? []) {
+    const profile = (Array.isArray(member.user) ? member.user[0] : member.user) as { email: string | null } | null;
+    if (profile?.email && normalizedEmail(profile.email) === invitationEmail) throw new AccessError("This person is already a member of this family group.", 409);
+  }
 
   const { data, error } = await supabase.from("family_members").insert({
     family_group_id: familyGroupId,
@@ -174,13 +180,19 @@ export async function respondToFamilyInvite(user: AppUser, invitationId: string,
   const supabase = getSupabaseServerClient();
   const { data: invitation, error } = await supabase
     .from("family_members")
-    .select("id, invited_email")
+    .select("id, family_group_id, invited_email")
     .eq("id", invitationId)
     .eq("invitation_status", "pending")
     .maybeSingle();
   if (error) throw new Error(`Unable to load the invitation: ${error.message}`);
   if (!invitation || !invitation.invited_email || normalizedEmail(invitation.invited_email) !== normalizedEmail(user.email)) {
     throw new AccessError("This family invitation is unavailable.", 404);
+  }
+  if (accept && await getMembership(user.id, invitation.family_group_id)) {
+    // Already in the group (one row per person): the extra invitation just closes.
+    const { error: closeError } = await supabase.from("family_members").update({ invitation_status: "declined" }).eq("id", invitationId);
+    if (closeError) throw new Error(`Unable to update the invitation: ${closeError.message}`);
+    return;
   }
   const update = accept
     ? { invitation_status: "accepted", user_id: user.id }
