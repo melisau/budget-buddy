@@ -19,7 +19,7 @@
 	}
 
 	handle_path /auth/v1/* {
-		reverse_proxy auth:9999 {
+		reverse_proxy budgetbuddy-supabase-auth:9999 {
 			header_up X-Real-IP {client_ip}
 		}
 	}
@@ -32,7 +32,7 @@
 	}
 	handle @sync {
 		uri strip_prefix /rest/v1
-		reverse_proxy rest:3000
+		reverse_proxy budgetbuddy-supabase-rest:3000
 	}
 
 	# Short-lived signed links to receipts and avatars; nothing else of Storage.
@@ -42,7 +42,7 @@
 	}
 	handle @signed {
 		uri strip_prefix /storage/v1
-		reverse_proxy storage:5000
+		reverse_proxy budgetbuddy-supabase-storage:5000
 	}
 
 	handle /healthz {
