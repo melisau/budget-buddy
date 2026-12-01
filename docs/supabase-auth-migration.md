@@ -36,7 +36,7 @@ project, set these in the Supabase dashboard:
    Do not add broad wildcard redirects.
 3. For cross-browser email verification, set the email templates:
 
-   - Confirm signup: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
+   - Confirm signup: `{{ .SiteURL }}/auth/confirm-email?token_hash={{ .TokenHash }}&type=email`
    - Reset password: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
    - Email change: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change`
 

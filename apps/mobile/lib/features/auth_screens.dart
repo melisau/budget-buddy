@@ -79,6 +79,107 @@ Widget _message(BuildContext context, String text, {bool error = false}) =>
       ),
     );
 
+/// Opened by the link in the sign-up e-mail: confirms the address and signs in.
+class ConfirmEmailScreen extends StatefulWidget {
+  const ConfirmEmailScreen({
+    super.key,
+    required this.token,
+    required this.signedIn,
+    this.verify,
+  });
+
+  final String token;
+  final bool signedIn;
+
+  /// Replaced in tests.
+  final Future<void> Function(String token)? verify;
+
+  @override
+  State<ConfirmEmailScreen> createState() => _ConfirmEmailScreenState();
+}
+
+class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
+  // Fixed when the link opens: the link itself must never switch accounts.
+  late final bool _otherAccount = widget.signedIn;
+  bool _invalid = false;
+  bool _offline = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_otherAccount) _confirm();
+  }
+
+  Future<void> _confirm() async {
+    if (_offline) setState(() => _offline = false);
+    if (widget.token.isEmpty) {
+      _invalid = true;
+      return;
+    }
+    try {
+      await (widget.verify ?? _verify)(widget.token);
+      if (mounted) context.go('/overview');
+    } on AuthRetryableFetchException {
+      if (mounted) setState(() => _offline = true);
+    } on AuthException {
+      if (mounted) setState(() => _invalid = true);
+    } catch (_) {
+      if (mounted) setState(() => _offline = true);
+    }
+  }
+
+  static Future<void> _verify(String token) => Supabase.instance.client.auth
+      .verifyOTP(tokenHash: token, type: OtpType.email);
+
+  @override
+  Widget build(BuildContext context) {
+    final (text, action, onPressed) = _otherAccount
+        ? (
+            tx(
+              'Bu telefonda zaten bir hesap açık. Yeni hesabı doğrulamak için önce Ayarlar’dan çıkış yap, sonra e-postadaki bağlantıyı yeniden aç.',
+              'An account is already open on this phone. To confirm the new one, sign out in Settings, then open the link in the e-mail again.',
+              'Auf diesem Telefon ist bereits ein Konto angemeldet. Melde dich in den Einstellungen ab und öffne den Link in der E-Mail erneut.',
+            ),
+            t('Genel Bakış'),
+            () => context.go('/overview'),
+          )
+        : _invalid
+        ? (
+            tx(
+              'Bağlantı geçersiz veya süresi dolmuş. Hesabını daha önce doğruladıysan giriş yapabilirsin.',
+              'The link is invalid or has expired. If you have already confirmed your account, you can sign in.',
+              'Der Link ist ungültig oder abgelaufen. Falls du dein Konto schon bestätigt hast, kannst du dich anmelden.',
+            ),
+            t('Giriş yap'),
+            () => context.go('/sign-in'),
+          )
+        : (
+            t('Bağlantı kurulamadı. Lütfen tekrar deneyin.'),
+            tx('Tekrar dene', 'Try again', 'Erneut versuchen'),
+            () {
+              _confirm();
+            },
+          );
+    final waiting = !_otherAccount && !_invalid && !_offline;
+    return _AuthFrame(
+      title: tx('E-posta doğrulama', 'Confirm e-mail', 'E-Mail bestätigen'),
+      subtitle: waiting
+          ? tx(
+              'Hesabın doğrulanıyor…',
+              'Confirming your account…',
+              'Dein Konto wird bestätigt…',
+            )
+          : text,
+      children: [
+        if (waiting)
+          const Center(child: CircularProgressIndicator())
+        else
+          FilledButton(onPressed: onPressed, child: Text(action)),
+      ],
+    );
+  }
+}
+
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
 
