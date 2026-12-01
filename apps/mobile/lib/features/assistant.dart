@@ -118,7 +118,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         height: 64,
                         decoration: BoxDecoration(
                           color: context.soft,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         child: Icon(
                           Icons.auto_awesome,
@@ -127,7 +127,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                     Text(
                       t(
                         'Harcamalarını sor, sade bir açıklama al.\nYatırım tavsiyesi vermez.',
@@ -135,10 +135,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(color: context.muted, fontSize: 16),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 24),
                     for (final (icon, text) in _examples)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: 12),
                         child: Card(
                           clipBehavior: Clip.antiAlias,
                           child: ListTile(
@@ -170,7 +170,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       return const Align(
                         alignment: Alignment.centerLeft,
                         child: Padding(
-                          padding: EdgeInsets.all(10),
+                          padding: EdgeInsets.all(12),
                           child: SizedBox.square(
                             dimension: 20,
                             child: CircularProgressIndicator(strokeWidth: 2.5),
@@ -187,10 +187,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         constraints: BoxConstraints(
                           maxWidth: MediaQuery.sizeOf(context).width * .82,
                         ),
-                        margin: const EdgeInsets.only(bottom: 10),
+                        margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
+                          horizontal: 16,
+                          vertical: 12,
                         ),
                         decoration: BoxDecoration(
                           color: m.mine ? brand : context.surface,

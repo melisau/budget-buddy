@@ -254,7 +254,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     Widget fact(String label, String value) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: context.muted, fontSize: 12.5)),
+        Text(label, style: TextStyle(color: context.muted, fontSize: 13)),
         Text(
           value,
           style: TextStyle(color: context.ink, fontWeight: FontWeight.w700),
@@ -300,7 +300,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                         value: 'delete',
                         child: Text(
                           t('Kaldır'),
-                          style: const TextStyle(color: expense),
+                          style: TextStyle(color: context.expense),
                         ),
                       ),
                     ],
@@ -361,7 +361,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             ] else ...[
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.end,
-                spacing: 7,
+                spacing: 8,
                 children: [
                   Text(
                     cash(left.abs()),
@@ -510,14 +510,14 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       ),
       if (_current)
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
           child: Text(
             tx(
               'Çubuktaki ince çizgi ayın neresinde olduğunu gösterir.',
               'The thin line on a bar shows how far the month has gone.',
               'Der dünne Strich zeigt, wie weit der Monat fortgeschritten ist.',
             ),
-            style: TextStyle(color: context.muted, fontSize: 12.5),
+            style: TextStyle(color: context.muted, fontSize: 13),
           ),
         ),
     ];
@@ -536,9 +536,9 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     final ahead = status == 'safe' && pace.ahead;
     final name = categoryLabel('${b['categoryName']}');
     final color = status == 'exceeded'
-        ? expense
+        ? context.expense
         : status == 'safe' && !ahead
-        ? income
+        ? context.income
         : PlanBadge.soon(context);
     final state = switch (status) {
       'exceeded' => tx('Limit aşıldı', 'Limit exceeded', 'Limit überschritten'),
@@ -550,7 +550,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             : tx('Yolunda', 'On track', 'Im Plan'),
     };
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
+      padding: const EdgeInsets.fromLTRB(16, 16, 4, 16),
       child: Row(
         children: [
           IconTile(
@@ -564,11 +564,11 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 6,
+              spacing: 8,
               children: [
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
-                  spacing: 10,
+                  spacing: 12,
                   children: [
                     Text(
                       name,
@@ -590,13 +590,13 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                 ),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
-                  spacing: 10,
+                  spacing: 12,
                   children: [
                     Text(
                       '${_percent(asNum(b['usage']))} · $state',
                       style: TextStyle(
                         color: color,
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -612,7 +612,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                               '${money(-left, currency)} over',
                               '${money(-left, currency)} überschritten',
                             ),
-                      style: TextStyle(color: context.muted, fontSize: 12.5),
+                      style: TextStyle(color: context.muted, fontSize: 13),
                     ),
                   ],
                 ),
@@ -626,7 +626,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
               PopupMenuItem(value: 'edit', child: Text(t('Düzenle'))),
               PopupMenuItem(
                 value: 'delete',
-                child: Text(t('Sil'), style: const TextStyle(color: expense)),
+                child: Text(t('Sil'), style: TextStyle(color: context.expense)),
               ),
             ],
             onSelected: (action) async {
@@ -671,9 +671,9 @@ class BudgetBar extends StatelessWidget {
           LinearProgressIndicator(
             value: (usage / 100).clamp(0, 1).toDouble(),
             minHeight: 9,
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(4),
             color: switch (status) {
-              'exceeded' => expense,
+              'exceeded' => context.expense,
               'safe' => context.accent,
               _ => const Color(0xFFD98B1F),
             },

@@ -1,0 +1,97 @@
+/*
+ * Shared UI foundations. Loaded last; see .claude/skills/saas-ui-design.
+ * Spacing: 8px grid with 4px steps inside components. Radii: 8 / 12 / 16.
+ */
+:root {
+  --radius:.75rem;
+  --radius-md:.5rem;
+  /* 3:1 against the page, so a field's edge is visible (WCAG 1.4.11). */
+  --input:#868fa4;
+  --ring:#4258d5;
+}
+
+.dark {
+  --input:#66718c;
+  --ring:#8f9cec;
+  /* Light brand on dark surfaces needs dark text, as in the Flutter theme. */
+  --primary:#8f9cec;
+  --primary-foreground:#0f1420;
+}
+
+@layer base {
+  h1, h2, h3, h4 { font-weight:700; line-height:1.25; text-wrap:balance; }
+  h2 { letter-spacing:-.02em; }
+  small { font-size:.75rem; }
+}
+
+/* Amounts line up and do not shift while they update. */
+.stat strong, .pos, .neg, .live-list b, .tx-row strong, .account-total strong,
+.family-banner strong, .goal-summary strong, .budget-row, .plans-row, .plan-summary {
+  font-variant-numeric:tabular-nums;
+}
+
+/* App shell */
+.sidebar { width:256px; padding:24px 16px; }
+.sidebar > small { font-weight:700; letter-spacing:.06em; }
+.sidebar nav button { min-height:44px; transition:background-color .15s ease, color .15s ease; }
+.sidebar nav button:hover:not(.active) { background:var(--muted); color:var(--foreground); }
+.work > header h1 { font-size:1.25rem; line-height:1.3; letter-spacing:-.02em; }
+.panel, .stat { border-radius:16px; }
+
+@media (min-width:821px) and (hover:hover), (min-width:821px) and (pointer:fine) {
+  .work { margin-left:256px; }
+  .work > header { height:80px; position:sticky; top:0; z-index:9; }
+  .content { padding:32px 32px 80px; max-width:1344px; }
+  .stats { gap:16px; }
+  .stat, .panel { padding:24px; }
+  /* The top bar already shows these page titles. */
+  #transactions-heading, #settings-heading {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  }
+  .settings-page-heading p, .transactions-page .transactions-heading p { margin-top:0; }
+}
+
+@media (max-width:820px), (hover:none) and (pointer:coarse) {
+  .work > header { padding-inline:16px; }
+  .content { padding-inline:16px; padding-top:16px; }
+
+  /* Summary: two readable columns instead of four narrow ones. */
+  .dashboard-results .stats, .dashboard-skeleton .stats {
+    grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; max-width:none;
+  }
+  .dashboard-results .stat, .dashboard-skeleton .stats > .panel {
+    aspect-ratio:auto; min-height:112px; padding:16px; border-radius:16px;
+  }
+  .dashboard-results .stat { align-items:flex-start; justify-content:flex-start; gap:4px; text-align:left; }
+  .dashboard-results .stat > i { width:32px; height:32px; margin-bottom:4px; border-radius:8px; }
+  .dashboard-results .stat > i svg { width:16px; height:16px; }
+  .dashboard-results .stat > span { min-height:0; font-size:.8125rem; }
+  .dashboard-results .stat strong { font-size:clamp(1rem, 4.6vw, 1.25rem); letter-spacing:-.02em; }
+
+  /* Touch targets */
+  .work [data-slot=button], .work [data-slot=select-trigger], .work [data-slot=input],
+  [data-slot=dialog-content] [data-slot=button], [data-slot=dialog-content] [data-slot=input],
+  [data-slot=dialog-content] [data-slot=select-trigger], [data-slot=sheet-content] [data-slot=button] {
+    min-height:44px;
+  }
+  .work [data-slot=button][data-size^=icon], .member-actions > button { min-width:44px; min-height:44px; }
+  .bottom button { font-size:.75rem; }
+}
+
+/* Fields keep the 3:1 edge; a labelled button does not need it. */
+[data-slot=button][data-variant=outline] { border-color:var(--c-s-ccd2e0) !important; }
+
+.tx-table > .tx-row > strong, .tx-table > header > :nth-child(5) { text-align:right; }
+.tx-table > header > :nth-child(6), .tx-row > .transaction-row-actions { justify-self:end; }
+
+/* Selected values must be readable in full. */
+@media (max-width:600px) {
+  .analytics-selects { display:grid !important; grid-template-columns:minmax(0, 1fr) 104px !important; gap:8px; }
+  .analytics-selects > :first-child { grid-column:1 / -1; }
+  .analytics-selects [data-slot=select-trigger] { width:100%; max-width:none; min-width:0; }
+}
+
+.profile b, .profile small { min-width:0; overflow-wrap:anywhere; }
+.profile b > small, .profile small { font-size:.75rem; }
+.sidebar nav em { font-size:.75rem; }
+.cta .eyebrow { color:var(--c-t-d5ddff); }

@@ -32,7 +32,7 @@ class MoreScreen extends StatelessWidget {
         final (route, label, icon) = _items[i];
         return Card(
           child: ListTile(
-            leading: Icon(icon, color: brand),
+            leading: Icon(icon, color: context.accent),
             title: Text(
               label,
               style: TextStyle(fontWeight: FontWeight.w700, color: context.ink),

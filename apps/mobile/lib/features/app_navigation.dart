@@ -71,7 +71,7 @@ class _AddIcon extends StatelessWidget {
         height: 40,
         decoration: BoxDecoration(
           color: brand,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
               color: brand.withValues(alpha: 0.32),

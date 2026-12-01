@@ -106,7 +106,7 @@ class CategoryRulesScreen extends StatelessWidget {
                 ),
                 Wrap(
                   spacing: 8,
-                  runSpacing: 6,
+                  runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
@@ -142,7 +142,7 @@ class CategoryRulesScreen extends StatelessWidget {
             child: ListTile(
               leading: Icon(
                 Icons.rule,
-                color: r['type'] == 'income' ? income : expense,
+                color: r['type'] == 'income' ? income : context.expense,
               ),
               title: Text(
                 '“${r['keyword']}”',

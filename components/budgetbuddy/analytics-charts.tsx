@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 
 // Colors come from CSS so light and dark use their own validated steps.
 const INCOME = "var(--chart-income)", EXPENSE = "var(--chart-expense)", CURRENT = "var(--chart-current)", PREVIOUS = "var(--chart-previous)";
-const tick = { fontSize: 11, fill: "var(--c-t-66708b)" };
+const tick = { fontSize: 12, fill: "var(--c-t-66708b)" };
 const initial = { width: 320, height: 220 };
 
 type Format = (value: number) => string;
@@ -25,7 +25,7 @@ export function FlowChart({ points, money, compact, names, daily, show }: { poin
   return <ResponsiveContainer minWidth={0} initialDimension={initial}>
     <BarChart data={points} barGap={2} barCategoryGap={daily ? "14%" : "24%"} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
       <CartesianGrid vertical={false} stroke="var(--c-s-e6e9f2)" />
-      <XAxis dataKey="label" interval={daily ? 0 : "preserveStartEnd"} minTickGap={daily ? 0 : 10} tick={daily ? { ...tick, fontSize: 10 } : tick} axisLine={{ stroke: "var(--c-s-dfe3ed)" }} tickLine={false} />
+      <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={daily ? 4 : 10} tick={tick} axisLine={{ stroke: "var(--c-s-dfe3ed)" }} tickLine={false} />
       <YAxis width={52} tickFormatter={compact} tick={tick} axisLine={false} tickLine={false} />
       <Tooltip cursor={{ fill: "var(--c-s-f5f7fb)" }} content={({ active, payload }) => {
         const point = payload?.[0]?.payload as FlowPoint | undefined;

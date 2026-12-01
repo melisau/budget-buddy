@@ -150,7 +150,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             if (!onPrefs)
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 6, 12, 0),
+                  padding: const EdgeInsets.fromLTRB(24, 8, 12, 0),
                   child: Row(
                     children: [
                       const Expanded(
@@ -201,7 +201,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       Expanded(
         flex: 8,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(28, 30, 28, 8),
+          padding: const EdgeInsets.fromLTRB(28, 32, 28, 8),
           child: SizedBox(
             width: double.infinity,
             child: Column(
@@ -210,7 +210,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 Text(
                   intro.title,
                   style: TextStyle(
-                    fontSize: 29,
+                    fontSize: 28,
                     height: 1.15,
                     letterSpacing: -.5,
                     fontWeight: FontWeight.w800,
@@ -221,7 +221,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 Text(
                   intro.body,
                   style: TextStyle(
-                    fontSize: 16.5,
+                    fontSize: 16,
                     height: 1.5,
                     color: context.muted,
                   ),
@@ -253,7 +253,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     for (var i = 0; i <= _last; i++)
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
-                        margin: const EdgeInsets.only(right: 6),
+                        margin: const EdgeInsets.only(right: 8),
                         width: i == _page ? 26 : 8,
                         height: 8,
                         decoration: BoxDecoration(
@@ -273,7 +273,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 56),
-                  padding: const EdgeInsets.symmetric(horizontal: 26),
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
                   shape: const StadiumBorder(),
                 ),
                 onPressed: onPrefs ? _finish : _next,
@@ -281,7 +281,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   fit: BoxFit.scaleDown,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    spacing: 10,
+                    spacing: 12,
                     children: [
                       Text(onPrefs ? t('Başla') : t('İleri')),
                       Icon(
@@ -309,14 +309,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         Text(
           tx('Son bir adım', 'One last step', 'Ein letzter Schritt'),
           style: TextStyle(
-            fontSize: 29,
+            fontSize: 28,
             height: 1.15,
             letterSpacing: -.5,
             fontWeight: FontWeight.w800,
             color: context.ink,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Text(
           tx(
             'Dilini, para birimini ve görünümü seç. Hepsini sonra Ayarlar bölümünden değiştirebilirsin.',
@@ -345,7 +345,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               'The website and e-mails use this language too.',
               'Auch Website und E-Mails nutzen diese Sprache.',
             ),
-            style: TextStyle(color: context.muted, fontSize: 12.5),
+            style: TextStyle(color: context.muted, fontSize: 13),
           ),
         ]),
         _pref(context, Icons.payments_outlined, t('Para birimi'), [
@@ -394,7 +394,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           spacing: 12,
           children: [
             Row(
-              spacing: 10,
+              spacing: 12,
               children: [
                 Icon(icon, color: context.accent, size: 22),
                 Expanded(

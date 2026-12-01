@@ -65,13 +65,13 @@ class _Content extends StatelessWidget {
     final flow = rows(data['cashFlow']);
     final categories = rows(data['categories']);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
       children: [
         const DueReminders(),
         _Balance(summary, currency),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         const _Shortcuts(),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         _Section(
           title: t('Nakit akışı'),
           note: tx('Son 6 ay', 'Last 6 months', 'Letzte 6 Monate'),
@@ -147,10 +147,10 @@ class _Balance extends StatelessWidget {
     Widget part(IconData icon, String label, String value) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 3,
+        spacing: 4,
         children: [
           Row(
-            spacing: 5,
+            spacing: 4,
             children: [
               Icon(icon, size: 14, color: const Color(0xFFC7CEE2)),
               Expanded(
@@ -160,7 +160,7 @@ class _Balance extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFFC7CEE2),
-                    fontSize: 12.5,
+                    fontSize: 13,
                   ),
                 ),
               ),
@@ -181,7 +181,7 @@ class _Balance extends StatelessWidget {
       ),
     );
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
@@ -210,7 +210,7 @@ class _Balance extends StatelessWidget {
             ),
           ),
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
+            padding: EdgeInsets.symmetric(vertical: 16),
             child: Divider(height: 1, color: Color(0x33FFFFFF)),
           ),
           Row(
@@ -268,11 +268,11 @@ class _Shortcuts extends StatelessWidget {
               onTap: () => context.go('/more/$path'),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  vertical: 13,
+                  vertical: 12,
                   horizontal: 4,
                 ),
                 child: Column(
-                  spacing: 6,
+                  spacing: 8,
                   children: [
                     Icon(icon, color: context.accent),
                     FittedBox(
@@ -281,7 +281,7 @@ class _Shortcuts extends StatelessWidget {
                         label,
                         style: TextStyle(
                           color: context.ink,
-                          fontSize: 12.5,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -323,7 +323,7 @@ class _Section extends StatelessWidget {
             ),
           ),
           Text(note, style: TextStyle(color: context.muted, fontSize: 13)),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           child,
         ],
       ),
@@ -340,11 +340,11 @@ class _Categories extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-    spacing: 13,
+    spacing: 12,
     children: [
       for (final c in items.take(4))
         Column(
-          spacing: 5,
+          spacing: 4,
           children: [
             Row(
               children: [
@@ -403,10 +403,13 @@ class CashFlowChart extends StatelessWidget {
         Wrap(
           spacing: 16,
           children: [
-            for (final (n, color) in [(names[0], income), (names[1], expense)])
+            for (final (n, color) in [
+              (names[0], context.income),
+              (names[1], context.expense),
+            ])
               Row(
                 mainAxisSize: MainAxisSize.min,
-                spacing: 6,
+                spacing: 8,
                 children: [
                   Container(
                     width: 10,
@@ -446,10 +449,10 @@ class CashFlowChart extends StatelessWidget {
                       final i = value.toInt();
                       if (i < 0 || i >= flow.length) return const SizedBox();
                       return Padding(
-                        padding: const EdgeInsets.only(top: 7),
+                        padding: const EdgeInsets.only(top: 8),
                         child: Text(
                           monthLabel('${flow[i]['month']}'),
-                          style: TextStyle(fontSize: 11, color: context.muted),
+                          style: TextStyle(fontSize: 12, color: context.muted),
                         ),
                       );
                     },

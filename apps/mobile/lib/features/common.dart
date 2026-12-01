@@ -87,7 +87,7 @@ class EmptyNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(26),
+      padding: const EdgeInsets.all(28),
       child: Text(
         text,
         textAlign: TextAlign.center,
@@ -101,7 +101,7 @@ class Gap extends StatelessWidget {
   const Gap({super.key});
 
   @override
-  Widget build(BuildContext context) => const SizedBox(height: 10);
+  Widget build(BuildContext context) => const SizedBox(height: 12);
 }
 
 class ProgressCard extends StatelessWidget {
@@ -121,7 +121,7 @@ class ProgressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -195,7 +195,7 @@ Future<bool> confirmDelete(BuildContext context, String name) async =>
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: Text(t('Sil'), style: TextStyle(color: expense)),
+            child: Text(t('Sil'), style: TextStyle(color: context.expense)),
           ),
         ],
       ),
@@ -264,7 +264,7 @@ Future<void> showFormSheet(
   isScrollControlled: true,
   useSafeArea: true,
   shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
   ),
   builder: (_) => _FormSheet(title, fields, onSubmit),
 );
@@ -492,12 +492,12 @@ class _FormSheetState extends State<_FormSheet> {
                   Text(
                     widget.title,
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: 24,
                       fontWeight: FontWeight.w800,
                       color: context.ink,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   for (final f in widget.fields.where(_shown)) ...[
                     _field(f),
                     const SizedBox(height: 12),
@@ -508,8 +508,8 @@ class _FormSheetState extends State<_FormSheet> {
           ),
           if (_error != null)
             Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(_error!, style: const TextStyle(color: expense)),
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(_error!, style: TextStyle(color: context.expense)),
             ),
           const SizedBox(height: 12),
           FilledButton(

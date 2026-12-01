@@ -15,13 +15,13 @@ class ErrorRetry extends StatelessWidget {
     children: [
       const SizedBox(height: 100),
       Icon(Icons.cloud_off_rounded, size: 48, color: context.muted),
-      const SizedBox(height: 14),
+      const SizedBox(height: 16),
       Text(
         message,
         textAlign: TextAlign.center,
         style: TextStyle(color: context.ink, fontSize: 16),
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 20),
       FilledButton(onPressed: onRetry, child: Text(t('Tekrar dene'))),
     ],
   );
@@ -69,7 +69,7 @@ class TransactionTile extends StatelessWidget {
     final color = isIncome ? income : brand;
     return ListTile(
       onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: CircleAvatar(
         backgroundColor: color.withValues(alpha: .12),
         child: Icon(
@@ -89,7 +89,7 @@ class TransactionTile extends StatelessWidget {
         '${isIncome ? '+' : '−'}${money(amount, currency)}',
         style: TextStyle(
           fontWeight: FontWeight.w800,
-          color: isIncome ? income : expense,
+          color: isIncome ? income : context.expense,
         ),
       ),
     );

@@ -140,7 +140,7 @@ class DueReminders extends ConsumerWidget {
               child: Column(
                 children: [
                   Row(
-                    spacing: 14,
+                    spacing: 16,
                     children: [
                       Container(
                         width: 56,
@@ -148,7 +148,7 @@ class DueReminders extends ConsumerWidget {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: context.soft,
-                          borderRadius: BorderRadius.circular(17),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         child: brandFor('${item['title']}') != null
                             ? BrandBadge(
@@ -159,7 +159,7 @@ class DueReminders extends ConsumerWidget {
                                 Icons.notifications_active_outlined,
                                 size: 29,
                                 color: item['type'] == 'income'
-                                    ? income
+                                    ? context.income
                                     : context.accent,
                               ),
                       ),
@@ -187,7 +187,7 @@ class DueReminders extends ConsumerWidget {
                             Text(
                               '${item['title']}',
                               style: TextStyle(
-                                fontSize: 19,
+                                fontSize: 18,
                                 fontWeight: FontWeight.w700,
                                 color: context.ink,
                               ),
@@ -197,27 +197,27 @@ class DueReminders extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: context.page,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 12,
-                      runSpacing: 6,
+                      runSpacing: 8,
                       children: [
                         Text(
                           '${item['type'] == 'income' ? '+' : '−'}${money(num.tryParse('${item['amount']}') ?? 0, '${item['currency'] ?? 'TRY'}')}',
                           style: TextStyle(
-                            fontSize: 23,
+                            fontSize: 24,
                             fontWeight: FontWeight.w800,
                             color: item['type'] == 'income'
-                                ? income
+                                ? context.income
                                 : context.ink,
                           ),
                         ),
@@ -236,7 +236,7 @@ class DueReminders extends ConsumerWidget {
                                         isoDate(today),
                                       ) <
                                       0
-                                  ? expense
+                                  ? context.expense
                                   : PlanBadge.soon(context),
                             ),
                           ],
@@ -244,7 +244,7 @@ class DueReminders extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   // Stacked and full width: the theme makes filled buttons as
                   // wide as they can be, which a Row cannot lay out.
                   FilledButton.icon(

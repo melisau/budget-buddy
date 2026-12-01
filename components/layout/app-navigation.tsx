@@ -58,7 +58,7 @@ export function AppHeader({view,quickAdd}:{view:AppView;quickAdd:ReactNode}){
  const locale=localeOf(language);
  const today=new Intl.DateTimeFormat(locale,{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Istanbul"}).format(new Date());
  return <header>
-  <div className="header-page-title"><h1>{t(label)}</h1><p>{view==="dashboard"?today:t("Manage your money with confidence.")}</p></div>
+  <div className="header-page-title"><h1>{t(label)}</h1>{view==="dashboard"&&<p>{today}</p>}</div>
   <div className="mobile-header-brand"><BrandMark size={32}/><span>Budget<b>Buddy</b></span></div>
   <NotificationBell/>
   <LanguageSelect/>

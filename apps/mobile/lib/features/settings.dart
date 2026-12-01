@@ -95,7 +95,7 @@ class SettingsScreen extends ConsumerWidget {
           const Gap(),
           Card(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -106,7 +106,7 @@ class SettingsScreen extends ConsumerWidget {
                       color: context.ink,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   SegmentedButton<String>(
                     segments: [
                       for (final entry in I18n.names.entries)
@@ -133,7 +133,7 @@ class SettingsScreen extends ConsumerWidget {
           const Gap(),
           Card(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 14),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -144,7 +144,7 @@ class SettingsScreen extends ConsumerWidget {
                       color: context.ink,
                     ),
                   ),
-                  SizedBox(height: 10),
+                  SizedBox(height: 12),
                   SegmentedButton<ThemeMode>(
                     segments: [
                       ButtonSegment(
@@ -227,10 +227,16 @@ class SettingsScreen extends ConsumerWidget {
           const Gap(),
           Card(
             child: ListTile(
-              leading: Icon(Icons.delete_forever_outlined, color: expense),
+              leading: Icon(
+                Icons.delete_forever_outlined,
+                color: context.expense,
+              ),
               title: Text(
                 t('Hesabı sil'),
-                style: TextStyle(color: expense, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  color: context.expense,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               subtitle: Text(
                 t('Hesabın ve tüm verilerin kalıcı olarak silinir'),
@@ -241,10 +247,13 @@ class SettingsScreen extends ConsumerWidget {
           const Gap(),
           Card(
             child: ListTile(
-              leading: Icon(Icons.logout, color: expense),
+              leading: Icon(Icons.logout, color: context.expense),
               title: Text(
                 t('Çıkış yap'),
-                style: TextStyle(color: expense, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  color: context.expense,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               onTap: () => auth.signOut(scope: SignOutScope.local),
             ),
@@ -286,7 +295,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               'Hesabın, işlemlerin, bütçelerin, hedeflerin ve fişlerin kalıcı olarak silinir. Bu işlem geri alınamaz.',
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           TextField(
             controller: _input,
             autocorrect: false,

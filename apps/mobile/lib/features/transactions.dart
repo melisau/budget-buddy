@@ -109,7 +109,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: TextField(
               onChanged: _onSearch,
               decoration: InputDecoration(
@@ -173,7 +173,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         return false;
       },
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
         itemCount: items.length + (footer ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, i) {
@@ -227,7 +227,7 @@ Future<void> _showSheet(BuildContext context, Map<String, dynamic>? existing) =>
       useRootNavigator: true,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => _AddSheet(existing),
     );
@@ -392,7 +392,7 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            style: TextButton.styleFrom(foregroundColor: expense),
+            style: TextButton.styleFrom(foregroundColor: context.expense),
             child: Text(i18n.t('Sil')),
           ),
         ],
@@ -567,12 +567,12 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                   Text(
                     _editing ? i18n.t('İşlemi düzenle') : i18n.t('İşlem ekle'),
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: 24,
                       fontWeight: FontWeight.w800,
                       color: context.ink,
                     ),
                   ),
-                  SizedBox(height: 14),
+                  SizedBox(height: 16),
                   SegmentedButton<String>(
                     segments: [
                       ButtonSegment(
@@ -593,7 +593,7 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                     }),
                   ),
                   if (!_editing && AppConfig.receiptScanEnabled) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     OutlinedButton.icon(
                       onPressed: _busy || _scanning ? null : _scanReceipt,
                       icon: const Icon(Icons.document_scanner_outlined),
@@ -635,7 +635,7 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                           },
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(
                         flex: 3,
                         child: TextFormField(
@@ -689,11 +689,11 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                   ),
 
                   if (_editing) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     TextButton.icon(
                       onPressed: _busy ? null : _delete,
                       style: TextButton.styleFrom(
-                        foregroundColor: expense,
+                        foregroundColor: context.expense,
                         minimumSize: const Size.fromHeight(48),
                       ),
                       icon: const Icon(Icons.delete_outline),
@@ -706,8 +706,8 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
           ),
           if (_error != null)
             Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(_error!, style: const TextStyle(color: expense)),
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(_error!, style: TextStyle(color: context.expense)),
             ),
           const SizedBox(height: 12),
           FilledButton(

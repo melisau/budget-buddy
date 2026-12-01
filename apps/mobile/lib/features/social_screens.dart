@@ -40,7 +40,7 @@ Future<bool> _confirm(
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: Text(action, style: TextStyle(color: expense)),
+            child: Text(action, style: TextStyle(color: context.expense)),
           ),
         ],
       ),
@@ -135,7 +135,7 @@ class FamilyScreen extends StatelessWidget {
                             TextButton.icon(
                               onPressed: () => _deleteGroup(context, ref, g),
                               style: TextButton.styleFrom(
-                                foregroundColor: expense,
+                                foregroundColor: context.expense,
                               ),
                               icon: const Icon(Icons.delete_outline),
                               label: Text(t('Grubu sil')),
@@ -144,7 +144,9 @@ class FamilyScreen extends StatelessWidget {
                         )
                       : TextButton.icon(
                           onPressed: () => _leave(context, ref, g),
-                          style: TextButton.styleFrom(foregroundColor: expense),
+                          style: TextButton.styleFrom(
+                            foregroundColor: context.expense,
+                          ),
                           icon: const Icon(Icons.logout),
                           label: Text(t('Gruptan ayrıl')),
                         ),
@@ -279,7 +281,7 @@ class FamilyScreen extends StatelessWidget {
           value: 'remove',
           child: Text(
             pending ? t('Daveti iptal et') : t('Gruptan çıkar'),
-            style: TextStyle(color: expense),
+            style: TextStyle(color: context.expense),
           ),
         ),
       ],
@@ -436,22 +438,22 @@ class _Invitations extends ConsumerWidget {
         children: [
           for (final invite in rows(d['invitations']))
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 12),
               child: Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
                         '${invite['groupName']}',
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: context.ink,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       Text(
                         '${t('Aile grubu daveti')} · ${_inviteRoles[invite['role']] ?? invite['role']}',
                         style: TextStyle(color: context.muted),
@@ -466,7 +468,7 @@ class _Invitations extends ConsumerWidget {
                               child: Text(t('Reddet')),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: FilledButton(
                               onPressed: () =>
@@ -510,7 +512,7 @@ class _Shopping extends ConsumerWidget {
             trailing: canEdit
                 ? IconButton(
                     tooltip: t('Ürün ekle'),
-                    icon: Icon(Icons.add_circle_outline, color: brand),
+                    icon: Icon(Icons.add_circle_outline, color: context.accent),
                     onPressed: () => showFormSheet(
                       context,
                       title: t('Ürün ekle'),
@@ -532,7 +534,7 @@ class _Shopping extends ConsumerWidget {
           ...data.when(
             loading: () => const [
               Padding(
-                padding: EdgeInsets.all(18),
+                padding: EdgeInsets.all(20),
                 child: Center(child: CircularProgressIndicator()),
               ),
             ],
@@ -550,7 +552,7 @@ class _Shopping extends ConsumerWidget {
               if (items.isEmpty) {
                 return [
                   Padding(
-                    padding: EdgeInsets.fromLTRB(16, 0, 16, 18),
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 20),
                     child: Text(
                       t('Liste boş.'),
                       style: TextStyle(color: context.muted),
@@ -972,8 +974,8 @@ class WishlistsScreen extends ConsumerWidget {
                   ),
                 ),
                 Wrap(
-                  spacing: 14,
-                  runSpacing: 14,
+                  spacing: 16,
+                  runSpacing: 16,
                   children: [
                     for (final name in ['', ...wishlistColors.keys])
                       Semantics(
@@ -1015,14 +1017,14 @@ class WishlistsScreen extends ConsumerWidget {
     String text, [
     Color? color,
   ]) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: context.surface,
       borderRadius: BorderRadius.circular(99),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 5,
+      spacing: 4,
       children: [
         Icon(icon, size: 13, color: color ?? context.muted),
         Flexible(
@@ -1063,7 +1065,7 @@ class WishlistsScreen extends ConsumerWidget {
     final mine = l['mine'] == true;
     final taken = i['reserved'] == true;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       child: Row(
         spacing: 12,
         children: [
@@ -1084,7 +1086,7 @@ class WishlistsScreen extends ConsumerWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 3,
+              spacing: 4,
               children: [
                 Text(
                   '${i['name']}',
@@ -1104,7 +1106,7 @@ class WishlistsScreen extends ConsumerWidget {
                     host.isNotEmpty ||
                     taken)
                   Wrap(
-                    spacing: 6,
+                    spacing: 8,
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
@@ -1129,7 +1131,7 @@ class WishlistsScreen extends ConsumerWidget {
                                   'Du besorgst das',
                                 )
                               : t('Alınıyor'),
-                          color: income,
+                          color: context.income,
                         ),
                       if (host.isNotEmpty)
                         InkWell(
@@ -1149,7 +1151,7 @@ class WishlistsScreen extends ConsumerWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: context.accent,
-                                    fontSize: 12.5,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -1170,7 +1172,10 @@ class WishlistsScreen extends ConsumerWidget {
                 PopupMenuItem(value: 'edit', child: Text(t('Düzenle'))),
                 PopupMenuItem(
                   value: 'delete',
-                  child: Text(t('Sil'), style: const TextStyle(color: expense)),
+                  child: Text(
+                    t('Sil'),
+                    style: TextStyle(color: context.expense),
+                  ),
                 ),
               ],
               onSelected: (action) async {
@@ -1236,10 +1241,10 @@ class WishlistsScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 6, 8),
+            padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 13,
+              spacing: 12,
               children: [
                 Container(
                   width: 52,
@@ -1247,7 +1252,7 @@ class WishlistsScreen extends ConsumerWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: tint,
-                    borderRadius: BorderRadius.circular(17),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Icon(
                     _occasionIcons[l['occasion']] ?? Icons.card_giftcard,
@@ -1261,7 +1266,7 @@ class WishlistsScreen extends ConsumerWidget {
                     children: [
                       Text(
                         _occasions[l['occasion']] ?? '${l['occasion']}',
-                        style: TextStyle(color: context.muted, fontSize: 12.5),
+                        style: TextStyle(color: context.muted, fontSize: 13),
                       ),
                       Text(
                         '${l['title']}',
@@ -1297,8 +1302,8 @@ class WishlistsScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Wrap(
-              spacing: 7,
-              runSpacing: 7,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 if (days != null)
                   _tag(
@@ -1324,7 +1329,7 @@ class WishlistsScreen extends ConsumerWidget {
           ),
           if (items.isEmpty)
             Padding(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.all(24),
               child: Text(
                 mine
                     ? tx(
@@ -1355,7 +1360,7 @@ class WishlistsScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: Row(
-                spacing: 10,
+                spacing: 12,
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
@@ -1388,7 +1393,7 @@ class WishlistsScreen extends ConsumerWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8),
     backgroundColor: context.surface,
     side: BorderSide(color: context.line),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
   );
 
   Widget _menu(
@@ -1424,7 +1429,7 @@ class WishlistsScreen extends ConsumerWidget {
       ],
       PopupMenuItem(
         value: 'delete',
-        child: Text(t('Listeyi sil'), style: const TextStyle(color: expense)),
+        child: Text(t('Listeyi sil'), style: TextStyle(color: context.expense)),
       ),
     ],
   );
@@ -1495,7 +1500,7 @@ class _DeleteGroupDialogState extends State<_DeleteGroupDialog> {
               '„${widget.name}“ mit gemeinsamen Transaktionen, Einkaufsliste und Wunschlisten wird für alle dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.',
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           TextField(
             controller: _input,
             autocorrect: false,

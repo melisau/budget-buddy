@@ -13,7 +13,7 @@ class SummaryCards extends StatelessWidget {
     ({String label, String value, String? note, Color? color}) item,
   ) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -24,7 +24,7 @@ class SummaryCards extends StatelessWidget {
             child: Text(
               item.value,
               style: TextStyle(
-                fontSize: 19,
+                fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: item.color ?? context.ink,
               ),
@@ -33,7 +33,7 @@ class SummaryCards extends StatelessWidget {
           if (item.note != null)
             Text(
               item.note!,
-              style: TextStyle(color: context.muted, fontSize: 12.5),
+              style: TextStyle(color: context.muted, fontSize: 13),
             ),
         ],
       ),
@@ -48,12 +48,12 @@ class SummaryCards extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(child: _card(context, items[0])),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(child: _card(context, items[1])),
           ],
         ),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 12),
       SizedBox(width: double.infinity, child: _card(context, items[2])),
     ],
   );
@@ -67,7 +67,7 @@ class PlanHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 24, 2, 10),
+    padding: const EdgeInsets.fromLTRB(2, 24, 2, 12),
     child: Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.end,
@@ -121,7 +121,7 @@ class PlanBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(
       color: (color ?? context.muted).withValues(alpha: .13),
       borderRadius: BorderRadius.circular(99),

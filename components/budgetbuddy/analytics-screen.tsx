@@ -159,7 +159,7 @@ export function AnalyticsScreen() {
         </article>
         <article className="panel">
           <div className="chart-head"><div><h3>{tr ? "Haftanın günleri" : localized("Days of the week")}</h3><p>{tr ? "Güne göre ortalama gider" : localized("Average spending per day")}</p></div></div>
-          <WeekdayBars days={weekdays.map((entry, index) => ({ label: weekdayName(index, "short"), title: weekdayName(index, "long"), value: compact(entry.average), height: topWeekday ? entry.average / topWeekday : 0, top: entry.average > 0 && entry.average === topWeekday }))} />
+          <WeekdayBars days={weekdays.map((entry, index) => ({ label: weekdayName(index, "short"), title: weekdayName(index, "long"), value: compact(Math.round(entry.average)), height: topWeekday ? entry.average / topWeekday : 0, top: entry.average > 0 && entry.average === topWeekday }))} />
         </article>
         </div>
 
