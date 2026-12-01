@@ -7,7 +7,8 @@ import { transactionRequestSchema } from "@/validations/transaction";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { readIdempotencyKey } from "@/lib/finance/idempotency";
 
-type JoinedRecord = { id: string; name: string } | { id: string; name: string }[] | null;
+type JoinedRow = { id: string; name: string; currency?: string };
+type JoinedRecord = JoinedRow | JoinedRow[] | null;
 
 function joinedRecord(value: JoinedRecord) {
   return Array.isArray(value) ? value[0] ?? null : value;
@@ -25,6 +26,7 @@ function toClientTransaction(transaction: Record<string, unknown>) {
     categoryId: category?.id ?? "",
     accountName: account?.name ?? "No account",
     accountId: account?.id ?? "",
+    currency: account?.currency,
     transactionDate: String(transaction.transaction_date),
     amount,
     type: transaction.type === "income" ? "income" : "expense",

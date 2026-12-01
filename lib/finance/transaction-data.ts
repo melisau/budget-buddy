@@ -17,9 +17,10 @@ export type TransactionPayload = {
   familyGroupId?: string;
 };
 
-const transactionSelect = "id, type, amount, title, note, transaction_date, family_group_id, owner_user_id, created_by_user_id, receipt_path, receipt_content_type, account:accounts(id, name), category:categories(id, name)";
+const transactionSelect = "id, type, amount, title, note, transaction_date, family_group_id, owner_user_id, created_by_user_id, receipt_path, receipt_content_type, account:accounts(id, name, currency), category:categories(id, name)";
 type Named = { id: string; name: string };
-type TransactionRow = { id: string; type: string; amount: number | string; title: string; note: string | null; transaction_date: string; family_group_id: string | null; owner_user_id: string | null; created_by_user_id: string | null; receipt_path: string | null; receipt_content_type: string | null; account: Named | Named[] | null; category: Named | Named[] | null };
+type AccountRef = Named & { currency: string };
+type TransactionRow = { id: string; type: string; amount: number | string; title: string; note: string | null; transaction_date: string; family_group_id: string | null; owner_user_id: string | null; created_by_user_id: string | null; receipt_path: string | null; receipt_content_type: string | null; account: AccountRef | AccountRef[] | null; category: Named | Named[] | null };
 
 async function assertPersonalReferences(user: AppUser, payload: TransactionPayload) {
   const supabase = getSupabaseServerClient();

@@ -18,7 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { StoredTransaction, TransactionOption, TransactionType } from "@/types/finance";
-import { formatNumber } from "@/lib/finance/currency";
+import { formatCurrency } from "@/lib/finance/currency";
 import { CategoryRulesDialog } from "@/components/budgetbuddy/category-rules-dialog";
 import { parseTransactionCsv, type CsvParseResult } from "@/lib/finance/csv-import";
 import { localized, germanOr } from "@/lib/i18n/localized";
@@ -136,7 +136,7 @@ export function TransactionsScreen() {
       <header role="row"><span role="columnheader">{t("Transaction")}</span><span role="columnheader">{t("Category")}</span><span role="columnheader">{t("Date")}</span><span role="columnheader">{t("Account")}</span><span role="columnheader">{t("Amount")}</span><span role="columnheader">{t("Actions")}</span></header>
       {filteredTransactions.map((transaction) => <div className="tx-row" role="row" key={transaction.id}>
         <b role="cell" className="transaction-title"><TransactionIcon transaction={transaction} /><span>{transaction.title}</span></b><span role="cell" className="transaction-category">{t(transaction.category)}</span><span role="cell" className="transaction-date">{formatTransactionDate(transaction.transactionDate, language)}</span><span role="cell" className="transaction-account">{t(transaction.accountName)}</span>
-        <strong role="cell" className={transaction.type === "income" ? "pos" : "neg"}>{transaction.type === "income" ? "+" : "−"}₺{formatNumber(transaction.amount, language)}</strong>
+        <strong role="cell" className={transaction.type === "income" ? "pos" : "neg"}>{transaction.type === "income" ? "+" : "−"}{formatCurrency(transaction.amount, transaction.currency, language)}</strong>
         <div role="cell" className="transaction-row-actions"><TransactionActions transaction={transaction} /></div>
       </div>)}
     </article> : !isLoading && !loadError && <Empty className="panel empty-state"><EmptyHeader><EmptyMedia variant="icon"><Search /></EmptyMedia><EmptyTitle>{hasFilters ? t("No matching transactions") : t("No transactions yet")}</EmptyTitle><EmptyDescription>{hasFilters ? t("Try a different search, or add your first income or expense.") : t("Add your first income or expense to start tracking your money.")}</EmptyDescription></EmptyHeader><EmptyContent><AddTransaction /></EmptyContent></Empty>}
