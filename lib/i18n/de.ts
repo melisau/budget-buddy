@@ -459,6 +459,8 @@ export const de: Record<string, string> = {
   "This is a transfer: its entries in both accounts are deleted.": "Das ist eine Überweisung: Die Einträge in beiden Konten werden gelöscht.",
   "Default account": "Standardkonto",
   "The currency cannot change once the account has transactions.": "Die Währung kann nicht geändert werden, sobald das Konto Transaktionen hat.",
+  "Row": "Zeile",
+  "Delete this family group, its shopping list and wishlists? Shared transactions stay as personal transactions of whoever added them.": "Familiengruppe, Einkaufsliste und Wunschlisten löschen? Gemeinsame Transaktionen bleiben als persönliche Transaktionen der jeweiligen Person erhalten.",
   "Opening balance": "Anfangssaldo",
   "Enter a valid opening balance.": "Gib einen gültigen Anfangssaldo ein.",
   "Transfer between accounts": "Überweisung zwischen Konten",

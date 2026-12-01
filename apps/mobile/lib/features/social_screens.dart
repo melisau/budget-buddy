@@ -1495,9 +1495,9 @@ class _DeleteGroupDialogState extends State<_DeleteGroupDialog> {
         children: [
           Text(
             tx(
-              '“${widget.name}” grubu, ortak işlemleri, alışveriş listesi ve gruba ait dilek listeleri herkes için kalıcı olarak silinir. Bu işlem geri alınamaz.',
-              '“${widget.name}”, its shared transactions, shopping list and wishlists are permanently deleted for everyone. This cannot be undone.',
-              '„${widget.name}“ mit gemeinsamen Transaktionen, Einkaufsliste und Wunschlisten wird für alle dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.',
+              '“${widget.name}” grubu, alışveriş listesi ve gruba ait dilek listeleri herkes için kalıcı olarak silinir. Ortak işlemler silinmez; ekleyen kişinin kişisel işlemi olur. Bu işlem geri alınamaz.',
+              '“${widget.name}”, its shopping list and wishlists are permanently deleted for everyone. Shared transactions are kept as personal transactions of whoever added them. This cannot be undone.',
+              '„${widget.name}“ mit Einkaufsliste und Wunschlisten wird für alle dauerhaft gelöscht. Gemeinsame Transaktionen bleiben als persönliche Transaktionen der jeweiligen Person erhalten. Dies kann nicht rückgängig gemacht werden.',
             ),
           ),
           const SizedBox(height: 16),

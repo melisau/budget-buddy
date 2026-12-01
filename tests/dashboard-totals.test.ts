@@ -76,7 +76,7 @@ test("personal totals keep the dashboard's month, balance, and currency rules", 
   const result = await totals(alice, null, null);
   assert.equal(result.income, 1000.1);
   assert.equal(result.expenses, 275.2);
-  assert.equal(result.balance, 1224.9);
+  assert.equal(result.balance, 1184.9); // 40 of family spending left the account, but is not personal spending
   assert.deepEqual(result.categories, [{ name: "Food", value: 225.2 }, { name: "Uncategorized", value: 50 }]);
   assert.deepEqual(result.cashFlow, [
     { month: "2026-02", income: 500, expense: 0 },

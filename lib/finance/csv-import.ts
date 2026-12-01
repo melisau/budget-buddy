@@ -5,6 +5,8 @@ export interface ParsedCsvTransaction {
   title: string;
   category: string;
   accountName: string;
+  /** TRY, EUR, USD or GBP when the file has it. */
+  currency: string;
   transactionDate: string;
   amount: number;
   type: TransactionType;
@@ -29,6 +31,7 @@ const headerAliases = {
   amount: ["amount", "transactionamount", "tutar", "islemtutari", "miktar"],
   type: ["type", "transactiontype", "tur", "islemturu"],
   category: ["category", "kategori"],
+  currency: ["currency", "parabirimi", "doviz"],
   accountName: ["account", "accountname", "hesap", "hesapadi"],
 } as const;
 
@@ -38,6 +41,7 @@ function normalize(value: string) {
     .toLocaleLowerCase("tr-TR")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ı/g, "i")
     .replace(/[^a-z0-9]/g, "");
 }
 
@@ -107,13 +111,20 @@ function parseDate(value: string) {
   return date.toISOString().slice(0, 10);
 }
 
-function inferType(value: string, amount: number): TransactionType {
+/** Null when neither the type nor the sign says it: a guess would turn spending into income. */
+function inferType(value: string, amount: number, signed: boolean): TransactionType | null {
   const type = normalize(value);
 
   if ([ "income", "credit", "gelir", "alacak", "maas" ].includes(type)) return "income";
   if ([ "expense", "debit", "gider", "borc" ].includes(type)) return "expense";
 
-  return amount < 0 ? "expense" : "income";
+  if (amount < 0) return "expense";
+  return signed ? "income" : null;
+}
+
+function csvCurrency(value: string) {
+  const code = value.trim().toUpperCase();
+  return code === "TL" || code === "₺" ? "TRY" : ["TRY", "EUR", "USD", "GBP"].includes(code) ? code : "";
 }
 
 export function parseTransactionCsv(csv: string): CsvParseResult {
@@ -122,6 +133,12 @@ export function parseTransactionCsv(csv: string): CsvParseResult {
   const headers = splitCsvLine(lines[0] ?? "", delimiter);
   const transactions: ParsedCsvTransaction[] = [];
   const issues: CsvImportIssue[] = [];
+
+  // With at least one negative amount, the sign tells income from spending.
+  const signed = lines.slice(1).some((line) => {
+    const cells = splitCsvLine(line, delimiter);
+    return cells.length === headers.length && parseAmount(getValue(Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? ""])), headerAliases.amount)) < 0;
+  });
 
   lines.slice(1).forEach((line, index) => {
     const rowNumber = index + 2;
@@ -143,6 +160,11 @@ export function parseTransactionCsv(csv: string): CsvParseResult {
     if (!transactionDate) issues.push({ rowNumber, message: "Enter a valid date (YYYY-MM-DD, DD/MM/YYYY, or DD.MM.YYYY)." });
 
     if (!title || !Number.isFinite(amount) || amount === 0 || !transactionDate) return;
+    const type = inferType(getValue(record, headerAliases.type), amount, signed);
+    if (!type) {
+      issues.push({ rowNumber, message: "Add a type column (income or expense), or write expenses as negative amounts." });
+      return;
+    }
 
     transactions.push({
       rowNumber,
@@ -151,7 +173,8 @@ export function parseTransactionCsv(csv: string): CsvParseResult {
       accountName: getValue(record, headerAliases.accountName) || "Everyday account",
       transactionDate,
       amount: Math.abs(amount),
-      type: inferType(getValue(record, headerAliases.type), amount),
+      type,
+      currency: csvCurrency(getValue(record, headerAliases.currency)),
     });
   });
 

@@ -92,7 +92,7 @@ class _CsvCardState extends ConsumerState<CsvCard> {
           SnackBar(
             content: Text(
               t(
-                'Bu dosyadan işlem okunamadı. Tarih, açıklama ve tutar sütunları olmalı.',
+                'Bu dosyadan işlem okunamadı. Tarih, açıklama ve tutar sütunları olmalı; giderler eksi yazılmalı ya da tür sütunu olmalı.',
               ),
             ),
           ),
