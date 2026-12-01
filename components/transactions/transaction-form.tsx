@@ -12,6 +12,7 @@ import { Minus, Plus, ReceiptText, Trash2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { transactionSchema, type TransactionFormValues, type TransactionInput } from "@/validations/transaction";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
+import { titleForCategory } from "@/lib/finance/auto-title";
 import { matchCategoryRule, type CategoryRule } from "@/lib/finance/category-rules";
 import type { StoredTransaction, TransactionOption } from "@/types/finance";
 import { localized } from "@/lib/i18n/localized";
@@ -45,6 +46,8 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
   const [pickedByRule, setPickedByRule] = useState(false);
   const [hasStoredReceipt, setHasStoredReceipt] = useState(Boolean(transaction?.hasReceipt));
   const [isRemovingReceipt, setIsRemovingReceipt] = useState(false);
+  /** The description last filled in from a category; the user can change or delete it. */
+  const [autoTitle, setAutoTitle] = useState("");
   // Kept until a create succeeds, so a retry after a lost response is not stored twice.
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const form = useForm<TransactionFormValues, unknown, TransactionInput>({
@@ -105,6 +108,14 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
     }
   }
 
+  function fillTitle(label: string) {
+    const title = form.getValues("title");
+    const next = titleForCategory(title, autoTitle, label);
+    if (next === title) return;
+    setAutoTitle(next);
+    form.setValue("title", next, { shouldDirty: true, shouldValidate: next !== "" });
+  }
+
   async function submit(values: TransactionInput) {
     setIsSubmitting(true);
     try {
@@ -123,6 +134,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
         setRequestId(crypto.randomUUID());
         form.reset({ ...values, amount: undefined, title: "", note: "" });
         setCategory("");
+        setAutoTitle("");
       }
       notifyFinanceDataChanged();
       onSuccess?.();
@@ -173,7 +185,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
             aria-pressed={type === value}
             className={`${value} ${type === value ? "active" : ""}`}
             key={value}
-            onClick={() => { setType(value); setCategory(""); setPickedByRule(false); form.setValue("type", value, { shouldValidate: true }); form.setValue("category", "", { shouldValidate: true }); applyRuleAfterTypeChange(value); }}
+            onClick={() => { setType(value); fillTitle(""); setCategory(""); setPickedByRule(false); form.setValue("type", value, { shouldValidate: true }); form.setValue("category", "", { shouldValidate: true }); applyRuleAfterTypeChange(value); }}
             type="button"
           >
             <i>{value === "expense" ? <Minus /> : <Plus />}</i>
@@ -209,7 +221,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
           <small>{tr ? "Kaydırarak tümünü gör" : localized("Scroll to see all")}</small>
         </div>
         <div className="category-chips" role="radiogroup" aria-label={tr ? "Kategori" : localized("Category")}>
-          {categoryOptions.map((item) => <button type="button" role="radio" key={item.id} aria-checked={category === item.id} className={category === item.id ? "active" : ""} onClick={() => { setCategory(item.id); setPickedByRule(false); form.setValue("category", item.id, { shouldValidate: true }); }}>{t(item.name)}</button>)}
+          {categoryOptions.map((item) => <button type="button" role="radio" key={item.id} aria-checked={category === item.id} className={category === item.id ? "active" : ""} onClick={() => { setCategory(item.id); setPickedByRule(false); form.setValue("category", item.id, { shouldValidate: true }); fillTitle(t(item.name)); }}>{t(item.name)}</button>)}
         </div>
         {pickedByRule && <small>{tr ? "Kategori kurallarına göre seçildi." : localized("Picked from your category rules.")}</small>}
         {form.formState.errors.category && <small className="field-error">{form.formState.errors.category.message}</small>}

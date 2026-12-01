@@ -17,6 +17,11 @@ const _popular = [
   'Other income',
 ];
 
+/// The description after a category is picked: the category name, unless the
+/// user wrote their own text. [auto] is the last text filled in this way.
+String titleForCategory(String title, String auto, String label) =>
+    title.trim().isEmpty || title == auto ? label : title;
+
 /// [options] (id to label) with the most used categories first.
 List<MapEntry<String, String>> orderCategories(Map<String, String> options) {
   final rank = {
