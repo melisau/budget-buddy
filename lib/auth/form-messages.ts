@@ -4,11 +4,11 @@ import type { Language } from "@/lib/i18n/localized";
 // (the Turkish ones live there). Keyed by the same codes.
 const messages: Record<"en" | "de", Record<string, string>> = {
   en: {
-    confirmation: "Check your e-mail to confirm your account. You can sign in after confirming.",
+    confirmation: "Check your e-mail to confirm your account. You can sign in after confirming. If no e-mail arrives, you may already have an account with this address: sign in with Google or reset your password.",
     recovery: "If an account exists for this e-mail, a password reset link has been sent.",
   },
   de: {
-    confirmation: "Prüfe deine E-Mails, um dein Konto zu bestätigen. Danach kannst du dich anmelden.",
+    confirmation: "Prüfe deine E-Mails, um dein Konto zu bestätigen. Danach kannst du dich anmelden. Falls keine E-Mail ankommt, hast du mit dieser Adresse vielleicht schon ein Konto: Melde dich mit Google an oder setze dein Passwort zurück.",
     recovery: "Falls es ein Konto mit dieser E-Mail gibt, wurde ein Link zum Zurücksetzen des Passworts gesendet.",
   },
 };

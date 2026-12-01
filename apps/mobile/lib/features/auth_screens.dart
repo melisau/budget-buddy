@@ -165,9 +165,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
             const SizedBox(height: 16),
             Text(
               tx(
-                '${_email.text.trim()} adresine bir doğrulama e-postası gönderdik. Bağlantıya tıkla, sonra buradan giriş yap.',
-                'We sent a confirmation e-mail to ${_email.text.trim()}. Open the link, then sign in here.',
-                'Wir haben eine Bestätigungs-E-Mail an ${_email.text.trim()} gesendet. Öffne den Link und melde dich dann hier an.',
+                '${_email.text.trim()} adresine bir doğrulama e-postası gönderdik. Bağlantıya tıkla, sonra buradan giriş yap. E-posta gelmezse bu adresle zaten bir hesabın olabilir: Google ile giriş yap ya da şifreni sıfırla.',
+                'We sent a confirmation e-mail to ${_email.text.trim()}. Open the link, then sign in here. If no e-mail arrives, you may already have an account with this address: sign in with Google or reset your password.',
+                'Wir haben eine Bestätigungs-E-Mail an ${_email.text.trim()} gesendet. Öffne den Link und melde dich dann hier an. Falls keine E-Mail ankommt, hast du mit dieser Adresse vielleicht schon ein Konto: Melde dich mit Google an oder setze dein Passwort zurück.',
               ),
               textAlign: TextAlign.center,
               style: TextStyle(color: context.ink, fontSize: 16),
