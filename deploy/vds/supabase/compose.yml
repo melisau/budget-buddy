@@ -96,7 +96,9 @@ services:
       GOTRUE_RATE_LIMIT_VERIFY: 30
       GOTRUE_RATE_LIMIT_TOKEN_REFRESH: 150
       GOTRUE_CORS_ALLOWED_HEADERS: apikey,x-client-info,x-supabase-api-version
-    networks: [data, outbound]
+    networks:
+      data: { aliases: [budgetbuddy-supabase-auth] }
+      outbound:
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9999/health"]
       interval: 15s
@@ -116,7 +118,8 @@ services:
       PGRST_DB_MAX_ROWS: 1000
       PGRST_DB_POOL: 10
       PGRST_JWT_SECRET: ${JWT_JWKS:?}
-    networks: [data]
+    networks:
+      data: { aliases: [budgetbuddy-supabase-rest] }
 
   storage:
     <<: *service
@@ -144,7 +147,8 @@ services:
       ENABLE_IMAGE_TRANSFORMATION: "false"
     volumes:
       - storage-data:/mnt
-    networks: [data]
+    networks:
+      data: { aliases: [budgetbuddy-supabase-storage] }
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:5000/status"]
       interval: 15s
@@ -169,7 +173,8 @@ services:
       retries: 5
 
   # Joins the network every project on the server shares, so it carries only the
-  # public routes and a name that cannot clash with another project's.
+  # public routes. Names such as "storage" can belong to another project there,
+  # so Caddyfile.public uses only the budgetbuddy-supabase-* names.
   budgetbuddy-supabase-public:
     <<: *service
     image: caddy:2.8.4-alpine
