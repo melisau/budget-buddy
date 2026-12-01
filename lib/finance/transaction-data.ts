@@ -75,6 +75,18 @@ export async function listTransactionData(user: AppUser) {
 
 type PageRow = TransactionRow & { created_at: string };
 
+function firstOf<T>(value: T | T[] | null) {
+  return Array.isArray(value) ? value[0] ?? null : value;
+}
+
+async function accountCurrencies(ids: (string | undefined)[]) {
+  const unique = [...new Set(ids.filter((id) => id !== undefined))];
+  if (!unique.length) return new Map<string, string>();
+  const { data, error } = await getSupabaseServerClient().from("accounts").select("id, currency").in("id", unique);
+  if (error) throw new Error(`Unable to load account currencies: ${error.message}`);
+  return new Map(data.map((account) => [account.id as string, account.currency as string]));
+}
+
 /** One page of visible transactions, newest first, with the form options. */
 export async function listTransactionPage(user: AppUser, page: PageQuery) {
   await ensureDefaultCategories(user.id);
@@ -98,8 +110,14 @@ export async function listTransactionPage(user: AppUser, page: PageQuery) {
   const hasMore = rows.length > page.limit;
   const transactions = rows.slice(0, page.limit);
   const last = transactions.at(-1);
+  // The SQL page has no currencies. The IDs come from rows the user may see,
+  // so this also covers family members' accounts.
+  const currencies = await accountCurrencies(transactions.map((row) => firstOf(row.account)?.id));
   return {
-    transactions,
+    transactions: transactions.map((row) => {
+      const account = firstOf(row.account);
+      return { ...row, account: account && { ...account, currency: currencies.get(account.id) } };
+    }),
     nextCursor: hasMore && last ? encodeCursor({ date: last.transaction_date, createdAt: last.created_at, id: last.id }) : null,
     accounts: accountsResult.data ?? [],
     categories: categoriesResult.data ?? [],
