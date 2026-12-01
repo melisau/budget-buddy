@@ -385,4 +385,6 @@ body { padding-top:env(safe-area-inset-top, 0px); }
 
 /* Category and account stay side by side in the transaction form on phones. */
 .form-grid.tx-pair { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:12px; }
+/* An error under one field must not move the other one. */
+.form-grid.tx-pair > label { align-content:start; }
 .form-grid.tx-pair [data-slot="select-trigger"] { width:100%; min-width:0; }
