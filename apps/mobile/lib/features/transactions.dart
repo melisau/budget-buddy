@@ -239,6 +239,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   '${categoryLabel('${t['category']}')} · ${shortDate('${t['transactionDate']}')}',
               amount: t['amount'] as num,
               isIncome: t['type'] == 'income',
+              currency: '${t['currency'] ?? 'TRY'}',
               onTap: () => t['isTransfer'] == true
                   ? _transfer(t)
                   : showEditTransaction(context, t),
