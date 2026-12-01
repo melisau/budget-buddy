@@ -27,6 +27,7 @@ const texts: Record<string, readonly [tr: string, de: string]> = {
   "Check the wish details and URL.": ["Dilek bilgilerini ve bağlantıyı kontrol et.", "Prüfe die Angaben und den Link."],
   "Check the transfer fields.": ["Transfer alanlarını kontrol et.", "Prüfe die Felder der Überweisung."],
   "Check the initial balance.": ["Başlangıç bakiyesini kontrol et.", "Prüfe den Anfangssaldo."],
+  "Choose an account in your main currency.": ["Ana para biriminde bir hesap seç.", "Wähle ein Konto in deiner Hauptwährung."],
   "Check the currency.": ["Para birimini kontrol et.", "Prüfe die Währung."],
   "Check the account type.": ["Hesap türünü kontrol et.", "Prüfe den Kontotyp."],
   "Check the account name.": ["Hesap adını kontrol et.", "Prüfe den Kontonamen."],

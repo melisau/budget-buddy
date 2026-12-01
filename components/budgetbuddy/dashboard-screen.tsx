@@ -31,7 +31,7 @@ type DashboardData = {
 
   hasGoals: boolean;
 
-  filters: { month: string; scope: string; accountId: string; currency: Currency; accounts: { id: string; name: string; currency: Currency }[]; familyGroups: { id: string; name: string }[]; currencies: Currency[] };
+  filters: { month: string; scope: string; accountId: string; currency: Currency; defaultCurrency?: Currency; accounts: { id: string; name: string; currency: Currency }[]; familyGroups: { id: string; name: string }[]; currencies: Currency[] };
 
   summary: { balance: number; income: number; expenses: number; savingsRate: number };
 
@@ -57,7 +57,7 @@ export function DashboardScreen({ go }: { go: Navigate }) {
 
   const { language } = useContext(LanguageContext);
 
-  const [view, setView] = useState<DashboardView>({ month: currentMonth, scope: "personal", accountId: "all", currency: "TRY" });
+  const [view, setView] = useState<Omit<DashboardView, "currency"> & { currency: Currency | "" }>({ month: currentMonth, scope: "personal", accountId: "all", currency: "" });
 
   const { month, scope, accountId, currency } = view;
 
@@ -77,7 +77,9 @@ export function DashboardScreen({ go }: { go: Navigate }) {
 
     const controller = new AbortController();
 
-    const params = new URLSearchParams({ month, scope, account: accountId, currency });
+    const params = new URLSearchParams({ month, scope, account: accountId });
+      // Empty until one is chosen: the server starts with the user's currency.
+      if (currency) params.set("currency", currency);
 
     void fetch(`/api/dashboard?${params}`, { cache: "no-store", signal: controller.signal }).then(async (response) => {
 
@@ -91,9 +93,9 @@ export function DashboardScreen({ go }: { go: Navigate }) {
 
       setData(payload);
 
-      if (payload.filters.accountId !== accountId || payload.filters.currency !== currency) {
+      if (payload.filters.accountId !== accountId || (currency && payload.filters.currency !== currency)) {
 
-        setView((previous) => ({ ...previous, accountId: payload.filters.accountId, currency: payload.filters.currency }));
+        setView((previous) => ({ ...previous, accountId: payload.filters.accountId, currency: previous.currency && payload.filters.currency }));
 
       }
 
@@ -105,7 +107,9 @@ export function DashboardScreen({ go }: { go: Navigate }) {
 
   if (loading && !data) return <DashboardSkeleton />;
 
-  const money = (amount: number) => formatCurrency(amount, data?.filters.currency ?? currency);
+  const shownCurrency = data?.filters.currency ?? (currency || "TRY");
+
+  const money = (amount: number) => formatCurrency(amount, shownCurrency);
 
   const monthLabel = months.find((item) => item.value === month)?.label ?? month;
 
@@ -116,7 +120,7 @@ export function DashboardScreen({ go }: { go: Navigate }) {
 
     {data && !data.hasGoals && data.filters.accounts.length === 0 && data.recent.length === 0 && <div className="mb-5 rounded-2xl bg-gradient-to-r from-[var(--c-s-172340)] to-[var(--c-s-344d99)] p-6 text-white sm:p-8"><span className="text-xs font-bold uppercase tracking-widest text-[var(--c-t-b9c5ff)]">{language === "tr" ? "İlk adım" : localized("First step")}</span><h2 className="mt-2 text-2xl font-bold">{language === "tr" ? "İlk hedefinle başla" : localized("Start with your first goal")}</h2><p className="mt-2 max-w-xl text-sm leading-6 text-[var(--c-t-d7dff3)]">{language === "tr" ? "Banka hesabı bağlamana veya eski harcamalarını girmene gerek yok. Bir hedef seç, tutarını yaz ve ilerlemeni takip et." : localized("No bank account or past spending required. Pick a goal and start tracking progress.")}</p><Link href="/goals?create=1" className="mt-5 inline-flex rounded-xl bg-[var(--c-s-ffffff)] px-5 py-2.5 text-sm font-bold text-[var(--c-t-263b8f)] hover:bg-[var(--c-s-eef0ff)]">{language === "tr" ? "Hedefimi oluştur" : localized("Create my goal")}</Link></div>}
 
-    <DashboardViewControls view={view} onChange={(next) => { if (next.month !== month || next.scope !== scope || next.accountId !== accountId || next.currency !== currency) { setLoading(true); setView(next); } }} filters={data?.filters} months={months} />
+    <DashboardViewControls view={{ ...view, currency: shownCurrency }} onChange={(next) => { if (next.month !== month || next.scope !== scope || next.accountId !== accountId || next.currency !== shownCurrency) { setLoading(true); setView(next); } }} filters={data?.filters} months={months} />
 
     {error && <p className="form-error" role="alert">{error}</p>}
 

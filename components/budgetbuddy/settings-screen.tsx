@@ -30,7 +30,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { SubscriptionCard } from "@/components/billing/subscription-card";
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { localized } from "@/lib/i18n/localized";
+import { localized, germanOr } from "@/lib/i18n/localized";
 
 export function SettingsScreen() {
 
@@ -82,7 +82,7 @@ export function SettingsScreen() {
 
   useEffect(() => { const timeout = window.setTimeout(() => void loadPreferences(), 0); return () => window.clearTimeout(timeout); }, [loadPreferences]);
 
-  const saveCurrency = async (value: string) => { const previous = currency; setCurrency(value); setSavingCurrency(true); try { const response = await fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currency: value }) }); if (!response.ok) throw new Error(); toast.success(t("Currency updated.")); } catch { setCurrency(previous); toast.error(t("Unable to update account preferences.")); } finally { setSavingCurrency(false); } };
+  const saveCurrency = async (value: string) => { if (value === currency || !window.confirm(tr ? `Ana para birimin ${value} olsun mu? Bütçe, hedef ve düzenli ödeme tutarların çevrilmez; aynı sayılar ${value} olarak görünür. Hesapların ve işlemlerin değişmez.` : germanOr(`Hauptwährung auf ${value} ändern? Budgets, Ziele und regelmäßige Zahlungen werden nicht umgerechnet; dieselben Zahlen erscheinen in ${value}. Konten und Transaktionen bleiben unverändert.`, `Change your main currency to ${value}? Budgets, goals and recurring payments are not converted; the same numbers appear in ${value}. Your accounts and transactions do not change.`))) return; const previous = currency; setCurrency(value); setSavingCurrency(true); try { const response = await fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currency: value }) }); if (!response.ok) throw new Error(); toast.success(t("Currency updated.")); } catch { setCurrency(previous); toast.error(t("Unable to update account preferences.")); } finally { setSavingCurrency(false); } };
 
   const exportData = async () => { setExporting(true); try { const response = await fetch("/api/transactions/export?scope=all"); if (!response.ok) throw new Error(); const url = URL.createObjectURL(await response.blob()); const link = document.createElement("a"); link.href = url; link.download = "budgetbuddy-transactions.csv"; link.click(); link.remove(); URL.revokeObjectURL(url); } catch { toast.error(language === "tr" ? "Veriler dışa aktarılamadı." : localized("Unable to export data.")); } finally { setExporting(false); } };
 

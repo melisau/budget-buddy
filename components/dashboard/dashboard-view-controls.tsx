@@ -11,7 +11,7 @@ import { localized } from "@/lib/i18n/localized";
 export type DashboardView = { month: string; scope: string; accountId: string; currency: Currency };
 type Account = { id: string; name: string; currency: Currency };
 const symbols: Record<Currency, string> = { TRY: "₺", EUR: "€", USD: "$", GBP: "£" };
-type Filters = { accounts: Account[]; familyGroups: { id: string; name: string }[]; currencies: Currency[] };
+type Filters = { accounts: Account[]; familyGroups: { id: string; name: string }[]; currencies: Currency[]; defaultCurrency?: Currency };
 
 export function DashboardViewControls({ view, onChange, filters, months }: { view: DashboardView; onChange: (view: DashboardView) => void; filters?: Filters; months: { value: string; label: string }[] }) {
   const t = useT();
@@ -23,7 +23,7 @@ export function DashboardViewControls({ view, onChange, filters, months }: { vie
   const [retry, setRetry] = useState(0);
   const monthIndex = months.findIndex((item) => item.value === view.month);
   const draftIndex = months.findIndex((item) => item.value === draft.month);
-  const initial: DashboardView = { month: months[0].value, scope: "personal", accountId: "all", currency: "TRY" };
+  const initial: DashboardView = { month: months[0].value, scope: "personal", accountId: "all", currency: filters?.defaultCurrency ?? "TRY" };
   const changed = draft.month !== initial.month || draft.scope !== initial.scope || draft.accountId !== initial.accountId || draft.currency !== initial.currency;
   const scopeName = view.scope === "personal" ? t("Personal") : filters?.familyGroups.find((group) => `family:${group.id}` === view.scope)?.name ?? t("Family Group");
   const accountName = view.accountId === "all" ? t("All accounts") : t(filters?.accounts.find((account) => account.id === view.accountId)?.name ?? t("Account"));

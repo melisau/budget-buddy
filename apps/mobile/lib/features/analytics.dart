@@ -38,11 +38,13 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
   bool _allCategories = false;
   String _scope = 'personal';
   String _account = 'all';
-  String _currency = 'TRY';
+
+  /// Null until one is chosen: the server starts with the user's currency.
+  String? _currency;
   Map<String, dynamic>? _last;
 
   String get _path =>
-      'analytics?${Uri(queryParameters: {'period': '$_period', 'month': _month, 'scope': _scope, 'account': _account, 'currency': _currency}).query}';
+      'analytics?${Uri(queryParameters: {'period': '$_period', 'month': _month, 'scope': _scope, 'account': _account, 'currency': ?_currency}).query}';
 
   String _monthName(String month) =>
       DateFormat('MMMM yyyy', I18n.locale).format(DateTime.parse('$month-01'));
@@ -121,7 +123,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         onPressed: () => _pickView(accounts, groups, filters),
         icon: const Icon(Icons.tune, size: 19),
         label: Text(
-          '$scope · $account · $_currency',
+          '$scope · $account · ${filters['currency']}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -134,7 +136,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     List<Map<String, dynamic>> groups,
     Map<String, dynamic> filters,
   ) async {
-    var scope = _scope, account = _account, currency = _currency;
+    var scope = _scope, account = _account;
+    var currency = _currency ?? '${filters['currency']}';
     final apply = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,

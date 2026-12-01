@@ -31,28 +31,30 @@ function shiftMonth(month: string, by: number) {
 
 export function AnalyticsScreen() {
   const t = useT(); const { language } = useContext(LanguageContext); const tr = language === "tr"; const locale = localeOf(language);
-  const [period, setPeriod] = useState<string>("1"); const [month, setMonth] = useState(currentMonth); const [scope, setScope] = useState("personal"); const [accountId, setAccountId] = useState("all"); const [currency, setCurrency] = useState<Currency>("TRY");
+  const [period, setPeriod] = useState<string>("1"); const [month, setMonth] = useState(currentMonth); const [scope, setScope] = useState("personal"); const [accountId, setAccountId] = useState("all"); const [currency, setCurrency] = useState<Currency | "">("");
   const [data, setData] = useState<AnalyticsData | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null);
   const [show, setShow] = useState<FlowShow>("all");
   const [allCategories, setAllCategories] = useState(false);
   const dataVersion = useFinanceDataVersion();
   useEffect(() => {
     const controller = new AbortController();
-    const params = new URLSearchParams({ period, month, scope, account: accountId, currency });
+    const params = new URLSearchParams({ period, month, scope, account: accountId });
+    // Empty until one is chosen: the server starts with the user's currency.
+    if (currency) params.set("currency", currency);
     void fetch(`/api/analytics?${params}`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const payload = await response.json() as AnalyticsData & { error?: string };
         if (!response.ok) throw new Error(payload.error);
         setData(payload); setError(null);
         if (payload.filters.accountId !== accountId) setAccountId(payload.filters.accountId);
-        if (payload.filters.currency !== currency) setCurrency(payload.filters.currency);
+        if (currency && payload.filters.currency !== currency) setCurrency(payload.filters.currency);
       })
       .catch((reason) => { if (!(reason instanceof DOMException && reason.name === "AbortError")) setError(tr ? "Analizler yüklenemedi." : localized("Unable to load analytics.")); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [accountId, currency, month, period, scope, tr, dataVersion]);
 
-  const shown = data?.filters.currency ?? currency;
+  const shown = data?.filters.currency ?? (currency || "TRY");
   const money = (value: number) => formatCurrency(value, shown, language);
   const compact = (value: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
   const percent = (value: number, digits = 0) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: digits }).format(value);
@@ -122,7 +124,7 @@ export function AnalyticsScreen() {
       <div className="analytics-selects">
         <Select value={scope} onValueChange={(value) => { setScope(value); setAccountId("all"); }}><SelectTrigger aria-label={t("Scope")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="personal">{t("Personal")}</SelectItem>{data?.filters.familyGroups.map((group) => <SelectItem value={`family:${group.id}`} key={group.id}>{group.name}</SelectItem>)}</SelectContent></Select>
         <Select value={accountId} onValueChange={(value) => { setAccountId(value); const selected = data?.filters.accounts.find((account) => account.id === value); if (selected) setCurrency(selected.currency); }}><SelectTrigger aria-label={t("Account")}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{t("All accounts")}</SelectItem>{data?.filters.accounts.map((account) => <SelectItem value={account.id} key={account.id}>{t(account.name)} · {account.currency}</SelectItem>)}</SelectContent></Select>
-        <Select value={currency} disabled={accountId !== "all"} onValueChange={(value) => setCurrency(value as Currency)}><SelectTrigger aria-label={t("Currency")}><SelectValue /></SelectTrigger><SelectContent>{(data?.filters.currencies ?? ["TRY", "EUR", "USD", "GBP"]).map((item) => <SelectItem value={item} key={item}>{item}</SelectItem>)}</SelectContent></Select>
+        <Select value={shown} disabled={accountId !== "all"} onValueChange={(value) => setCurrency(value as Currency)}><SelectTrigger aria-label={t("Currency")}><SelectValue /></SelectTrigger><SelectContent>{(data?.filters.currencies ?? ["TRY", "EUR", "USD", "GBP"]).map((item) => <SelectItem value={item} key={item}>{item}</SelectItem>)}</SelectContent></Select>
       </div>
     </div>
     {error && <p className="form-error" role="alert">{error}</p>}
