@@ -1,19 +1,19 @@
 import { z } from "zod";
-import { parseAmountInput } from "@/lib/finance/amount";
+import { isRealDate, parseAmountInput, toMoney } from "@/lib/finance/amount";
 
 export const transactionSchema = z.object({
   type: z.enum(["income", "expense"]),
-  amount: z.coerce.number().positive("Amount must be greater than zero."),
+  amount: z.coerce.number().transform(toMoney).pipe(z.number().positive("Amount must be greater than zero.")),
   title: z.string().trim().min(2, "Enter a short description.").max(160, "Description can contain at most 160 characters."),
   category: z.string().min(1, "Choose a category."),
   account: z.string().optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date."),
+  date: z.string().refine(isRealDate, "Choose a valid date."),
   note: z.string().trim().max(500, "Note can contain at most 500 characters.").optional(),
 });
 
 /** The web form: the amount is typed text such as 1.250,50. The API takes numbers. */
 export const transactionFormSchema = transactionSchema.extend({
-  amount: z.preprocess((value) => (typeof value === "string" ? parseAmountInput(value) : value), z.number().positive("Amount must be greater than zero.")),
+  amount: z.preprocess((value) => (typeof value === "string" ? parseAmountInput(value) : value), z.number().transform(toMoney).pipe(z.number().positive("Amount must be greater than zero."))),
 });
 
 export type TransactionInput = z.infer<typeof transactionSchema>;

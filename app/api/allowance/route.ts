@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
+import { toMoney } from "@/lib/finance/amount";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 function fail(error: unknown) {
@@ -19,7 +20,7 @@ export async function PUT(request: Request) {
   try {
     const user = await requireAppUser();
     const body = await request.json() as { monthlyAmount?: unknown; savingsPercent?: unknown };
-    const monthlyAmount = Number(body.monthlyAmount);
+    const monthlyAmount = toMoney(body.monthlyAmount);
     const savingsPercent = Number(body.savingsPercent);
     if (!Number.isFinite(monthlyAmount) || monthlyAmount <= 0 || monthlyAmount > 1_000_000_000 || !Number.isInteger(savingsPercent) || savingsPercent < 0 || savingsPercent > 100) return NextResponse.json({ error: "Enter a valid monthly amount and savings percentage." }, { status: 400 });
     const { data, error } = await getSupabaseServerClient().from("allowance_plans").upsert({ user_id: user.id, monthly_amount: monthlyAmount, savings_percent: savingsPercent }).select("monthly_amount, savings_percent").single();

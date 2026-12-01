@@ -2,7 +2,7 @@
 
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Camera, Check } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ProfileAvatar } from "./profile-avatar";
 import { avatarIcons, type AvatarIcon, type ProfileAvatarData } from "@/lib/profile/avatar";
 import { notifyFinanceDataChanged } from "@/lib/finance/data-events";

@@ -2,7 +2,7 @@
 
 import { useCallback, useContext, useEffect, useState } from "react";
 import { CakeSlice, CalendarDays, Check, CircleHelp, Copy, Ellipsis, ExternalLink, EyeOff, Gift, House, Link2, Link2Off, MessageCircle, Palette, Pencil, Plus, Share2, Snowflake, Sparkles, Star, Trash2, Users, type LucideIcon } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";

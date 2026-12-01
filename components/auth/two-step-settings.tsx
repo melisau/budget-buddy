@@ -2,7 +2,7 @@
 
 import { useCallback, useContext, useEffect, useState, type FormEvent } from "react";
 import { ChevronRight, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { LanguageContext } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";

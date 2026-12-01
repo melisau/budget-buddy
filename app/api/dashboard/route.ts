@@ -4,6 +4,7 @@ import { materializeDueRecurringSafely } from "@/lib/finance/recurring-service";
 import { calculateSavingsRate } from "@/lib/finance/calculations";
 import { createServerTiming } from "@/lib/observability/server-timing";
 import { fetchAllRows } from "@/lib/supabase/query";
+import { todayInIstanbul } from "@/lib/notifications/rules";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Currency } from "@/types/finance";
 
@@ -65,8 +66,8 @@ export async function GET(request: Request) {
     const user = await timing.measure("auth", requireAppUser);
     await timing.measure("recurring", () => materializeDueRecurringSafely(user));
     const params = new URL(request.url).searchParams;
-    const requestedMonth = params.get("month") ?? new Date().toISOString().slice(0, 7);
-    const month = monthPattern.test(requestedMonth) ? requestedMonth : new Date().toISOString().slice(0, 7);
+    const requestedMonth = params.get("month") ?? todayInIstanbul().slice(0, 7);
+    const month = monthPattern.test(requestedMonth) ? requestedMonth : todayInIstanbul().slice(0, 7);
     const scope = params.get("scope") ?? "personal";
     const requestedCurrency = params.get("currency") as Currency | null;
     const currency: Currency = requestedCurrency && currencies.includes(requestedCurrency) ? requestedCurrency : "TRY";

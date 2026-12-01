@@ -598,6 +598,7 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
       accounts.add({
         'id': _account,
         'name': widget.existing?['accountName'] ?? i18n.t('Hesap'),
+        'currency': widget.existing?['currency'],
       });
     }
     // A category outside this list must be chosen again before saving.
@@ -605,6 +606,12 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
         !categories.any((c) => '${c['id']}' == _category)) {
       _category = null;
     }
+    final currency =
+        accounts
+            .where((a) => '${a['id']}' == _account)
+            .firstOrNull?['currency'] ??
+        'TRY';
+    final symbol = currencySymbol('$currency');
     return Form(
       key: _form,
       child: Column(
@@ -679,7 +686,7 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                           decoration: InputDecoration(
                             errorMaxLines: 3,
                             labelText: i18n.t('Tutar'),
-                            prefixText: '₺ ',
+                            prefixText: '$symbol ',
                           ),
                           validator: (v) {
                             final amount = parseAmount(v ?? '');
@@ -739,7 +746,8 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                           ),
                         ),
                     ],
-                    onChanged: (v) => _account = v,
+                    // The amount shows the account's currency.
+                    onChanged: (v) => setState(() => _account = v),
                   ),
                   const SizedBox(height: 8),
                   TextButton.icon(

@@ -2,7 +2,7 @@
 
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Ellipsis, Pencil, Trash2, Wallet } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { LanguageContext } from "@/components/providers/language-provider";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";

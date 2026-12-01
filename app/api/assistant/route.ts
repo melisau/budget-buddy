@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
 import { listTransactionData } from "@/lib/finance/transaction-data";
 import { buildAssistantSummary } from "@/lib/finance/assistant-summary";
+import { todayInIstanbul } from "@/lib/notifications/rules";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
     ]);
     if (historyResult.error) throw new Error(`Unable to load conversation context: ${historyResult.error.message}`);
     // Only an anonymous aggregate leaves the server: no titles, notes or accounts.
-    const summary = buildAssistantSummary(data.transactions.filter((item) => !item.transfer_group_id));
+    const summary = buildAssistantSummary(data.transactions.filter((item) => !item.transfer_group_id), todayInIstanbul());
     const selectedLanguageName = language === "tr" ? "Turkish" : language === "de" ? "German" : "English";
     const { apiKey, model } = getGroqConfiguration();
     if (!apiKey) {

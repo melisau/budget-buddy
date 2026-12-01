@@ -705,7 +705,7 @@ class _RecurringFormState extends State<RecurringForm> {
   @override
   Widget build(BuildContext context) {
     final groups = rows(widget.data['familyGroups']);
-    final none = tx('Hesap yok', 'No account', 'Kein Konto');
+    final none = tx('Varsayılan hesap', 'Default account', 'Standardkonto');
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,

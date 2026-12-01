@@ -3,7 +3,7 @@
 import { useContext, useEffect, useState } from "react";
 import { useFinanceDataVersion } from "@/lib/finance/data-events";
 import { CheckCircle2, Ellipsis, Pencil, Plus, Target, Trash2, Users } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
 import { formatCurrency } from "@/lib/finance/currency";
 import type { Currency } from "@/types/finance";

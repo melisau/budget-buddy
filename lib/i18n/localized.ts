@@ -1,4 +1,4 @@
-import { de } from "@/lib/i18n/de";
+import { de } from "./de.ts";
 
 export type Language = "en" | "tr" | "de";
 export const LANGUAGES: readonly Language[] = ["en", "tr", "de"];
@@ -11,6 +11,7 @@ export function isLanguage(value: unknown): value is Language {
 // before its children, so helpers below can be called without a hook.
 let current: Language = "en";
 export function setCurrentLanguage(language: Language) { current = language; }
+export function currentLanguage(): Language { return current; }
 
 /** An English UI text in the reader's language when it is not Turkish (Turkish texts are written inline). */
 export function localized(english: string, language: Language = current): string {

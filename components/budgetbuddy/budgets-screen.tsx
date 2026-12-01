@@ -2,7 +2,7 @@
 
 import { useCallback, useContext, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, CopyPlus, Ellipsis, Pencil, PiggyBank, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useFinanceDataVersion } from "@/lib/finance/data-events";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
 import { AmountInput } from "@/components/ui/amount-input";

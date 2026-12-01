@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
+import { toMoney } from "@/lib/finance/amount";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 type Context = { params: Promise<{ budgetId: string }> };
@@ -29,7 +30,7 @@ export async function PATCH(request: Request, context: Context) {
     const { budgetId } = await context.params;
     await requireOwnedBudget(user.id, budgetId);
     const input = await request.json() as BudgetInput;
-    const amountLimit = Number(input.amountLimit);
+    const amountLimit = toMoney(input.amountLimit);
     const categoryId = typeof input.categoryId === "string" ? input.categoryId : "";
     if (!categoryId || !Number.isFinite(amountLimit) || amountLimit <= 0) {
       return NextResponse.json({ error: "Choose a category and valid amount." }, { status: 400 });

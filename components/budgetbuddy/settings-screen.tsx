@@ -19,7 +19,7 @@ import { useAuthUser, signOut } from "@/components/providers/auth-provider";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 import { LanguageContext, useT } from "@/components/providers/language-provider";
 

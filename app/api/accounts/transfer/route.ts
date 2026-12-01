@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
+import { isRealDate, toMoney } from "@/lib/finance/amount";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -8,8 +9,8 @@ export async function POST(request: Request) {
     const body = await request.json() as Record<string, unknown>;
     const fromAccountId = typeof body.fromAccountId === "string" ? body.fromAccountId : "";
     const toAccountId = typeof body.toAccountId === "string" ? body.toAccountId : "";
-    const amount = Number(body.amount); const receivedAmount = Number(body.receivedAmount ?? body.amount);
-    const date = typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : "";
+    const amount = toMoney(body.amount); const receivedAmount = toMoney(body.receivedAmount ?? body.amount);
+    const date = typeof body.date === "string" && isRealDate(body.date) ? body.date : "";
     if (!fromAccountId || !toAccountId || fromAccountId === toAccountId || !Number.isFinite(amount) || amount <= 0 || !Number.isFinite(receivedAmount) || receivedAmount <= 0 || !date) return NextResponse.json({ error: "Check the transfer fields." }, { status: 400 });
     const supabase = getSupabaseServerClient();
     const [{ data: accounts, error: accountsError }, categoriesResult] = await Promise.all([

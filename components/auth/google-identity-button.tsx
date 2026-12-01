@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { LanguageContext } from "@/components/providers/language-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createNoncePair, googleIdentityClientId, isTrustedWebActivity } from "@/lib/auth/google-identity";
 
@@ -40,6 +41,7 @@ export function GoogleIdentityButton({ redirectTo, mode, onUnavailable, onError 
   onUnavailable: () => void;
   onError: (message: string) => void;
 }) {
+  const { language } = useContext(LanguageContext);
   const container = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const callbacks = useRef({ onUnavailable, onError });
@@ -65,9 +67,10 @@ export function GoogleIdentityButton({ redirectTo, mode, onUnavailable, onError 
             window.location.assign(redirectTo);
           },
         });
+        container.current.replaceChildren();
         id.renderButton(container.current, {
           type: "standard", theme: "outline", size: "large", shape: "rectangular",
-          text: mode === "sign-up" ? "signup_with" : "continue_with", locale: "tr",
+          text: mode === "sign-up" ? "signup_with" : "continue_with", locale: language,
           width: Math.min(container.current.offsetWidth || 400, 400),
         });
         setReady(true);
@@ -76,7 +79,7 @@ export function GoogleIdentityButton({ redirectTo, mode, onUnavailable, onError 
       }
     })();
     return () => { cancelled = true; };
-  }, [redirectTo, mode]);
+  }, [redirectTo, mode, language]);
 
   return <div ref={container} className="flex min-h-[44px] w-full justify-center" aria-busy={!ready} />;
 }

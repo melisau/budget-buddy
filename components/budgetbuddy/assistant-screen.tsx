@@ -3,6 +3,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, Mic, Plus, Send, Sparkles, Trash2 } from "lucide-react";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
+import { todayInIstanbul } from "@/lib/notifications/rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -63,7 +64,7 @@ function transactionDraftFromSpeech(transcript: string, turkish: boolean): Voice
     .replace(/\b(₺|tl|try|lira|eur|euro|usd|dolar)\b/gi, "")
     .trim() || (turkish ? "Sesli işlem" : localized("Voice transaction"));
 
-  return { type: turkish && /gelir/.test(normalized) || !turkish && /income/.test(normalized) ? "income" : "expense", amount, title, date: new Date().toISOString().slice(0, 10) };
+  return { type: turkish && /gelir/.test(normalized) || !turkish && /income/.test(normalized) ? "income" : "expense", amount, title, date: todayInIstanbul() };
 }
 
 export function AssistantScreen() {

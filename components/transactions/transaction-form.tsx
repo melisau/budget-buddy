@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { notifyFinanceDataChanged } from "@/lib/finance/data-events";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RequiredMark } from "@/components/ui/required-mark";
@@ -15,9 +15,11 @@ import { LanguageContext, useT } from "@/components/providers/language-provider"
 import { titleForCategory } from "@/lib/finance/auto-title";
 import { matchCategoryRule, type CategoryRule } from "@/lib/finance/category-rules";
 import type { StoredTransaction, TransactionOption } from "@/types/finance";
+import { todayInIstanbul } from "@/lib/notifications/rules";
 import { localized } from "@/lib/i18n/localized";
 
 const NO_ACCOUNT = "none";
+const currencySymbols = { TRY: "₺", EUR: "€", USD: "$", GBP: "£" } as const;
 /** Default category names shown first among the category chips. */
 const QUICK_CATEGORIES = {
   expense: ["Groceries", "Dining", "Transport", "Utilities", "Entertainment", "Shopping"],
@@ -58,7 +60,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
       title: transaction?.title ?? initialDraft?.title ?? "",
       category: transaction?.categoryId ?? "",
       account: transaction?.accountId ?? "",
-      date: transaction?.transactionDate ?? initialDraft?.date ?? new Date().toISOString().slice(0, 10),
+      date: transaction?.transactionDate ?? initialDraft?.date ?? todayInIstanbul(),
       note: transaction?.note ?? initialDraft?.note ?? "",
     },
   });
@@ -171,6 +173,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
     form.setValue("category", rule.categoryId, { shouldValidate: true });
     setPickedByRule(true);
   }
+  const accountCurrency = accounts.find((item) => item.id === account)?.currency ?? (account === transaction?.accountId ? transaction?.currency : undefined) ?? "TRY";
   const availableCategories = categories.filter((item) => !item.type || item.type === type);
   // Every category is a chip; the most common ones come first.
   const quickCategories = QUICK_CATEGORIES[type]
@@ -218,7 +221,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
       <div className="form-grid tx-pair tx-amount-title">
       <label>
         <span className="field-label">{tr ? "Tutar" : localized("Amount")}<RequiredMark /></span>
-        <Input inputMode="decimal" placeholder="₺0.00" {...form.register("amount")} aria-invalid={!!form.formState.errors.amount} />
+        <Input inputMode="decimal" placeholder={`${currencySymbols[accountCurrency]} 0,00`} {...form.register("amount")} aria-invalid={!!form.formState.errors.amount} />
         {form.formState.errors.amount && <small className="field-error">{errorText("amount")}</small>}
       </label>
       <label>
@@ -246,7 +249,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
           {tr ? "Hesap (isteğe bağlı)" : localized("Account (optional)")}
           <Select onValueChange={(value) => { const next = value === NO_ACCOUNT ? "" : value; setAccount(next); form.setValue("account", next, { shouldValidate: true }); }} value={account || NO_ACCOUNT}>
             <SelectTrigger aria-invalid={!!form.formState.errors.account}><SelectValue placeholder={tr ? "Hesap seç" : localized("Select account")} /></SelectTrigger>
-            <SelectContent><SelectItem value={NO_ACCOUNT}>{tr ? "Hesap yok" : localized("No account")}</SelectItem>{accounts.map((item) => <SelectItem value={item.id} key={item.id}>{t(item.name)}</SelectItem>)}</SelectContent>
+            <SelectContent><SelectItem value={NO_ACCOUNT}>{tr ? "Varsayılan hesap" : localized("Default account")}</SelectItem>{accounts.map((item) => <SelectItem value={item.id} key={item.id}>{t(item.name)}</SelectItem>)}</SelectContent>
           </Select>
           {form.formState.errors.account && <small className="field-error">{errorText("account")}</small>}
       </label>
