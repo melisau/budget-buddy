@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     if (familyId && !familyGroups.some((group) => group.id === familyId)) throw new AccessError("Family group not found.", 404);
     const transactionResult = await fetchAllRows<Transaction>(() => {
       const query = supabase.from("transactions").select("id, title, type, amount, transaction_date, account_id, account:accounts(id, name, currency), category:categories(id, name)");
-      return (familyId ? query.eq("family_group_id", familyId) : query.eq("user_id", user.id).is("family_group_id", null)).order("transaction_date", { ascending: false });
+      return (familyId ? query.eq("family_group_id", familyId) : query.eq("user_id", user.id).is("family_group_id", null)).is("transfer_group_id", null).order("transaction_date", { ascending: false });
     });
     if (transactionResult.error) throw transactionResult.error;
     const allTransactions = transactionResult.data;

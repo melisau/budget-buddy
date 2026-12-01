@@ -5,8 +5,8 @@ import { ChevronLeft, ChevronRight, CopyPlus, Ellipsis, Pencil, PiggyBank, Plus,
 import { toast } from "sonner";
 import { useFinanceDataVersion } from "@/lib/finance/data-events";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -146,7 +146,7 @@ export function BudgetsScreen() {
           {form.budget ? <span className="budget-fixed"><CategoryIcon name={form.budget.categoryName} />{t(form.budget.categoryName)}</span>
             : <div className="budget-choices" role="group" aria-label={t("Category")}>{free.map((category) => <button type="button" key={category.id} aria-pressed={form.categoryId === category.id} onClick={() => setForm({ ...form, categoryId: category.id })}><CategoryIcon name={category.name} />{t(category.name)}</button>)}</div>}
         </div>
-        <label className="grid gap-1 text-sm font-semibold"><span className="field-label">{t("Monthly limit")}<RequiredMark /></span><Input type="number" inputMode="decimal" min="0.01" step="0.01" required value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} /></label>
+        <label className="grid gap-1 text-sm font-semibold"><span className="field-label">{t("Monthly limit")}<RequiredMark /></span><AmountInput required value={form.amount} onValue={(value) => setForm({ ...form, amount: value })} /></label>
         <Button type="submit" disabled={busy || !form.categoryId || !(Number(form.amount) > 0)}>{busy ? t("Saving…") : form.budget ? t("Save changes") : t("Create budget")}</Button>
       </form>}
     </DialogContent></Dialog>

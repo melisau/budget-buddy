@@ -4,9 +4,9 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { Ellipsis, Pencil, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { LanguageContext } from "@/components/providers/language-provider";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { BudgetBar } from "@/components/budgetbuddy/budget-bar";
 import { budgetPace } from "@/lib/finance/budget-pace";
@@ -110,7 +110,7 @@ export function TotalBudgetCard({ month }: { month: string }) {
       <DialogContent>
         <DialogHeader><DialogTitle>{tr ? "Genel aylık bütçe" : localized("Overall monthly budget")}</DialogTitle><DialogDescription>{tr ? "Bu ay tüm kategorilerde en fazla ne kadar harcamak istiyorsun?" : localized("How much do you want to spend at most this month, across all categories?")}</DialogDescription></DialogHeader>
         <form className="grid gap-4" onSubmit={(event) => void save(event)}>
-          <label className="grid gap-1 text-sm font-semibold"><span className="field-label">{tr ? "Aylık üst sınır" : localized("Monthly limit")}<RequiredMark /></span><Input type="number" inputMode="decimal" min="1" step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} autoFocus /></label>
+          <label className="grid gap-1 text-sm font-semibold"><span className="field-label">{tr ? "Aylık üst sınır" : localized("Monthly limit")}<RequiredMark /></span><AmountInput required value={amount} onValue={setAmount} autoFocus /></label>
           {data.income > 0 && <Button type="button" variant="outline" onClick={() => setAmount(String(Math.round(data.income)))}>{tr ? `Gelirim kadar: ${money(data.income)}` : germanOr(`So viel wie mein Einkommen: ${money(data.income)}`, `Same as income: ${money(data.income)}`)}</Button>}
           <Button type="submit" disabled={busy || !(Number(amount) > 0)}>{busy ? "…" : tr ? "Kaydet" : localized("Save")}</Button>
         </form>

@@ -3,6 +3,7 @@ import { AccessError, requireAppUser } from "@/lib/auth/authorization";
 import { getBudgetStatus, calculateBudgetUsage } from "@/lib/finance/calculations";
 import { fetchAllRows } from "@/lib/supabase/query";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { countsForBudget, type BudgetRow } from "@/lib/finance/total-budget-math";
 import { ensureDefaultCategories } from "@/lib/finance/default-categories";
 
 type BudgetInput = {
@@ -87,9 +88,9 @@ export async function GET(request: Request) {
     const earliestStart = budgets?.reduce<string | null>((earliest, budget) =>
       !earliest || budget.start_date < earliest ? budget.start_date : earliest, null) ?? null;
     const { data: expenses, error: expensesError } = earliestStart
-      ? await fetchAllRows<{ category_id: string; amount: number | string; transaction_date: string }>(() => supabase
+      ? await fetchAllRows<BudgetRow & { category_id: string; amount: number | string; transaction_date: string }>(() => supabase
         .from("transactions")
-        .select("id, category_id, amount, transaction_date")
+        .select("id, category_id, amount, transaction_date, transfer_group_id, account:accounts(currency)")
         .eq("user_id", user.id)
         .is("family_group_id", null)
         .eq("type", "expense")
@@ -100,7 +101,8 @@ export async function GET(request: Request) {
 
     const summaries = (budgets ?? []).map((budget) => {
       const spent = (expenses ?? []).reduce((total, expense) => {
-        const inPeriod = expense.category_id === budget.category_id
+        const inPeriod = countsForBudget(expense, userResult.data.currency)
+          && expense.category_id === budget.category_id
           && expense.transaction_date >= budget.start_date
           && (!budget.end_date || expense.transaction_date <= budget.end_date);
         return inPeriod ? total + Number(expense.amount) : total;

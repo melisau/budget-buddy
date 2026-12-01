@@ -456,6 +456,7 @@ export const de: Record<string, string> = {
   "Choose a valid account.": "Wähle ein gültiges Konto.",
   "Choose a valid date.": "Wähle ein gültiges Datum.",
   "Note can contain at most 500 characters.": "Die Notiz darf höchstens 500 Zeichen haben.",
+  "This is a transfer: its entries in both accounts are deleted.": "Das ist eine Überweisung: Die Einträge in beiden Konten werden gelöscht.",
   "Opening balance": "Anfangssaldo",
   "Enter a valid opening balance.": "Gib einen gültigen Anfangssaldo ein.",
   "Transfer between accounts": "Überweisung zwischen Konten",

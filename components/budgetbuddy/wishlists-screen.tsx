@@ -3,6 +3,7 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { CakeSlice, CalendarDays, Check, CircleHelp, Copy, Ellipsis, ExternalLink, EyeOff, Gift, House, Link2, Link2Off, MessageCircle, Palette, Pencil, Plus, Share2, Snowflake, Sparkles, Star, Trash2, Users, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
+import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -223,7 +224,7 @@ export function WishlistsScreen() {
       {wishForm && <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void saveWish(event)}>
         <label className="grid gap-1 text-sm font-semibold sm:col-span-2"><span className="field-label">{tr ? "Dileğin" : localized("Your wish")}<RequiredMark /></span><Input value={wishForm.name} maxLength={120} required onChange={(event) => setWishForm({ ...wishForm, name: event.target.value })} placeholder={tr ? "Örn. Kulaklık" : localized("E.g. Headphones")} /></label>
         <label className="grid gap-1 text-sm font-semibold sm:col-span-2">{tr ? "Ürün bağlantısı (isteğe bağlı)" : localized("Product link (optional)")}<Input type="url" value={wishForm.productUrl} maxLength={500} onChange={(event) => setWishForm({ ...wishForm, productUrl: event.target.value })} placeholder="https://" /></label>
-        <label className="grid gap-1 text-sm font-semibold">{tr ? "Yaklaşık fiyat (isteğe bağlı)" : localized("Approximate price (optional)")}<Input type="number" inputMode="decimal" min="0.01" step="0.01" value={wishForm.price} onChange={(event) => setWishForm({ ...wishForm, price: event.target.value })} /></label>
+        <label className="grid gap-1 text-sm font-semibold">{tr ? "Yaklaşık fiyat (isteğe bağlı)" : localized("Approximate price (optional)")}<AmountInput value={wishForm.price} onValue={(value) => setWishForm({ ...wishForm, price: value })} /></label>
         <label className="grid gap-1 text-sm font-semibold">{tr ? "Not (isteğe bağlı)" : localized("Note (optional)")}<Input value={wishForm.note} maxLength={300} onChange={(event) => setWishForm({ ...wishForm, note: event.target.value })} placeholder={tr ? "Renk, beden…" : localized("Color, size…")} /></label>
         <label className="flex items-center gap-3 rounded-xl bg-[var(--c-s-f5f7fb)] p-3 text-sm font-semibold sm:col-span-2"><input type="checkbox" checked={wishForm.priority} onChange={(event) => setWishForm({ ...wishForm, priority: event.target.checked })} /><Star className="size-4 text-[var(--c-t-b45309)]" aria-hidden="true" />{tr ? "Bunu çok istiyorum" : localized("I really want this")}</label>
         <Button type="submit" disabled={busy || !wishForm.name.trim()} className="sm:col-span-2">{wishForm.itemId ? (tr ? "Kaydet" : localized("Save")) : (tr ? "Dilek ekle" : localized("Add wish"))}</Button>
