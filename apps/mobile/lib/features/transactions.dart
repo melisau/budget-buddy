@@ -289,6 +289,7 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
   final _form = GlobalKey<FormState>();
   final _amount = TextEditingController();
   final _title = TextEditingController();
+  final _note = TextEditingController();
   String _type = 'expense';
   String? _category;
 
@@ -361,6 +362,7 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
     _type = t['type'] == 'income' ? 'income' : 'expense';
     _amount.text = amountText(t['amount'] as num);
     _title.text = '${t['title']}';
+    _note.text = t['note'] is String ? t['note'] as String : '';
     final category = '${t['categoryId'] ?? ''}';
     final account = '${t['accountId'] ?? ''}';
     _category = category.isEmpty ? null : category;
@@ -372,6 +374,7 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
   void dispose() {
     _amount.dispose();
     _title.dispose();
+    _note.dispose();
     super.dispose();
   }
 
@@ -391,10 +394,9 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
       'category': _category,
       'account': _account ?? '',
       'date': date,
+      // The API clears the note when it is empty.
+      'note': _note.text.trim(),
     };
-    // The API clears an omitted note, and the form has no note field yet.
-    final note = widget.existing?['note'];
-    if (note is String && note.isNotEmpty) body['note'] = note;
     final api = ref.read(apiProvider);
     final scan = _scan;
     if (!_editing && scan != null && _type == 'expense') {
@@ -755,6 +757,23 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
                     icon: const Icon(Icons.calendar_today, size: 18),
                     label: Text(shortDate(_date.toIso8601String())),
                   ),
+                  // A scanned receipt is stored without a note.
+                  if (_scan == null) ...[
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _note,
+                      maxLength: 500,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: i18n.tx(
+                          'Not (isteğe bağlı)',
+                          'Note (optional)',
+                          'Notiz (optional)',
+                        ),
+                        counterText: '',
+                      ),
+                    ),
+                  ],
 
                   if (_editing) ...[
                     const SizedBox(height: 8),
