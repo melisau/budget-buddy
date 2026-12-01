@@ -73,7 +73,7 @@ function splitCsvLine(line: string, delimiter: "," | ";") {
   return cells;
 }
 
-function parseAmount(value: string) {
+export function parseAmount(value: string) {
   const cleaned = value.replace(/[^0-9,.-]/g, "").replace(/(?!^)-/g, "");
 
   if (!cleaned || cleaned === "-") return Number.NaN;

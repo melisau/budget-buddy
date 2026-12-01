@@ -1,3 +1,4 @@
+import 'package:budgetbuddy/features/common.dart';
 import 'package:budgetbuddy/features/social_screens.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,5 +16,12 @@ void main() {
       'u2',
       'u4',
     ]);
+  });
+
+  test('a typed name may differ in letter case and spacing', () {
+    expect(sameTyped(' yılmaz  AİLESİ', 'Yılmaz Ailesi'), isTrue);
+    expect(sameTyped('YILMAZ AILESI', 'Yılmaz Ailesi'), isTrue);
+    expect(sameTyped('Yılmaz', 'Yılmaz Ailesi'), isFalse);
+    expect(sameTyped('', 'Yılmaz Ailesi'), isFalse);
   });
 }
