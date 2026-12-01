@@ -121,6 +121,8 @@ GoRouter _buildRouter() => GoRouter(
   redirect: (_, state) {
     final signedIn = Supabase.instance.client.auth.currentSession != null;
     final location = state.matchedLocation;
+    // A sign-up link; the screen itself decides what to do when signed in.
+    if (location == '/auth/confirm-email') return null;
     const signedOutPages = {'/sign-in', '/sign-up', '/forgot-password'};
     final atWelcome = location == '/welcome';
     if (!signedIn && !Onboarding.done) return atWelcome ? null : '/welcome';
@@ -141,6 +143,17 @@ GoRouter _buildRouter() => GoRouter(
     GoRoute(
       path: '/forgot-password',
       builder: (_, _) => const ForgotPasswordScreen(),
+    ),
+    GoRoute(
+      path: '/auth/confirm-email',
+      builder: (_, state) {
+        final token = state.uri.queryParameters['token_hash'] ?? '';
+        return ConfirmEmailScreen(
+          key: ValueKey(token),
+          token: token,
+          signedIn: Supabase.instance.client.auth.currentSession != null,
+        );
+      },
     ),
     GoRoute(path: '/two-step', builder: (_, _) => const TwoStepScreen()),
     StatefulShellRoute.indexedStack(
