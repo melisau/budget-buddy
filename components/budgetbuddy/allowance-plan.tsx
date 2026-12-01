@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useState } from "react";
 import { Pencil, PiggyBank } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

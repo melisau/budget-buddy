@@ -174,11 +174,14 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
   );
 }
 
+String currencySymbol(String currency) =>
+    const {'TRY': '₺', 'EUR': '€', 'USD': r'$', 'GBP': '£'}[currency] ??
+    currency;
+
 String money(num value, [String currency = 'TRY']) {
-  const symbols = {'TRY': '₺', 'EUR': '€', 'USD': r'$', 'GBP': '£'};
   return NumberFormat.currency(
     locale: I18n.locale,
-    symbol: symbols[currency] ?? currency,
+    symbol: currencySymbol(currency),
     decimalDigits: 2,
   ).format(value);
 }

@@ -55,7 +55,7 @@ export async function listTransactionData(user: AppUser) {
     familyIds.length
       ? fetchAllRows<TransactionRow>(() => supabase.from("transactions").select(transactionSelect).in("family_group_id", familyIds).order("transaction_date", { ascending: false }).order("created_at", { ascending: false }))
       : Promise.resolve({ data: [] as TransactionRow[], error: null }),
-    supabase.from("accounts").select("id, name").eq("user_id", user.id).is("archived_at", null).order("name"),
+    supabase.from("accounts").select("id, name, currency").eq("user_id", user.id).is("archived_at", null).order("name"),
     supabase.from("categories").select("id, name, type").eq("user_id", user.id).order("name"),
   ]);
 
@@ -100,7 +100,7 @@ export async function listTransactionPage(user: AppUser, page: PageQuery) {
       p_before_id: page.cursor?.id ?? null,
       p_query: page.query,
     }),
-    supabase.from("accounts").select("id, name").eq("user_id", user.id).is("archived_at", null).order("name"),
+    supabase.from("accounts").select("id, name, currency").eq("user_id", user.id).is("archived_at", null).order("name"),
     supabase.from("categories").select("id, name, type").eq("user_id", user.id).order("name"),
   ]);
   const failed = rowsResult.error ?? accountsResult.error ?? categoriesResult.error;

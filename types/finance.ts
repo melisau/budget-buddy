@@ -18,6 +18,8 @@ export interface TransactionOption {
   id: string;
   name: string;
   type?: TransactionType;
+  /** Accounts only. */
+  currency?: Currency;
 }
 
 export interface StoredTransaction extends FinanceTransaction {

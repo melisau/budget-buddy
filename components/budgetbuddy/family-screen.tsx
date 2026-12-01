@@ -6,7 +6,7 @@ import { useFinanceDataVersion } from "@/lib/finance/data-events";
 
 import { Check, Copy, Crown, MessageCircle, MoreHorizontal, Plus, Settings2, ReceiptText, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 import { LanguageContext } from "@/components/providers/language-provider";
 

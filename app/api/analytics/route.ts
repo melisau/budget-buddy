@@ -4,6 +4,7 @@ import { calculateBudgetUsage, calculateSavingsRate, getBudgetStatus } from "@/l
 import { analyticsOverview } from "@/lib/finance/analytics-overview";
 import { analyticsSeries } from "@/lib/finance/analytics-series";
 import { fetchAllRows } from "@/lib/supabase/query";
+import { todayInIstanbul } from "@/lib/notifications/rules";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Currency } from "@/types/finance";
 
@@ -17,7 +18,7 @@ function errorResponse(error: unknown) { if (error instanceof AccessError) retur
 export async function GET(request: Request) {
   try {
     const user = await requireAppUser(); const params = new URL(request.url).searchParams; const supabase = getSupabaseServerClient();
-    const requestedMonth = params.get("month") ?? new Date().toISOString().slice(0, 7); const endMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : new Date().toISOString().slice(0, 7);
+    const requestedMonth = params.get("month") ?? todayInIstanbul().slice(0, 7); const endMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) ? requestedMonth : todayInIstanbul().slice(0, 7);
     const requestedPeriod = Number(params.get("period") ?? 6); const period = [1, 3, 6, 12].includes(requestedPeriod) ? requestedPeriod : 6;
     const requestedCurrency = params.get("currency") as Currency | null; const currency: Currency = requestedCurrency && currencies.includes(requestedCurrency) ? requestedCurrency : "TRY";
     const scope = params.get("scope") ?? "personal"; const requestedAccountId = params.get("account") ?? "all";

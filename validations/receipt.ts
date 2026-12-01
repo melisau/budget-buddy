@@ -1,15 +1,11 @@
 import { z } from "zod";
+import { isRealDate } from "@/lib/finance/amount";
 
 export const MAX_RECEIPT_BODY_BYTES = 16 * 1024;
 
 const money = z.number().finite().nonnegative().max(999_999_999_999.99);
 const hasCardNumber = (value: string) => /\d{12,19}/.test(value.replace(/[ -]/g, ""));
 const text = (max: number) => z.string().trim().min(1).max(max).refine((value) => !hasCardNumber(value), "Remove card numbers.");
-function isRealDate(value: string) {
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
 const itemSchema = z.object({
   name: text(120),
   quantity: z.number().finite().positive().max(99_999),

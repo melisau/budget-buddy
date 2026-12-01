@@ -1,15 +1,16 @@
 import { z } from "zod";
+import { isRealDate, toMoney } from "@/lib/finance/amount";
 import { frequencies, MAX_INTERVAL, parseReminderDays, type Frequency } from "@/lib/finance/recurring";
 import type { RecurringInput } from "@/lib/finance/recurring-service";
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date.");
+const date = z.string().refine(isRealDate, "Choose a valid date.");
 const emptyToUndefined = (value: string | undefined) => value || undefined;
 
 export const recurringRequestSchema = z.object({
   kind: z.enum(["regular", "subscription"]),
   type: z.enum(["income", "expense"]),
   title: z.string().trim().min(2, "Enter a short name.").max(120, "Name can contain at most 120 characters."),
-  amount: z.coerce.number().positive("Amount must be greater than zero.").max(1_000_000_000),
+  amount: z.coerce.number().transform(toMoney).pipe(z.number().positive("Amount must be greater than zero.").max(1_000_000_000)),
   category: z.string().uuid("Choose a valid category."),
   account: z.union([z.literal(""), z.string().uuid("Choose a valid account.")]).optional().transform(emptyToUndefined),
   frequency: z.enum(frequencies as unknown as [string, ...string[]]),

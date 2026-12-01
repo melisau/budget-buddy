@@ -1,6 +1,6 @@
 "use client";
 import { useContext, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useAuthUser, signOut } from "@/components/providers/auth-provider";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";

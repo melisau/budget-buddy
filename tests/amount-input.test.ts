@@ -11,10 +11,10 @@ test("unclear amounts are refused, never guessed", () => {
   for (const text of ["", "-", "abc", "12abc", "1e5", "0.001", "0,125", "1234.567", "1.25.3", "1.2,5", "1.250,505", "12.", "1,250,5"]) assert.ok(Number.isNaN(parseAmountInput(text)), text);
 });
 
-test("the transaction form reads the text, and numbers stay as they are", () => {
+test("the transaction form reads the text, and numbers are rounded to cents", () => {
   const base = { type: "expense", title: "Market", category: "c", date: "2026-12-01" };
   assert.equal(transactionFormSchema.parse({ ...base, amount: "1.250,50" }).amount, 1250.5);
   assert.equal(transactionFormSchema.parse({ ...base, amount: "1.250" }).amount, 1250);
-  assert.equal(transactionFormSchema.parse({ ...base, amount: 12.345 }).amount, 12.345);
+  assert.equal(transactionFormSchema.parse({ ...base, amount: 12.345 }).amount, 12.35);
   for (const amount of ["", "0", "-5", "x", undefined]) assert.equal(transactionFormSchema.safeParse({ ...base, amount }).success, false);
 });

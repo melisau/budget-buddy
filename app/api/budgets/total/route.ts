@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
+import { toMoney } from "@/lib/finance/amount";
 import { isTrustedApiWrite } from "@/lib/auth/request-origin";
 import { getTotalBudget, removeTotalBudget, setTotalBudget } from "@/lib/finance/total-budget";
 
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
-const setSchema = z.object({ month, amountLimit: z.coerce.number().positive().max(1_000_000_000) });
+const setSchema = z.object({ month, amountLimit: z.coerce.number().transform(toMoney).pipe(z.number().positive().max(1_000_000_000)) });
 
 function fail(error: unknown) {
   if (error instanceof AccessError) return NextResponse.json({ error: error.message }, { status: error.status });

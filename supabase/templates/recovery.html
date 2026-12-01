@@ -26,6 +26,15 @@
 </td></tr></table>
 <p style="margin:0 0 12px;font-size:13px;line-height:20px;color:#6b7590">If you didn't request this, you can ignore this email; your password won't change.</p>
 <p style="margin:0;font-size:12px;line-height:18px;color:#8a93a8">If the button doesn't work, paste this link into your browser:<br><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery" style="color:#4258d5;word-break:break-all">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery</a></p>
+{{ else if eq .Data.language "de" }}
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">Mit diesem Link legst du ein neues Passwort fest.</div>
+<h1 style="margin:0 0 12px;font-size:22px;line-height:30px">Passwort zurücksetzen</h1>
+<p style="margin:0;font-size:15px;line-height:24px;color:#4a5570">Wir haben eine Anfrage zum Zurücksetzen deines BudgetBuddy-Passworts erhalten. Klicke auf die Schaltfläche, um ein neues festzulegen.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td style="background:#4258d5;border-radius:10px">
+  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;padding:13px 24px;color:#ffffff;font-weight:700;font-size:15px;text-decoration:none">Neues Passwort festlegen</a>
+</td></tr></table>
+<p style="margin:0 0 12px;font-size:13px;line-height:20px;color:#6b7590">Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren; dein Passwort bleibt unverändert.</p>
+<p style="margin:0;font-size:12px;line-height:18px;color:#8a93a8">Falls die Schaltfläche nicht funktioniert, füge diesen Link in deinen Browser ein:<br><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery" style="color:#4258d5;word-break:break-all">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery</a></p>
 {{ else }}
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">Yeni bir şifre belirlemek için bağlantıya tıkla.</div>
 <h1 style="margin:0 0 12px;font-size:22px;line-height:30px">Şifreni sıfırla</h1>

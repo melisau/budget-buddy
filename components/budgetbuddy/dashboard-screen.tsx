@@ -1,5 +1,6 @@
 "use client";
 
+import { apiErrorText } from "@/lib/i18n/api-errors";
 import Link from "next/link";
 
 import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -96,7 +97,7 @@ export function DashboardScreen({ go }: { go: Navigate }) {
 
       }
 
-    }).catch((reason) => { if (!(reason instanceof DOMException && reason.name === "AbortError")) setError(reason instanceof Error ? reason.message : "Unable to load your dashboard."); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    }).catch((reason) => { if (!(reason instanceof DOMException && reason.name === "AbortError")) setError(apiErrorText(reason instanceof Error ? reason.message : "Unable to load your dashboard.")); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
 
     return () => controller.abort();
 

@@ -3,10 +3,11 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { notifyFinanceDataChanged, useFinanceDataVersion } from "@/lib/finance/data-events";
 import { ArrowDownLeft, ArrowUpRight, BriefcaseBusiness, Check, CreditCard, Download, FileSpreadsheet, GraduationCap, MoreHorizontal, MoreVertical, Pencil, ReceiptText, Search, ShoppingCart, SlidersHorizontal, Trash2, Upload, Wand2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { AddTransaction } from "@/components/budgetbuddy/shared";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
+import { apiErrorText } from "@/lib/i18n/api-errors";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -57,7 +58,7 @@ export function TransactionsScreen() {
       if (!response.ok) throw new Error(payload.error);
       setData(payload);
     } catch (error) {
-      setLoadError(error instanceof Error && error.message ? error.message : (language === "tr" ? "İşlemler yüklenemedi." : localized("Unable to load transactions.")));
+      setLoadError(error instanceof Error && error.message ? apiErrorText(error.message) : (language === "tr" ? "İşlemler yüklenemedi." : localized("Unable to load transactions.")));
     } finally {
       setIsLoading(false);
     }
@@ -276,7 +277,7 @@ function CsvImport({ open, onOpenChange }: { open: boolean; onOpenChange: (open:
       if (!response.ok) throw new Error(payload.error);
       toast.success(language === "tr" ? `${payload.imported ?? 0} işlem aktarıldı${payload.duplicates ? `, ${payload.duplicates} mükerrer satır atlandı` : ""}${payload.categorizedByRule ? `, ${payload.categorizedByRule} işlem kurallarla kategorilendi` : ""}${payload.uncategorized ? `, ${payload.uncategorized} işlem "Diğer" kategorisine girdi` : ""}.` : `${payload.imported ?? 0} transactions imported${payload.duplicates ? `, ${payload.duplicates} duplicates skipped` : ""}${payload.categorizedByRule ? `, ${payload.categorizedByRule} categorized by rules` : ""}${payload.uncategorized ? `, ${payload.uncategorized} went to "Other"` : ""}.`);
       notifyFinanceDataChanged(); setStep(1); setParseResult(undefined); setFileName(undefined);
-    } catch (error) { setFileError(error instanceof Error && error.message ? error.message : "Unable to import CSV."); } finally { setIsImporting(false); }
+    } catch (error) { setFileError(apiErrorText(error instanceof Error && error.message ? error.message : "Unable to import CSV.")); } finally { setIsImporting(false); }
   }
 
   return <Dialog open={open} onOpenChange={(nextOpen) => { resetDialog(nextOpen); onOpenChange(nextOpen); }}>

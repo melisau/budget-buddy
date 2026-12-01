@@ -2,7 +2,7 @@
 
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Mail } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { LanguageContext } from "@/components/providers/language-provider";
 import { Switch } from "@/components/ui/switch";
 import { localized } from "@/lib/i18n/localized";

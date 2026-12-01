@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
 import { getBudgetStatus, calculateBudgetUsage } from "@/lib/finance/calculations";
 import { fetchAllRows } from "@/lib/supabase/query";
+import { todayInIstanbul } from "@/lib/notifications/rules";
+import { toMoney } from "@/lib/finance/amount";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { countsForBudget, type BudgetRow } from "@/lib/finance/total-budget-math";
 import { ensureDefaultCategories } from "@/lib/finance/default-categories";
@@ -36,7 +38,7 @@ function monthRange(value: unknown) {
 
 function budgetPayload(input: BudgetInput) {
   const categoryId = typeof input.categoryId === "string" ? input.categoryId : "";
-  const amountLimit = Number(input.amountLimit);
+  const amountLimit = toMoney(input.amountLimit);
   const range = monthRange(input.month);
 
   if (!categoryId || !Number.isFinite(amountLimit) || amountLimit <= 0 || !range) {
@@ -64,8 +66,8 @@ export async function GET(request: Request) {
     const user = await requireAppUser();
     await ensureDefaultCategories(user.id);
     const supabase = getSupabaseServerClient();
-    const requestedMonth = new URL(request.url).searchParams.get("month") ?? new Date().toISOString().slice(0, 7);
-    const selectedRange = monthRange(requestedMonth) ?? monthRange(new Date().toISOString().slice(0, 7))!;
+    const requestedMonth = new URL(request.url).searchParams.get("month") ?? todayInIstanbul().slice(0, 7);
+    const selectedRange = monthRange(requestedMonth) ?? monthRange(todayInIstanbul().slice(0, 7))!;
     const [{ data: budgets, error: budgetsError }, { data: categories, error: categoriesError }, userResult] = await Promise.all([
       supabase
         .from("budgets")

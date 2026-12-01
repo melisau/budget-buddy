@@ -146,7 +146,13 @@ class AccountsScreen extends StatelessWidget {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: Text('“${a['name']}” arşivlensin mi?'),
+          title: Text(
+            tx(
+              '“${a['name']}” arşivlensin mi?',
+              'Archive “${a['name']}”?',
+              '„${a['name']}“ archivieren?',
+            ),
+          ),
           content: Text(
             t(
               'İşlemleri silinmez. Hesap listelerde ve formlarda görünmez; istediğin zaman geri alabilirsin.',
