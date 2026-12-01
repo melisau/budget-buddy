@@ -36,10 +36,10 @@ export function FamilyUpcoming({ groupId, currency, members }: { groupId: string
   };
 
   return <article className="panel family-upcoming">
-    <div className="panel-head"><div><h3><CalendarClock aria-hidden="true" />{tr ? "Yaklaşan ödemeler" : localized("Upcoming payments")}</h3><p>{tr ? "Üyelerin aileyle paylaşmayı seçtiği talimatlar · 30 gün" : localized("Instructions members chose to share · next 30 days")}</p></div></div>
+    <div className="panel-head"><div><h3><CalendarClock aria-hidden="true" />{tr ? "Yaklaşan ödemeler" : localized("Upcoming payments")}</h3><p>{tr ? "Üyelerin aileyle paylaşmayı seçtiği ödemeler · 30 gün" : localized("Payments members chose to share · next 30 days")}</p></div></div>
     {failed ? <p className="empty-state">{tr ? "Yüklenemedi." : localized("Unable to load.")}</p>
       : items === null ? <p className="empty-state" role="status">{tr ? "Yükleniyor…" : localized("Loading…")}</p>
-      : items.length === 0 ? <p className="empty-state">{tr ? "Paylaşılan yaklaşan ödeme yok. Kendi talimatlarını " : localized("No shared upcoming payments. Share your own from ")}<Link href="/recurring">{tr ? "Otomatik Talimatlar" : localized("Automatic instructions")}</Link>{tr ? "’dan “Aileyle paylaş” ile gösterebilirsin." : localized(" with “Share with family”.")}</p>
+      : items.length === 0 ? <p className="empty-state">{tr ? "Paylaşılan yaklaşan ödeme yok. Kendi ödemelerini " : localized("No shared upcoming payments. Share your own from ")}<Link href="/recurring">{tr ? "Düzenli Ödemeler" : localized("Recurring payments")}</Link>{tr ? "’den “Aileyle paylaş” ile gösterebilirsin." : localized(" with “Share with family”.")}</p>
       : <ul>{items.map((item) => <li key={item.id}><span className="family-upcoming-date">{when(item.nextDate)}</span><span className="family-upcoming-title"><BrandBadge name={item.title} size={18} /><b>{item.title}</b><small>{name(item.ownerUserId)}</small></span><strong className={item.type}>{item.type === "income" ? "+" : "−"}{formatCurrency(item.amount, currency as Currency, language)}</strong></li>)}</ul>}
   </article>;
 }

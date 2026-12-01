@@ -4,6 +4,9 @@
 export type Frequency = "weekly" | "monthly" | "yearly";
 export const frequencies: readonly Frequency[] = ["weekly", "monthly", "yearly"];
 
+/** An item repeats every `interval` weeks, months or years. */
+export const MAX_INTERVAL = 60;
+
 /** How many missed occurrences one run may create; older ones are skipped. */
 export const MAX_CATCH_UP = 36;
 const MAX_STEPS = 20_000;
@@ -26,7 +29,8 @@ function daysInMonth(year: number, month: number): number {
  * date, so a rent due on the 31st stays on the 31st in months that have it
  * instead of drifting to the 28th after February.
  */
-export function occurrenceAt(start: string, frequency: Frequency, n: number): string {
+export function occurrenceAt(start: string, frequency: Frequency, index: number, interval = 1): string {
+  const n = index * interval;
   const [year, month, day] = split(start);
   if (frequency === "weekly") {
     return new Date(Date.UTC(year, month - 1, day + 7 * n)).toISOString().slice(0, 10);
@@ -42,10 +46,10 @@ export function occurrenceAt(start: string, frequency: Frequency, n: number): st
 }
 
 /** Occurrences with `from <= date <= to`, oldest first. */
-export function occurrencesBetween(start: string, frequency: Frequency, from: string, to: string): string[] {
+export function occurrencesBetween(start: string, frequency: Frequency, from: string, to: string, interval = 1): string[] {
   const dates: string[] = [];
   for (let n = 0; n < MAX_STEPS; n += 1) {
-    const date = occurrenceAt(start, frequency, n);
+    const date = occurrenceAt(start, frequency, n, interval);
     if (date > to) break;
     if (date >= from) dates.push(date);
   }
@@ -53,15 +57,15 @@ export function occurrencesBetween(start: string, frequency: Frequency, from: st
 }
 
 /** The first occurrence strictly after `after`. */
-export function nextOccurrenceAfter(start: string, frequency: Frequency, after: string): string {
+export function nextOccurrenceAfter(start: string, frequency: Frequency, after: string, interval = 1): string {
   for (let n = 0; n < MAX_STEPS; n += 1) {
-    const date = occurrenceAt(start, frequency, n);
+    const date = occurrenceAt(start, frequency, n, interval);
     if (date > after) return date;
   }
-  return occurrenceAt(start, frequency, MAX_STEPS);
+  return occurrenceAt(start, frequency, MAX_STEPS, interval);
 }
 
-export type RecurringSchedule = { startDate: string; frequency: Frequency; nextDate: string; endDate: string | null };
+export type RecurringSchedule = { startDate: string; frequency: Frequency; interval?: number; nextDate: string; endDate: string | null };
 
 /**
  * What to create today: every occurrence from `nextDate` up to today (and up
@@ -69,16 +73,16 @@ export type RecurringSchedule = { startDate: string; frequency: Frequency; nextD
  */
 export function dueOccurrences(schedule: RecurringSchedule, today: string): { dates: string[]; nextDate: string; finished: boolean } {
   const upTo = schedule.endDate && schedule.endDate < today ? schedule.endDate : today;
-  const all = occurrencesBetween(schedule.startDate, schedule.frequency, schedule.nextDate, upTo);
+  const all = occurrencesBetween(schedule.startDate, schedule.frequency, schedule.nextDate, upTo, schedule.interval);
   const dates = all.slice(-MAX_CATCH_UP);
-  const nextDate = nextOccurrenceAfter(schedule.startDate, schedule.frequency, upTo);
+  const nextDate = nextOccurrenceAfter(schedule.startDate, schedule.frequency, upTo, schedule.interval);
   return { dates, nextDate, finished: schedule.endDate !== null && nextDate > schedule.endDate };
 }
 
 /** Cost per month, so weekly, monthly and yearly subscriptions can be added up. */
-export function monthlyEquivalent(amount: number, frequency: Frequency): number {
+export function monthlyEquivalent(amount: number, frequency: Frequency, interval = 1): number {
   const perMonth = frequency === "weekly" ? (amount * 52) / 12 : frequency === "yearly" ? amount / 12 : amount;
-  return Math.round(perMonth * 100) / 100;
+  return Math.round((perMonth / interval) * 100) / 100;
 }
 
 /** Whole days from `today` to `date` (negative when it is in the past). */
@@ -107,7 +111,7 @@ export function reminderIsDue(nextDate: string, reminderDays: number | null, tod
 
 /** After the payment on `date` is settled: the following date, and whether the schedule is over. */
 export function afterSettling(schedule: Omit<RecurringSchedule, "nextDate">, date: string): { nextDate: string; finished: boolean } {
-  const nextDate = nextOccurrenceAfter(schedule.startDate, schedule.frequency, date);
+  const nextDate = nextOccurrenceAfter(schedule.startDate, schedule.frequency, date, schedule.interval);
   return { nextDate, finished: schedule.endDate !== null && nextDate > schedule.endDate };
 }
 

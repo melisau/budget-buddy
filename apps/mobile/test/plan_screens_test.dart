@@ -154,6 +154,12 @@ void main() {
     expect(find.text('Abonelikler'), findsOneWidget);
     expect(find.text('Duraklatıldı'), findsOneWidget);
     expect(find.text(money(16000)), findsOneWidget);
+    expect(find.text('+ Abonelik'), findsOneWidget);
+    await tester.tap(find.text('+ Abonelik'));
+    await tester.pumpAndSettle();
+    expect(find.text('Abonelik ekle'), findsOneWidget);
+    expect(find.text('Spotify'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('recurring form: picks fill in, type stays switchable', (
@@ -166,10 +172,8 @@ void main() {
         body: RecurringForm(data: _data, onSubmit: (b) async => sent = b),
       ),
     );
-    await tester.tap(find.text('Spotify'));
-    await tester.pumpAndSettle();
+    expect(find.text('Spotify'), findsNothing);
     expect(find.byType(SegmentedButton<String>), findsOneWidget);
-    expect(find.text('Claude'), findsNothing);
     await tester.tap(find.text('Gelir'));
     await tester.pumpAndSettle();
     expect(find.text('Spotify'), findsNothing);
@@ -184,6 +188,60 @@ void main() {
     expect(sent?['category'], 'm');
     expect(sent?['amount'], 45000);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a subscription can repeat every six months or a custom time', (
+    tester,
+  ) async {
+    Map<String, dynamic>? sent;
+    await _pump(
+      tester,
+      Scaffold(
+        body: RecurringForm(
+          data: _data,
+          preset: RecurringPreset.subscription,
+          onSubmit: (b) async => sent = b,
+        ),
+      ),
+    );
+    expect(find.byType(SegmentedButton<String>), findsNothing);
+    expect(find.text('Claude'), findsNothing);
+    await tester.tap(find.text('Spotify'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(1), '600');
+    await tester.tap(find.text('Aylık'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('6 ayda bir').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    expect(sent?['kind'], 'subscription');
+    expect(sent?['category'], 's');
+    expect((sent?['frequency'], sent?['interval']), ('monthly', 6));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a custom interval opens for editing', (tester) async {
+    Map<String, dynamic>? sent;
+    await _pump(
+      tester,
+      Scaffold(
+        body: RecurringForm(
+          data: _data,
+          item: {
+            ..._item('Dergi', 'expense', 90),
+            'interval': 4,
+            'categoryId': 'h',
+          },
+          onSubmit: (b) async => sent = b,
+        ),
+      ),
+    );
+    expect(find.text('Özel…'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, '4'), '5');
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    expect((sent?['frequency'], sent?['interval']), ('monthly', 5));
   });
 
   testWidgets('goals: nearest first, completed last, plan compared', (
@@ -222,7 +280,11 @@ void main() {
     await _pump(
       tester,
       Scaffold(
-        body: RecurringForm(data: _data, onSubmit: (_) async {}),
+        body: RecurringForm(
+          data: _data,
+          preset: RecurringPreset.subscription,
+          onSubmit: (_) async {},
+        ),
       ),
     );
     expect(find.byIcon(Icons.chevron_left), findsNothing);

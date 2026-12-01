@@ -256,7 +256,7 @@ class _Shortcuts extends StatelessWidget {
         ('goals', t('Hedefler'), Icons.track_changes),
         (
           'recurring',
-          tx('Talimatlar', 'Recurring', 'Daueraufträge'),
+          tx('Ödemeler', 'Recurring', 'Zahlungen'),
           Icons.event_repeat_outlined,
         ),
         ('analytics', t('Analiz'), Icons.insights),

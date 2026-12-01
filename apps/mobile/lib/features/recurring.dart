@@ -21,6 +21,34 @@ Map<String, String> get _frequencies => {
   'yearly': t('Yıllık'),
 };
 
+/// The usual choices; anything else is "custom".
+const _common = ['weekly:1', 'monthly:1', 'monthly:3', 'monthly:6', 'yearly:1'];
+
+Map<String, String> get _units => {
+  'weekly': tx('hafta', 'weeks', 'Wochen'),
+  'monthly': tx('ay', 'months', 'Monate'),
+  'yearly': tx('yıl', 'years', 'Jahre'),
+};
+
+String _frequencyText(Object? frequency, int interval) {
+  if (interval == 1) return _frequencies[frequency] ?? '$frequency';
+  final suffix = switch (frequency) {
+    'weekly' => 'haftada',
+    'yearly' => 'yılda',
+    _ => 'ayda',
+  };
+  return tx(
+    '$interval $suffix bir',
+    'Every $interval ${_units[frequency]}',
+    'Alle $interval ${_units[frequency]}',
+  );
+}
+
+int _intervalOf(Item? item) => asNum(item?['interval'] ?? 1).toInt();
+
+/// What the add form starts with.
+enum RecurringPreset { subscription, bill, income }
+
 Map<String, String> get _reminders => {
   '': tx(
     'Hatırlatma yok (otomatik kaydedilir)',
@@ -115,9 +143,10 @@ class RecurringScreen extends StatelessWidget {
   Future<void> _open(
     BuildContext context,
     WidgetRef ref,
-    Map<String, dynamic> data, [
+    Map<String, dynamic> data, {
     Item? item,
-  ]) => showModalBottomSheet<void>(
+    RecurringPreset preset = RecurringPreset.bill,
+  }) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -127,6 +156,7 @@ class RecurringScreen extends StatelessWidget {
     builder: (_) => RecurringForm(
       data: data,
       item: item,
+      preset: preset,
       onSubmit: (body) async {
         final api = ref.read(apiProvider);
         item == null
@@ -139,27 +169,38 @@ class RecurringScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ApiPage(
-    title: t('Otomatik Talimatlar'),
+    title: t('Düzenli Ödemeler'),
     path: _path,
-    addLabel: t('Talimat ekle'),
-    onAdd: (context, ref, d) {
-      if (d['available'] != false) _open(context, ref, d);
-    },
     builder: (context, ref, d) {
       if (d['available'] == false) {
         return [EmptyNote(t('Bu özellik şu an kullanılamıyor.'))];
       }
       final items = rows(d['items']);
       final currency = '${d['currency']}';
-      if (items.isEmpty) return [EmptyNote(t('Henüz tekrarlayan işlem yok.'))];
+      final add = _addCard(context, ref, d);
+      if (items.isEmpty) {
+        return [
+          add,
+          const Gap(),
+          EmptyNote(
+            tx(
+              'Netflix, kira, maaş gibi tekrarlananları bir kez ekle; tarihi gelince biz hatırlayalım.',
+              'Add Netflix, rent or your salary once; we keep track of the dates.',
+              'Füge Netflix, Miete oder Gehalt einmal hinzu; wir behalten die Termine im Blick.',
+            ),
+          ),
+        ];
+      }
       final summary = summarizeRecurring(items);
       final subscriptions = items.where(isSubscriptionItem).toList();
       final regular = items.where((i) => !isSubscriptionItem(i)).toList();
       final monthly = summarizeRecurring(subscriptions).expense;
       final next = summary.next;
       String active(int count) =>
-          tx('$count aktif talimat', '$count active', '$count aktiv');
+          tx('$count aktif kayıt', '$count active', '$count aktiv');
       return [
+        add,
+        const SizedBox(height: 14),
         SummaryCards([
           (
             label: tx('Aylık gider', 'Monthly expenses', 'Monatliche Ausgaben'),
@@ -205,6 +246,78 @@ class RecurringScreen extends StatelessWidget {
         ],
       ];
     },
+  );
+
+  /// The page's main action, in plain sight: what do you want to add?
+  Widget _addCard(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> data,
+  ) => Row(
+    spacing: 10,
+    children: [
+      for (final (preset, label, icon) in [
+        (
+          RecurringPreset.subscription,
+          tx('Abonelik', 'Subscription', 'Abo'),
+          Icons.subscriptions_outlined,
+        ),
+        (
+          RecurringPreset.bill,
+          tx('Fatura / kira', 'Bill / rent', 'Rechnung / Miete'),
+          Icons.receipt_long_outlined,
+        ),
+        (
+          RecurringPreset.income,
+          tx('Gelir', 'Income', 'Einnahme'),
+          Icons.payments_outlined,
+        ),
+      ])
+        Expanded(
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            color: preset == RecurringPreset.subscription ? brand : null,
+            child: Semantics(
+              button: true,
+              label: tx('$label ekle', 'Add $label', '$label hinzufügen'),
+              excludeSemantics: true,
+              onTap: () => _open(context, ref, data, preset: preset),
+              child: InkWell(
+                onTap: () => _open(context, ref, data, preset: preset),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 14,
+                    horizontal: 6,
+                  ),
+                  child: Column(
+                    spacing: 6,
+                    children: [
+                      Icon(
+                        icon,
+                        color: preset == RecurringPreset.subscription
+                            ? Colors.white
+                            : context.accent,
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '+ $label',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: preset == RecurringPreset.subscription
+                                ? Colors.white
+                                : context.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
   );
 
   Widget _list(
@@ -295,7 +408,7 @@ class RecurringScreen extends StatelessWidget {
                 ),
                 Text(
                   [
-                    _frequencies[item['frequency']] ?? '${item['frequency']}',
+                    _frequencyText(item['frequency'], _intervalOf(item)),
                     if (category.isNotEmpty) categoryLabel(category),
                   ].join(' · '),
                   style: muted,
@@ -337,7 +450,7 @@ class RecurringScreen extends StatelessWidget {
                       : expense,
                 ),
               ),
-              if (item['frequency'] != 'monthly')
+              if (item['frequency'] != 'monthly' || _intervalOf(item) != 1)
                 Text(
                   tx(
                     'aylık ${money(asNum(item['monthlyAmount']), currency)}',
@@ -371,7 +484,9 @@ class RecurringScreen extends StatelessWidget {
               ),
             ],
             onSelected: (action) async {
-              if (action == 'edit') return _open(context, ref, data, item);
+              if (action == 'edit') {
+                return _open(context, ref, data, item: item);
+              }
               if (action == 'delete' &&
                   (!await confirmDelete(context, '${item['title']}') ||
                       !context.mounted)) {
@@ -402,8 +517,10 @@ class RecurringForm extends StatefulWidget {
     required this.data,
     required this.onSubmit,
     this.item,
+    this.preset = RecurringPreset.bill,
   });
 
+  final RecurringPreset preset;
   final Map<String, dynamic> data;
   final Item? item;
   final Future<void> Function(Map<String, dynamic> body) onSubmit;
@@ -414,13 +531,25 @@ class RecurringForm extends StatefulWidget {
 
 class _RecurringFormState extends State<RecurringForm> {
   final _form = GlobalKey<FormState>();
+  bool get _subscribing => widget.preset == RecurringPreset.subscription;
+  String get _subscriptionCategory => _categoryId(
+    const QuickPick('', 'subscription', 'expense', 'Subscriptions'),
+  );
   late final _title = TextEditingController(text: _text('title'));
   late final _amount = TextEditingController(text: _text('amount'));
-  late String _kind = _text('kind', 'regular');
-  late String _type = _text('type', 'expense');
-  late String _category = _text('categoryId');
+  late String _kind = _text('kind', _subscribing ? 'subscription' : 'regular');
+  late String _type = _text(
+    'type',
+    widget.preset == RecurringPreset.income ? 'income' : 'expense',
+  );
+  late String _category = _text(
+    'categoryId',
+    _subscribing ? _subscriptionCategory : '',
+  );
   late String _account = _text('accountId');
   late String _frequency = _text('frequency', 'monthly');
+  late final _interval = TextEditingController(text: _text('interval', '1'));
+  late bool _custom = !_common.contains('$_frequency:${_interval.text}');
   late String _start = _text('startDate', isoDate(DateTime.now()));
   late String _end = _text('endDate');
   late String _reminder = _text('reminderDays');
@@ -436,6 +565,7 @@ class _RecurringFormState extends State<RecurringForm> {
   void dispose() {
     _title.dispose();
     _amount.dispose();
+    _interval.dispose();
     super.dispose();
   }
 
@@ -453,9 +583,9 @@ class _RecurringFormState extends State<RecurringForm> {
 
   void _pick(QuickPick pick) => setState(() {
     if (_picked(pick)) {
-      _kind = 'regular';
+      _kind = _subscribing ? 'subscription' : 'regular';
       _title.clear();
-      _category = '';
+      _category = _subscribing ? _subscriptionCategory : '';
     } else {
       _kind = pick.kind;
       _title.text = pick.title;
@@ -490,6 +620,7 @@ class _RecurringFormState extends State<RecurringForm> {
         'category': _category,
         'account': _account,
         'frequency': _frequency,
+        'interval': int.parse(_interval.text),
         'startDate': _start,
         'endDate': _end,
         'reminderDays': _reminder,
@@ -596,36 +727,58 @@ class _RecurringFormState extends State<RecurringForm> {
                   spacing: 12,
                   children: [
                     Text(
-                      widget.item == null ? t('Talimat ekle') : t('Düzenle'),
+                      widget.item != null
+                          ? t('Düzenle')
+                          : switch (widget.preset) {
+                              RecurringPreset.subscription => tx(
+                                'Abonelik ekle',
+                                'Add subscription',
+                                'Abo hinzufügen',
+                              ),
+                              RecurringPreset.bill => tx(
+                                'Düzenli gider ekle',
+                                'Add recurring expense',
+                                'Regelmäßige Ausgabe hinzufügen',
+                              ),
+                              RecurringPreset.income => tx(
+                                'Düzenli gelir ekle',
+                                'Add recurring income',
+                                'Regelmäßige Einnahme hinzufügen',
+                              ),
+                            },
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                         color: context.ink,
                       ),
                     ),
-                    SegmentedButton<String>(
-                      segments: [
-                        ButtonSegment(
-                          value: 'expense',
-                          icon: const Icon(Icons.remove),
-                          label: Text(t('Gider')),
-                        ),
-                        ButtonSegment(
-                          value: 'income',
-                          icon: const Icon(Icons.add),
-                          label: Text(t('Gelir')),
-                        ),
-                      ],
-                      selected: {_type},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (v) => _changeType(v.first),
-                    ),
+                    if (!_subscribing) ...[
+                      SegmentedButton<String>(
+                        segments: [
+                          ButtonSegment(
+                            value: 'expense',
+                            icon: const Icon(Icons.remove),
+                            label: Text(t('Gider')),
+                          ),
+                          ButtonSegment(
+                            value: 'income',
+                            icon: const Icon(Icons.add),
+                            label: Text(t('Gelir')),
+                          ),
+                        ],
+                        selected: {_type},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (v) => _changeType(v.first),
+                      ),
+                    ],
                     if (widget.item == null)
                       SideScroll(
                         key: ValueKey(_type),
                         children: [
                           for (final pick in _picks.where(
-                            (p) => p.type == _type,
+                            (p) =>
+                                p.type == _type &&
+                                (p.kind == 'subscription') == _subscribing,
                           ))
                             ChoiceChip(
                               showCheckmark: false,
@@ -676,10 +829,52 @@ class _RecurringFormState extends State<RecurringForm> {
                     ),
                     _choice(
                       t('Sıklık'),
-                      _frequency,
-                      _frequencies,
-                      (v) => _frequency = v,
+                      _custom ? 'custom' : '$_frequency:${_interval.text}',
+                      {
+                        for (final value in _common)
+                          value: _frequencyText(
+                            value.split(':').first,
+                            int.parse(value.split(':').last),
+                          ),
+                        'custom': tx('Özel…', 'Custom…', 'Eigene…'),
+                      },
+                      (v) => setState(() {
+                        _custom = v == 'custom';
+                        _frequency = _custom ? 'monthly' : v.split(':').first;
+                        _interval.text = _custom ? '2' : v.split(':').last;
+                      }),
                     ),
+                    if (_custom)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 12,
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: _interval,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              decoration: InputDecoration(
+                                labelText: tx('Kaçta bir?', 'Every', 'Alle'),
+                              ),
+                              validator: (v) {
+                                final n = int.tryParse(v ?? '') ?? 0;
+                                return n >= 1 && n <= 60 ? null : '1–60';
+                              },
+                            ),
+                          ),
+                          Expanded(
+                            child: _choice(
+                              tx('Birim', 'Unit', 'Einheit'),
+                              _frequency,
+                              _units,
+                              (v) => _frequency = v,
+                            ),
+                          ),
+                        ],
+                      ),
                     _date(
                       tx(
                         'İlk / sonraki ödeme tarihi',

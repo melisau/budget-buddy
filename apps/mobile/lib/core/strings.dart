@@ -250,8 +250,7 @@ const Map<String, List<String>> strings = {
   'Henüz hedef yok.': ['No goals yet.', 'Noch keine Ziele.'],
   'Para ekle': ['Add money', 'Geld hinzufügen'],
   'Hedefi sil': ['Delete goal', 'Ziel löschen'],
-  'Otomatik Talimatlar': ['Automatic Instructions', 'Daueraufträge'],
-  'Talimat ekle': ['Add instruction', 'Dauerauftrag hinzufügen'],
+  'Düzenli Ödemeler': ['Recurring Payments', 'Regelmäßige Zahlungen'],
   'Düzenli': ['Regular', 'Regelmäßig'],
   'Abonelik': ['Subscription', 'Abo'],
   'Gelir / gider': ['Income / expense', 'Einnahme / Ausgabe'],
@@ -261,10 +260,6 @@ const Map<String, List<String>> strings = {
   'Bu özellik şu an kullanılamıyor.': [
     'This feature is not available right now.',
     'Diese Funktion ist gerade nicht verfügbar.',
-  ],
-  'Henüz tekrarlayan işlem yok.': [
-    'No recurring items yet.',
-    'Noch keine Daueraufträge.',
   ],
   'Analiz': ['Analytics', 'Analysen'],
   'Tasarruf oranı': ['Savings rate', 'Sparquote'],

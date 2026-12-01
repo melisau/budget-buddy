@@ -16,6 +16,8 @@ export type RecurringInput = {
   categoryId: string;
   accountId?: string;
   frequency: Frequency;
+  /** Every how many weeks, months or years; missing in older apps. */
+  interval?: number;
   startDate: string;
   endDate?: string;
   /** Days before the date to remind; null creates the transaction automatically. */
@@ -27,23 +29,14 @@ export type RecurringInput = {
 type Joined = { id: string; name: string } | { id: string; name: string }[] | null;
 const first = (value: Joined) => (Array.isArray(value) ? value[0] ?? null : value);
 
-const baseColumns = "id, kind, type, title, amount, frequency, start_date, next_date, end_date, active, category:categories(id, name), account:accounts(id, name)";
-const columns = "id, kind, type, title, amount, frequency, start_date, next_date, end_date, active, reminder_days, shared_family_group_id, category:categories(id, name), account:accounts(id, name)";
-
-/**
- * Runs a query that reads reminder_days, and again without it while migration
- * 0030 is not applied yet, so the app keeps working in between.
- */
-async function withReminderFallback<T extends { error: unknown }>(run: (withReminder: boolean) => PromiseLike<T>): Promise<T> {
-  const result = await run(true);
-  return isMissingSchemaError(result.error) ? run(false) : result;
-}
+const columns = "id, kind, type, title, amount, frequency, interval_count, start_date, next_date, end_date, active, reminder_days, shared_family_group_id, category:categories(id, name), account:accounts(id, name)";
 
 function toClient(row: Record<string, unknown>) {
   const category = first(row.category as Joined);
   const account = first(row.account as Joined);
   const amount = Number(row.amount);
   const frequency = row.frequency as Frequency;
+  const interval = Number(row.interval_count);
   return {
     id: String(row.id),
     kind: row.kind === "subscription" ? "subscription" as const : "regular" as const,
@@ -51,7 +44,8 @@ function toClient(row: Record<string, unknown>) {
     title: String(row.title),
     amount,
     frequency,
-    monthlyAmount: monthlyEquivalent(amount, frequency),
+    interval,
+    monthlyAmount: monthlyEquivalent(amount, frequency, interval),
     startDate: String(row.start_date),
     nextDate: String(row.next_date),
     endDate: typeof row.end_date === "string" ? row.end_date : null,
@@ -80,7 +74,7 @@ async function assertReferences(user: AppUser, input: RecurringInput) {
 
 /** Dates before today are never back-filled; the schedule starts at the first date that is not in the past. */
 function firstNextDate(input: RecurringInput, today: string) {
-  return input.startDate >= today ? input.startDate : nextOccurrenceAfter(input.startDate, input.frequency, yesterday(today));
+  return input.startDate >= today ? input.startDate : nextOccurrenceAfter(input.startDate, input.frequency, yesterday(today), input.interval);
 }
 
 function yesterday(today: string) {
@@ -99,19 +93,16 @@ export async function materializeDueRecurring(user: AppUser): Promise<number> {
   const supabase = getSupabaseServerClient();
   const today = todayInIstanbul();
   // Items with a reminder wait for the user to mark the payment as paid or skipped.
-  const due = await withReminderFallback((withReminder) => {
-    const query = supabase.from("recurring_items")
-      .select("id, kind, type, title, amount, category_id, account_id, frequency, start_date, next_date, end_date")
-      .eq("user_id", user.id).eq("active", true).lte("next_date", today);
-    return withReminder ? query.is("reminder_days", null) : query;
-  });
+  const due = await supabase.from("recurring_items")
+    .select("id, kind, type, title, amount, category_id, account_id, frequency, interval_count, start_date, next_date, end_date")
+    .eq("user_id", user.id).eq("active", true).lte("next_date", today).is("reminder_days", null);
   if (due.error) {
     if (isMissingSchemaError(due.error)) return 0;
     throw due.error;
   }
   let created = 0;
   for (const item of due.data ?? []) {
-    const result = dueOccurrences({ startDate: item.start_date, frequency: item.frequency as Frequency, nextDate: item.next_date, endDate: item.end_date }, today);
+    const result = dueOccurrences({ startDate: item.start_date, frequency: item.frequency as Frequency, interval: item.interval_count, nextDate: item.next_date, endDate: item.end_date }, today);
     if (result.dates.length) {
       const accountId = item.account_id ?? await ensureDefaultAccount(user.id);
       const { data, error } = await supabase.from("transactions").upsert(
@@ -165,7 +156,7 @@ export async function listRecurring(user: AppUser) {
     console.error("[recurring] could not create due transactions", error instanceof Error ? error.message : error);
   }
   const [items, categories, accounts, profile, memberships] = await Promise.all([
-    withReminderFallback((withReminder) => supabase.from("recurring_items").select(withReminder ? columns : baseColumns).eq("user_id", user.id).order("next_date")),
+    supabase.from("recurring_items").select(columns).eq("user_id", user.id).order("next_date"),
     supabase.from("categories").select("id, name, type").eq("user_id", user.id).order("name"),
     supabase.from("accounts").select("id, name").eq("user_id", user.id).is("archived_at", null).order("name"),
     supabase.from("users").select("currency").eq("id", user.id).single(),
@@ -189,7 +180,7 @@ export async function createRecurring(user: AppUser, input: RecurringInput) {
   const today = todayInIstanbul();
   const { data, error } = await getSupabaseServerClient().from("recurring_items").insert({
     user_id: user.id, kind: input.kind, type: input.type, title: input.title, amount: input.amount,
-    category_id: input.categoryId, account_id: input.accountId ?? null, frequency: input.frequency,
+    category_id: input.categoryId, account_id: input.accountId ?? null, frequency: input.frequency, interval_count: input.interval ?? 1,
     start_date: input.startDate, next_date: firstNextDate(input, today), end_date: input.endDate ?? null,
     reminder_days: input.reminderDays ?? null,
     ...(input.sharedFamilyGroupId !== undefined ? { shared_family_group_id: input.sharedFamilyGroupId } : {}),
@@ -200,12 +191,19 @@ export async function createRecurring(user: AppUser, input: RecurringInput) {
   return toClient(data as Record<string, unknown>);
 }
 
-export async function updateRecurring(user: AppUser, id: string, input: RecurringInput) {
-  await assertReferences(user, input);
+export async function updateRecurring(user: AppUser, id: string, request: RecurringInput) {
+  await assertReferences(user, request);
   const today = todayInIstanbul();
+  const input = { ...request };
+  if (input.interval === undefined) {
+    // An older app edits the item: keep "every 6 months" unless it changed the unit.
+    const found = await getSupabaseServerClient().from("recurring_items").select("frequency, interval_count").eq("id", id).eq("user_id", user.id).maybeSingle();
+    if (found.error) throw found.error;
+    input.interval = found.data?.frequency === input.frequency ? found.data.interval_count as number : 1;
+  }
   const { data, error } = await getSupabaseServerClient().from("recurring_items").update({
     kind: input.kind, type: input.type, title: input.title, amount: input.amount,
-    category_id: input.categoryId, account_id: input.accountId ?? null, frequency: input.frequency,
+    category_id: input.categoryId, account_id: input.accountId ?? null, frequency: input.frequency, interval_count: input.interval ?? 1,
     start_date: input.startDate, next_date: firstNextDate(input, today), end_date: input.endDate ?? null,
     reminder_days: input.reminderDays ?? null,
     ...(input.sharedFamilyGroupId !== undefined ? { shared_family_group_id: input.sharedFamilyGroupId } : {}),
@@ -218,11 +216,11 @@ export async function updateRecurring(user: AppUser, id: string, input: Recurrin
 
 export async function setRecurringActive(user: AppUser, id: string, active: boolean) {
   const supabase = getSupabaseServerClient();
-  const found = await supabase.from("recurring_items").select("frequency, start_date, end_date").eq("id", id).eq("user_id", user.id).maybeSingle();
+  const found = await supabase.from("recurring_items").select("frequency, interval_count, start_date, end_date").eq("id", id).eq("user_id", user.id).maybeSingle();
   if (found.error) throw found.error;
   if (!found.data) return false;
   // Resuming never back-fills the paused time: continue from the next date that is not in the past.
-  const next = nextOccurrenceAfter(found.data.start_date, found.data.frequency as Frequency, yesterday(todayInIstanbul()));
+  const next = nextOccurrenceAfter(found.data.start_date, found.data.frequency as Frequency, yesterday(todayInIstanbul()), found.data.interval_count);
   const { error } = await supabase.from("recurring_items")
     .update({ active, ...(active ? { next_date: next } : {}), updated_at: new Date().toISOString() })
     .eq("id", id).eq("user_id", user.id);
@@ -268,7 +266,7 @@ export async function listDueReminders(user: AppUser): Promise<DueReminder[]> {
 export async function settleRecurring(user: AppUser, id: string, date: string, paid: boolean): Promise<boolean> {
   const supabase = getSupabaseServerClient();
   const found = await supabase.from("recurring_items")
-    .select("id, type, title, amount, category_id, account_id, frequency, start_date, next_date, end_date, active")
+    .select("id, type, title, amount, category_id, account_id, frequency, interval_count, start_date, next_date, end_date, active")
     .eq("id", id).eq("user_id", user.id).maybeSingle();
   if (found.error) throw found.error;
   const item = found.data;
@@ -282,7 +280,7 @@ export async function settleRecurring(user: AppUser, id: string, date: string, p
     }, { onConflict: "recurring_item_id,transaction_date", ignoreDuplicates: true });
     if (error) throw error;
   }
-  const next = afterSettling({ startDate: item.start_date, frequency: item.frequency as Frequency, endDate: item.end_date }, date);
+  const next = afterSettling({ startDate: item.start_date, frequency: item.frequency as Frequency, interval: item.interval_count, endDate: item.end_date }, date);
   const { error, count } = await supabase.from("recurring_items")
     .update({ next_date: next.nextDate, active: !next.finished, updated_at: new Date().toISOString() }, { count: "exact" })
     .eq("id", id).eq("user_id", user.id).eq("next_date", date);

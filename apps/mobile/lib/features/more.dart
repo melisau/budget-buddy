@@ -11,7 +11,7 @@ class MoreScreen extends StatelessWidget {
     ('notifications', t('Bildirimler'), Icons.notifications_outlined),
     ('family', t('Aile Grubu'), Icons.groups_outlined),
     ('wishlists', t('Dilek Listeleri'), Icons.card_giftcard_outlined),
-    ('recurring', t('Otomatik Talimatlar'), Icons.repeat),
+    ('recurring', t('Düzenli Ödemeler'), Icons.repeat),
     ('budgets', t('Bütçeler'), Icons.savings_outlined),
     ('allowance', t('Gelir Planı'), Icons.wallet_outlined),
     ('category-rules', t('Kategori Kuralları'), Icons.rule),
