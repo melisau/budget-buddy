@@ -1,6 +1,6 @@
 # Self-hosted Supabase parts on the VDS
 
-Status: **prepared, not installed**. Production still uses the hosted Supabase project. Nothing here runs until the owner follows the steps below.
+Status: **rehearsal running on the VDS** (2026-12-01) with a copy of the data. Production still uses the hosted Supabase project until `cutover.sh switch` is run.
 
 The files are in [`deploy/vds/supabase/`](../deploy/vds/supabase/). They run the same open-source parts the hosted project runs, so the application code stays almost the same.
 
@@ -53,37 +53,21 @@ Each step needs the owner's approval. Use a test address, for example `auth-test
 
 Hosted Auth may store TOTP secrets or passwords in a form only the hosted project can read. Step 8 decides whether they move; an account that fails needs a password reset or its factor removed.
 
-## Cutover outline
+## Cutover
 
-1. Release a mobile version with the new address and anonymous key. Older versions stop working: the address is inside the package.
-2. In Google Cloud, add `https://auth.<domain>/auth/v1/callback` as a redirect URI. Keep the old one.
-3. Maintenance mode, final backup, restore, row count check.
-4. Put the new `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (= `ANON_KEY`), `SUPABASE_URL` (`http://budgetbuddy-supabase-gateway:8000`) and `SUPABASE_SECRET_KEY` (= `SERVICE_ROLE_KEY`) in `.env.vds`; connect the app container to `budgetbuddy-supabase` in the server's `deploy.sh`; redeploy.
-5. Point `backup.env` and `rclone.conf` at the new services (below). Everyone signs in once again.
-6. Keep the hosted project for two weeks. **Data entered after the cutover is lost if you go back to it.**
+[`cutover.sh`](../deploy/vds/supabase/cutover.sh) does the server side. It only ever reads hosted Supabase. Copy the current `deploy/vds/supabase` files to the server first, keeping `.env`.
+
+1. Beforehand: DNS for the auth address, its block in the shared Caddyfile (to `budgetbuddy-supabase-public:8080`), the Google redirect URI, and a copy of `.env` outside the server.
+2. `sh cutover.sh prepare` saves the current setup, writes the new settings and builds the app with the new public address. Production is not touched. Run it again after any change to `main` or `.env.vds`.
+3. Build the mobile version with the new address and `ANON_KEY` (public by design; the workflow refuses any other role).
+4. `sh cutover.sh switch --yes-production-will-be-down` stops the app, takes a final backup, replaces the rehearsal data with it, compares every row count, and starts the new image. If anything fails before the new app is healthy, it goes back to hosted Supabase by itself. Then it switches backups (every 6 hours) and monitoring (every 5 minutes) and takes a first backup.
+5. Check by hand: Google, password, two-step, adding and deleting a transaction, receipt scan, the AI assistant, a new account. Then publish the mobile version; older versions stop working, and everyone signs in once again.
+6. `sh cutover.sh rollback --yes-lose-data-entered-after-the-switch` returns to hosted Supabase. What was entered on the VDS is saved in a file but is **not** merged back. The mobile version must be rolled back too.
+7. Keep the hosted project for two weeks. Nothing is synced to it.
 
 ## Backup
 
-`backup.sh` and `restore.sh` work unchanged. After the cutover:
-
-- `backup.env`: `BACKUP_DATABASE_URL=postgresql://postgres:PASSWORD@db:5432/postgres`, with the off-site copy **required**: the data and the local backups are then on the same disk.
-- The database is not on `budgetbuddy-supabase`, and the internal network cannot reach the off-site store. Create one extra network and attach `db` and `gateway` to it only while the backup runs, as the wrapper below does.
-- `rclone.conf`, remote `[supabase]`: endpoint `http://gateway:8000/storage/v1/s3`, region `local`, the two `S3_` values from `.env`.
-- Run it every 6 hours instead of daily: up to one interval of data is lost with the server.
-
-```bash
-#!/bin/sh
-# /opt/budgetbuddy/backup-run.sh (mode 700). BACKUP_DOCKER_NETWORK=budgetbuddy-backup
-set -eu
-docker network inspect budgetbuddy-backup >/dev/null 2>&1 || docker network create budgetbuddy-backup >/dev/null
-id() { docker ps -q --filter label=com.docker.compose.project=budgetbuddy-supabase --filter "label=com.docker.compose.service=$1"; }
-done_() { for s in db gateway; do docker network disconnect budgetbuddy-backup "$(id $s)" 2>/dev/null || true; done; }
-trap done_ EXIT
-for s in db gateway; do docker network connect --alias "$s" budgetbuddy-backup "$(id $s)"; done
-/opt/budgetbuddy/deploy/vds/backup.sh
-```
-
-With the wrapper, set `BACKUP_DOCKER_NETWORK=budgetbuddy-backup` in `backup.env`.
+`backup-run.sh` runs `backup.sh` against the new services: the database is on a network without internet access, so `db` and `gateway` join a separate network only while it runs. `cutover.sh backups` sets up `backup.env`, the `[supabase]` remote of `rclone.conf` and the cron entry, and can be run again. The off-site copy is **required**: the data and the local backups are on the same disk, and the server itself has no full backup. Up to 6 hours of data is lost with the server.
 
 A restored bucket is private but has no size or type limits of its own; the app checks both before uploading, and Storage refuses files over 5 MB.
 
@@ -91,7 +75,7 @@ A restored bucket is private but has no size or type limits of its own; the app 
 
 `check.sh` looks at the services, Auth and the data API through the gateway, the public address, disk, memory and the age of the last backup. It prints only problems.
 
-`/opt/budgetbuddy/check.env` (mode 600):
+`cutover.sh backups` writes `/opt/budgetbuddy/check.env` (mode 600):
 
 ```
 CHECK_PUBLIC_URL=https://auth.melisauyar.com
@@ -99,7 +83,7 @@ CHECK_BACKUP_MAX_HOURS=8
 CHECK_PING_URL=
 ```
 
-`/etc/cron.d/budgetbuddy-check`:
+and `/etc/cron.d/budgetbuddy-check`:
 
 ```
 */5 * * * * root sh /opt/budgetbuddy-data/deploy/vds/supabase/check.sh >> /var/log/budgetbuddy-check.log 2>&1
