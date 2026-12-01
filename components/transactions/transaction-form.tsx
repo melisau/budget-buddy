@@ -148,6 +148,21 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
   }
 
   const titleField = form.register("title");
+  /** The schema's messages are English; say them in the user's language. */
+  function errorText(field: "amount" | "title" | "category" | "account" | "date" | "note") {
+    const error = form.formState.errors[field];
+    if (!error) return null;
+    if (error.type === "too_big" && field === "title") return tr ? "Açıklama en fazla 160 karakter olabilir." : localized("Description can contain at most 160 characters.");
+    const messages = {
+      amount: tr ? "Sıfırdan büyük bir tutar gir." : localized("Amount must be greater than zero."),
+      title: tr ? "Kısa bir açıklama yaz." : localized("Enter a short description."),
+      category: tr ? "Bir kategori seç." : localized("Choose a category."),
+      account: tr ? "Geçerli bir hesap seç." : localized("Choose a valid account."),
+      date: tr ? "Geçerli bir tarih seç." : localized("Choose a valid date."),
+      note: tr ? "Not en fazla 500 karakter olabilir." : localized("Note can contain at most 500 characters."),
+    };
+    return messages[field];
+  }
   /** After switching income/expense the category is cleared; try the rules again for the title already typed. */
   function applyRuleAfterTypeChange(kind: TransactionInput["type"]) {
     const rule = transaction ? null : matchCategoryRule(form.getValues("title"), kind, rules);
@@ -204,12 +219,12 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
       <label>
         <span className="field-label">{tr ? "Tutar" : localized("Amount")}<RequiredMark /></span>
         <Input inputMode="decimal" placeholder="₺0.00" {...form.register("amount")} aria-invalid={!!form.formState.errors.amount} />
-        {form.formState.errors.amount && <small className="field-error">{form.formState.errors.amount.message}</small>}
+        {form.formState.errors.amount && <small className="field-error">{errorText("amount")}</small>}
       </label>
       <label>
         <span className="field-label">{tr ? "Açıklama" : localized("Description")}<RequiredMark /></span>
         <Input placeholder={tr ? "Haftalık market alışverişi" : localized("Weekly groceries")} {...titleField} onChange={(event) => { void titleField.onChange(event); applyRule(event.target.value, type); }} aria-invalid={!!form.formState.errors.title} />
-        {form.formState.errors.title && <small className="field-error">{form.formState.errors.title.message}</small>}
+        {form.formState.errors.title && <small className="field-error">{errorText("title")}</small>}
       </label>
       </div>
       {hasStoredReceipt && <div className="receipt-field">
@@ -224,7 +239,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
           {categoryOptions.map((item) => <button type="button" role="radio" key={item.id} aria-checked={category === item.id} className={category === item.id ? "active" : ""} onClick={() => { setCategory(item.id); setPickedByRule(false); form.setValue("category", item.id, { shouldValidate: true }); fillTitle(t(item.name)); }}>{t(item.name)}</button>)}
         </div>
         {pickedByRule && <small>{tr ? "Kategori kurallarına göre seçildi." : localized("Picked from your category rules.")}</small>}
-        {form.formState.errors.category && <small className="field-error">{form.formState.errors.category.message}</small>}
+        {form.formState.errors.category && <small className="field-error">{errorText("category")}</small>}
       </section>}
       <div className="form-grid tx-pair">
       <label>
@@ -233,18 +248,18 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
             <SelectTrigger aria-invalid={!!form.formState.errors.account}><SelectValue placeholder={tr ? "Hesap seç" : localized("Select account")} /></SelectTrigger>
             <SelectContent><SelectItem value={NO_ACCOUNT}>{tr ? "Hesap yok" : localized("No account")}</SelectItem>{accounts.map((item) => <SelectItem value={item.id} key={item.id}>{t(item.name)}</SelectItem>)}</SelectContent>
           </Select>
-          {form.formState.errors.account && <small className="field-error">{form.formState.errors.account.message}</small>}
+          {form.formState.errors.account && <small className="field-error">{errorText("account")}</small>}
       </label>
       <label>
         <span className="field-label">{tr ? "Tarih" : localized("Date")}<RequiredMark /></span>
         <Input type="date" {...form.register("date")} aria-invalid={!!form.formState.errors.date} />
-        {form.formState.errors.date && <small className="field-error">{form.formState.errors.date.message}</small>}
+        {form.formState.errors.date && <small className="field-error">{errorText("date")}</small>}
       </label>
       </div>
       <label>
         {tr ? "Not" : localized("Note")} <small>{tr ? "İsteğe bağlı" : localized("Optional")}</small>
         <Input placeholder={tr ? "İsteğe bağlı not" : localized("Optional note")} {...form.register("note")} />
-        {form.formState.errors.note && <small className="field-error">{form.formState.errors.note.message}</small>}
+        {form.formState.errors.note && <small className="field-error">{errorText("note")}</small>}
       </label>
       {optionsError && <p className="field-error" role="alert">{optionsError}</p>}
       <Button disabled={isSubmitting} type="submit">
