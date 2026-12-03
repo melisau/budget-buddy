@@ -5,6 +5,7 @@ import { calculateSavingsRate } from "@/lib/finance/calculations";
 import { loadDefaultCurrency } from "@/lib/finance/default-currency";
 import { createServerTiming } from "@/lib/observability/server-timing";
 import { fetchAllRows } from "@/lib/supabase/query";
+import { countedUntil } from "@/lib/finance/account-balance";
 import { todayInIstanbul } from "@/lib/notifications/rules";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Currency } from "@/types/finance";
@@ -75,7 +76,9 @@ export async function GET(request: Request) {
     const currency: Currency = requestedCurrency && currencies.includes(requestedCurrency) ? requestedCurrency : defaultCurrency;
     const requestedAccountId = params.get("account") ?? "all";
     const familyId = scope.startsWith("family:") ? scope.slice(7) : null;
-    const { start, end } = monthRange(month);
+    const { start, end: monthEnd } = monthRange(month);
+    // Future-dated entries count from their date on, as on the accounts page.
+    const end = countedUntil(monthEnd, todayInIstanbul());
     const flowMonths = previousMonths(month);
     const flowStart = `${flowMonths[0]}-01`;
     const supabase = getSupabaseServerClient();

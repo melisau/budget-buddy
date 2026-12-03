@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
 import { toMoney } from "@/lib/finance/amount";
+import { todayInIstanbul } from "@/lib/notifications/rules";
+import { accountBalance, type BalanceRow } from "@/lib/finance/account-balance";
 import { fetchAllRows } from "@/lib/supabase/query";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Currency } from "@/types/finance";
@@ -26,14 +28,15 @@ export async function GET(request: Request) {
     if (!includeArchived) accountQuery = accountQuery.is("archived_at", null);
     const [accountsResult, transactionsResult] = await Promise.all([
       accountQuery,
-      fetchAllRows<{ account_id: string | null; type: string; amount: number | string }>(() => supabase.from("transactions").select("id, account_id, type, amount").eq("user_id", user.id)),
+      fetchAllRows<BalanceRow>(() => supabase.from("transactions").select("id, account_id, type, amount, transaction_date").eq("user_id", user.id)),
     ]);
     if (accountsResult.error || transactionsResult.error) throw accountsResult.error ?? transactionsResult.error;
+    const today = todayInIstanbul();
     const accounts = (accountsResult.data ?? []).map((account) => ({
       id: account.id, name: account.name, type: account.type, currency: account.currency as Currency,
       initialBalance: Number(account.initial_balance), archivedAt: account.archived_at,
       hasTransactions: (transactionsResult.data ?? []).some((item) => item.account_id === account.id),
-      balance: Number(account.initial_balance) + (transactionsResult.data ?? []).filter((item) => item.account_id === account.id).reduce((sum, item) => sum + (item.type === "income" ? Number(item.amount) : -Number(item.amount)), 0),
+      balance: accountBalance(account.id, Number(account.initial_balance), transactionsResult.data ?? [], today),
     }));
     return NextResponse.json({ accounts });
   } catch (error) { return errorResponse(error); }
