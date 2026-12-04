@@ -64,6 +64,7 @@ const tr: Section[] = [
     title: "6. Güvenlik",
     paragraphs: [
       "Veritabanına tarayıcıdan doğrudan erişim kapalıdır; tüm istekler sunucuda kimliğiniz ve yetkiniz doğrulandıktan sonra işlenir. Fiş görselleri özel depolamada tutulur ve yalnızca 60 saniye geçerli bağlantılarla gösterilir. Tüm bağlantılar şifrelidir (HTTPS).",
+      "Verilerinize yalnızca sunucuyu yöneten kişiler teknik olarak erişebilir. Bu erişim yalnızca sizin başlattığınız bir destek talebi için, izninizi aldıktan sonra, salt okunur olarak ve talebin gerektirdiği kayıtlarla sınırlı kullanılır. Veritabanına elle yapılan her erişim, kimin ve ne zaman yaptığıyla birlikte kaydedilir ve bu kayıtlar 90 gün saklanır.",
     ],
   },
   {
@@ -151,6 +152,7 @@ const en: Section[] = [
     title: "6. Security",
     paragraphs: [
       "The database cannot be accessed directly from the browser; every request is processed on the server after your identity and permissions are verified. Receipt images are kept in private storage and shown only through links valid for 60 seconds. All connections are encrypted (HTTPS).",
+      "Only the people who run the server can technically access your data. They use this access only for a support request you start, after you give permission, read-only, and limited to the records the request needs. Every manual access to the database is recorded with who made it and when, and these records are kept for 90 days.",
     ],
   },
   {

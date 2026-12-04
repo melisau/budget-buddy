@@ -71,6 +71,30 @@ Hosted Auth may store TOTP secrets or passwords in a form only the hosted projec
 
 A restored bucket is private but has no size or type limits of its own; the app checks both before uploading, and Storage refuses files over 5 MB.
 
+## Access records
+
+Every statement run as `postgres` or `supabase_admin` (by hand with psql,
+`migrate.sh`, backups) is recorded with pgaudit; the app's own requests are not.
+Records are copied every 5 minutes to `/var/log/budgetbuddy-db-audit/YYYY-MM.log`
+(root only) and kept 90 days, as the privacy policy says for system logs. A record names the database role and time; match it to a person
+with the SSH sign-ins in `/var/log/auth.log` (one key per person).
+
+Set up once, and again after the database volume is recreated:
+
+```sh
+cd /opt/budgetbuddy-data/deploy/vds/supabase
+docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < audit.sql
+cp budgetbuddy-db-audit.cron /etc/cron.d/budgetbuddy-db-audit
+```
+
+Check: run `select 1 from public.users limit 1` by hand, wait 5 minutes, then
+`grep -c AUDIT /var/log/budgetbuddy-db-audit/$(date -u +%Y-%m).log`.
+
+Rules for looking at user data (see the privacy policy, section 6): only for a
+support request, with the user's permission, read-only (`begin read only;`),
+and only the rows the request needs. Someone with root on the server can turn
+the records off; they make access visible, they do not prevent it.
+
 ## Monitoring
 
 `check.sh` looks at the services, Auth and the data API through the gateway, the public address, disk, memory and the age of the last backup. It prints only problems.

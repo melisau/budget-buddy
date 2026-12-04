@@ -1,0 +1,2 @@
+# /etc/cron.d/budgetbuddy-db-audit: keeps the database access records (docs/vds-supabase.md).
+*/5 * * * * root sh /opt/budgetbuddy-data/deploy/vds/supabase/audit-collect.sh >> /var/log/budgetbuddy-db-audit.err 2>&1
