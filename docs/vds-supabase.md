@@ -83,7 +83,8 @@ Set up once, and again after the database volume is recreated:
 
 ```sh
 cd /opt/budgetbuddy-data/deploy/vds/supabase
-docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < audit.sql
+# pgaudit settings need a superuser: supabase_admin, not postgres.
+docker compose exec -T db psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < audit.sql
 cp budgetbuddy-db-audit.cron /etc/cron.d/budgetbuddy-db-audit
 ```
 
