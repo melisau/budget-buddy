@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useState } from "react";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Coins, Landmark, Layers, SlidersHorizontal, UserRound, Users } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Coins, Landmark, Layers, SlidersHorizontal, UserRound, Users } from "lucide-react";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -21,7 +21,6 @@ export function DashboardViewControls({ view, onChange, filters, months }: { vie
   const [draft, setDraft] = useState(view);
   const [scopeOptions, setScopeOptions] = useState<{ scope: string; accounts: Account[]; error?: boolean } | null>(null);
   const [retry, setRetry] = useState(0);
-  const monthIndex = months.findIndex((item) => item.value === view.month);
   const draftIndex = months.findIndex((item) => item.value === draft.month);
   const initial: DashboardView = { month: months[0].value, scope: "personal", accountId: "all", currency: filters?.defaultCurrency ?? "TRY" };
   const changed = draft.month !== initial.month || draft.scope !== initial.scope || draft.accountId !== initial.accountId || draft.currency !== initial.currency;
@@ -52,11 +51,7 @@ export function DashboardViewControls({ view, onChange, filters, months }: { vie
   }
 
   return <section className="view-context" aria-label={t("Dashboard filters")}>
-    <div className="view-period"><span><CalendarDays aria-hidden="true" /><b>{months.find((item) => item.value === view.month)?.label ?? view.month}</b></span><div>
-      <Button variant="ghost" size="icon" disabled={monthIndex < 0 || monthIndex >= months.length - 1} aria-label={tr ? "Önceki ay" : localized("Previous month")} onClick={() => onChange({ ...view, month: months[monthIndex + 1].value })}><ChevronLeft /></Button>
-      <Button variant="ghost" size="icon" disabled={monthIndex <= 0} aria-label={tr ? "Sonraki ay" : localized("Next month")} onClick={() => onChange({ ...view, month: months[monthIndex - 1].value })}><ChevronRight /></Button>
-    </div></div>
-    <div className="view-context-bottom"><div className="view-context-summary" aria-live="polite"><span title={scopeName}><UserRound aria-hidden="true" />{scopeName}</span><span title={accountName}><Landmark aria-hidden="true" />{accountName}</span><span><Coins aria-hidden="true" />{view.currency}</span></div>
+    <div className="view-context-bottom solo"><div className="view-context-summary" aria-live="polite"><span title={scopeName}><UserRound aria-hidden="true" />{scopeName}</span><span title={accountName}><Landmark aria-hidden="true" />{accountName}</span><span><Coins aria-hidden="true" />{view.currency}</span></div>
       <Dialog open={open} onOpenChange={changeOpen}><DialogTrigger asChild><Button variant="outline" className="view-edit"><SlidersHorizontal data-icon="inline-start" />{tr ? "Görünüm" : localized("View")}</Button></DialogTrigger>
         <DialogContent className="view-settings-dialog">
           <DialogHeader><DialogTitle>{tr ? "Görünümü düzenle" : localized("Edit view")}</DialogTitle><DialogDescription>{tr ? "Finansal özetini nasıl görmek istersin?" : localized("How would you like to see your financial summary?")}</DialogDescription></DialogHeader>
