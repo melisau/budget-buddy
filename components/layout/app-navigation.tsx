@@ -39,7 +39,7 @@ export function AppSidebar({view,go,prefetch}:{view:AppView;go:Navigate;prefetch
  const displayName=typeof user?.user_metadata.full_name === "string" ? user.user_metadata.full_name : user?.email||"BudgetBuddy";
  const email=user?.email||"";
  return <aside className="sidebar">
-  <Logo go={()=>go("landing")}/>
+  <Logo go={()=>go("dashboard")}/>
   <small>{t("WORKSPACE")}</small>
   <nav aria-label={t("Main navigation")}>{APP_NAVIGATION.map(([id,label,Icon])=>
    <button type="button" className={navId(view)===id?"active":""} aria-current={navId(view)===id?"page":undefined} onClick={()=>go(id)} onMouseEnter={()=>prefetch?.(id)} onFocus={()=>prefetch?.(id)} key={id}><Icon aria-hidden="true"/>{t(label)}{id==="assistant"&&<em>AI</em>}</button>
