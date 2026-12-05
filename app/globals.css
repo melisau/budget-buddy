@@ -796,6 +796,7 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 .analytics-stack { display: grid; gap: 16px; align-content: start; min-width: 0; }
 .analytics-stack > .panel { min-width: 0; margin: 0; padding: 24px; }
 .segmented.small button { min-height: 30px; padding: 0 12px; font-size: .8125rem; }
+.dashboard-cashflow .panel-head { flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
 .analytics-wide .chart-legend { margin-bottom: 12px; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; color: var(--c-t-66708b); font-size: .8125rem; }
 .chart-legend li { display: flex; align-items: center; gap: 8px; }
