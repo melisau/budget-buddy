@@ -8,6 +8,7 @@ import { fetchAllRows } from "@/lib/supabase/query";
 import { countedUntil } from "@/lib/finance/account-balance";
 import { todayInIstanbul } from "@/lib/notifications/rules";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { analyticsSeries, type SeriesItem } from "@/lib/finance/analytics-series";
 import type { Currency } from "@/types/finance";
 
 const currencies: Currency[] = ["TRY", "EUR", "USD", "GBP"];
@@ -60,6 +61,18 @@ async function loadRecent(scope: Scope) {
   const { data, error } = await query.order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).order("id").limit(5);
   if (error) throw error;
   return (data ?? []) as unknown[];
+}
+
+/** Income and expense rows of the selected month, for the day-by-day chart. Transfers are neither. */
+async function loadDaily(scope: Scope) {
+  const result = await fetchAllRows<SeriesItem>(() => {
+    let query = getSupabaseServerClient().from("transactions").select("type, amount, transaction_date, account:accounts!inner(currency)").eq("account.currency", scope.currency).is("transfer_group_id", null).gte("transaction_date", scope.start).lte("transaction_date", scope.end);
+    query = scope.familyId ? query.eq("family_group_id", scope.familyId) : query.eq("user_id", scope.userId).is("family_group_id", null);
+    if (scope.accountId) query = query.eq("account_id", scope.accountId);
+    return query;
+  });
+  if (result.error) throw result.error;
+  return result.data;
 }
 
 export async function GET(request: Request) {
@@ -121,6 +134,10 @@ export async function GET(request: Request) {
     const openingBalance = familyId ? 0 : ownAccounts.filter((account) => account.currency === effectiveCurrency && (!selectedAccount || account.id === selectedAccount.id)).reduce((sum, account) => sum + Number(account.initial_balance), 0);
 
     const resolved: Scope = { userId: user.id, familyId, accountId: selectedAccount?.id ?? null, currency: effectiveCurrency, start, end, flowStart };
+    const daily = allTransactions
+      ? Promise.resolve(allTransactions.filter((item) => !item.transfer_group_id && relation(item.account)?.currency === effectiveCurrency && (!selectedAccount || item.account_id === selectedAccount.id) && item.transaction_date >= start && item.transaction_date <= end))
+      : timing.measure("daily", () => loadDaily(resolved));
+    daily.catch(() => undefined); // Awaited below; keeps an early failure from going unhandled.
     let [totals, recent] = earlyResult ?? (allTransactions ? [null, []] : await timing.measure("totals", () => Promise.all([loadTotals(resolved), loadRecent(resolved)])));
     if (!totals) {
       // The migration may reach production after this code: keep the row-based result until then.
@@ -133,7 +150,8 @@ export async function GET(request: Request) {
     const balance = openingBalance + Number(totals.balance);
     const flowByMonth = new Map(totals.cashFlow.map((entry) => [entry.month, entry]));
     const cashFlow = flowMonths.map((value) => ({ month: value, income: Number(flowByMonth.get(value)?.income ?? 0), expense: Number(flowByMonth.get(value)?.expense ?? 0) }));
+    const dailyFlow = analyticsSeries(await daily, month, 1).points.map((point) => ({ date: point.start, income: point.income, expense: point.expense }));
     const categories = totals.categories.map(({ name, value }) => ({ name, value: Number(value) })).sort((a, b) => b.value - a.value);
-    return NextResponse.json({ hasGoals: (goalsResult.count ?? 0) > 0, filters: { month, scope: familyId ? scope : "personal", accountId: selectedAccount?.id ?? "all", currency: effectiveCurrency, defaultCurrency, accounts: availableAccounts, familyGroups, currencies }, summary: { balance, income, expenses, savingsRate: calculateSavingsRate(income, expenses) }, categories, recent, cashFlow }, { headers: { "Server-Timing": timing.header() } });
+    return NextResponse.json({ hasGoals: (goalsResult.count ?? 0) > 0, filters: { month, scope: familyId ? scope : "personal", accountId: selectedAccount?.id ?? "all", currency: effectiveCurrency, defaultCurrency, accounts: availableAccounts, familyGroups, currencies }, summary: { balance, income, expenses, savingsRate: calculateSavingsRate(income, expenses) }, categories, recent, cashFlow, dailyFlow }, { headers: { "Server-Timing": timing.header() } });
   } catch (error) { return errorResponse(error); }
 }
