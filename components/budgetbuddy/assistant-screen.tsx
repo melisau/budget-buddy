@@ -1,5 +1,6 @@
 "use client";
 
+import { plainReply } from "@/lib/assistant-reply";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, Mic, Plus, Send, Sparkles, Trash2 } from "lucide-react";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
@@ -206,7 +207,7 @@ export function AssistantScreen() {
     </aside>
     <section>
       <header><i><Sparkles /></i><span><h2>{t("Ask BudgetBuddy")}</h2><p>{t("Your personal finance explainer")}</p></span></header>
-      <div className="messages" ref={messageListRef}>{messages.map(([role, content], index) => <div className={role} key={`${role}-${index}`}>{role === "ai" && <i><Sparkles /></i>}<p>{content}</p></div>)}</div>
+      <div className="messages" ref={messageListRef}>{messages.map(([role, content], index) => <div className={role} key={`${role}-${index}`}>{role === "ai" && <i><Sparkles /></i>}<p className="reply-text">{role === "ai" ? plainReply(content) : content}</p></div>)}</div>
       <div className="prompts">{["Summarize this month", "Where am I overspending?", "Can I save more?", "Compare to last month"].map((label) => <button type="button" onClick={() => send(t(label))} key={label}>{t(label)}</button>)}</div>
       <div className={`chatbox ${listening ? "listening" : ""}`}>
         <button type="button" aria-label={listening ? t("Stop listening") : t("Start listening")} onClick={toggleListening}><Mic /></button>
