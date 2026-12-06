@@ -893,3 +893,4 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 .view-note { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--c-t-66708b); font-size: .8125rem; }
 .view-actions { display: grid; justify-items: center; gap: 12px; }
 .view-actions [data-slot="button"] { width: 100%; height: 46px; border-radius: 12px; }
+.messages p.reply-text { white-space: pre-line; }
