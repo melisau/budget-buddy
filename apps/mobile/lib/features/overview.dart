@@ -72,10 +72,10 @@ class _Content extends StatelessWidget {
         const SizedBox(height: 16),
         const _Shortcuts(),
         const SizedBox(height: 16),
-        _Section(
-          title: t('Nakit akışı'),
-          note: tx('Son 6 ay', 'Last 6 months', 'Letzte 6 Monate'),
-          child: CashFlowChart(flow, currency: currency),
+        _FlowSection(
+          months: flow,
+          days: data['dailyFlow'] == null ? null : rows(data['dailyFlow']),
+          currency: currency,
         ),
         if (categories.isNotEmpty) ...[
           const Gap(),
@@ -296,16 +296,82 @@ class _Shortcuts extends StatelessWidget {
   );
 }
 
+/// Cash flow of this month day by day, or of the last six months.
+class _FlowSection extends StatefulWidget {
+  const _FlowSection({
+    required this.months,
+    required this.days,
+    required this.currency,
+  });
+
+  final List<Map<String, dynamic>> months;
+
+  /// Every day of this month; null while an older server answers.
+  final List<Map<String, dynamic>>? days;
+  final String currency;
+
+  @override
+  State<_FlowSection> createState() => _FlowSectionState();
+}
+
+class _FlowSectionState extends State<_FlowSection> {
+  bool _daily = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final days = widget.days;
+    final daily = _daily && days != null;
+    return _Section(
+      title: t('Nakit akışı'),
+      note: daily
+          ? tx(
+              'Bu ay, gün gün',
+              'This month, day by day',
+              'Diesen Monat, Tag für Tag',
+            )
+          : tx('Son 6 ay', 'Last 6 months', 'Letzte 6 Monate'),
+      action: days == null
+          ? null
+          : SegmentedButton<bool>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              segments: [
+                ButtonSegment(
+                  value: true,
+                  label: Text(tx('1 ay', '1 month', '1 Monat')),
+                ),
+                ButtonSegment(
+                  value: false,
+                  label: Text(tx('6 ay', '6 months', '6 Monate')),
+                ),
+              ],
+              selected: {_daily},
+              onSelectionChanged: (v) => setState(() => _daily = v.first),
+            ),
+      child: CashFlowChart(
+        daily ? days : widget.months,
+        currency: widget.currency,
+        daily: daily,
+      ),
+    );
+  }
+}
+
 class _Section extends StatelessWidget {
   const _Section({
     required this.title,
     required this.note,
     required this.child,
+    this.action,
   });
 
   final String title;
   final String note;
   final Widget child;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -314,15 +380,32 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: context.ink,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: context.ink,
+                      ),
+                    ),
+                    Text(
+                      note,
+                      style: TextStyle(color: context.muted, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+              ?action,
+            ],
           ),
-          Text(note, style: TextStyle(color: context.muted, fontSize: 13)),
           const SizedBox(height: 16),
           child,
         ],
@@ -384,10 +467,25 @@ class _Categories extends StatelessWidget {
 
 /// Income and expenses side by side for each month.
 class CashFlowChart extends StatelessWidget {
-  const CashFlowChart(this.flow, {super.key, this.currency = 'TRY'});
+  const CashFlowChart(
+    this.flow, {
+    super.key,
+    this.currency = 'TRY',
+    this.daily = false,
+  });
 
+  /// Months (`month`), or with [daily] the days of one month (`date`).
   final List<Map<String, dynamic>> flow;
   final String currency;
+  final bool daily;
+
+  String _label(int i) => daily
+      ? '${int.parse('${flow[i]['date']}'.substring(8))}'
+      : monthLabel('${flow[i]['month']}');
+
+  String _title(int i) => daily
+      ? shortDate('${flow[i]['date']}')
+      : monthLabel('${flow[i]['month']}');
 
   @override
   Widget build(BuildContext context) {
@@ -448,10 +546,14 @@ class CashFlowChart extends StatelessWidget {
                     getTitlesWidget: (value, _) {
                       final i = value.toInt();
                       if (i < 0 || i >= flow.length) return const SizedBox();
+                      // Days: every fifth one, so the labels do not overlap.
+                      if (daily && i % 5 != 0 && i != flow.length - 1) {
+                        return const SizedBox();
+                      }
                       return Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
-                          monthLabel('${flow[i]['month']}'),
+                          _label(i),
                           style: TextStyle(fontSize: 12, color: context.muted),
                         ),
                       );
@@ -467,7 +569,7 @@ class CashFlowChart extends StatelessWidget {
                   getTooltipItem: (group, _, _, rod) => rod > 0
                       ? null
                       : BarTooltipItem(
-                          '${monthLabel('${flow[group.x]['month']}')}\n${names[0]}: ${money(asNum(flow[group.x]['income']), currency)}\n${names[1]}: ${money(asNum(flow[group.x]['expense']), currency)}',
+                          '${_title(group.x)}\n${names[0]}: ${money(asNum(flow[group.x]['income']), currency)}\n${names[1]}: ${money(asNum(flow[group.x]['expense']), currency)}',
                           const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -481,7 +583,7 @@ class CashFlowChart extends StatelessWidget {
                 for (final (i, f) in flow.indexed)
                   BarChartGroupData(
                     x: i,
-                    barsSpace: 3,
+                    barsSpace: daily ? 1 : 3,
                     barRods: [
                       for (final (key, color) in [
                         ('income', income),
@@ -489,7 +591,7 @@ class CashFlowChart extends StatelessWidget {
                       ])
                         BarChartRodData(
                           toY: asNum(f[key]).toDouble(),
-                          width: 13,
+                          width: daily ? 3 : 13,
                           color: color,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(4),
