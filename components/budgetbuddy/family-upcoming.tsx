@@ -16,7 +16,6 @@ const todayLocal = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Is
 /** Payments members chose to show this group, for the next month. Each member decides per instruction. */
 export function FamilyUpcoming({ groupId, currency, members }: { groupId: string; currency: string; members: { userId: string | null; name: string }[] }) {
   const { language } = useContext(LanguageContext);
-  const tr = language === "tr";
   const [items, setItems] = useState<Upcoming[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -29,17 +28,17 @@ export function FamilyUpcoming({ groupId, currency, members }: { groupId: string
     return () => controller.abort();
   }, [groupId]);
 
-  const name = (userId: string) => members.find((member) => member.userId === userId)?.name ?? (tr ? "Bir üye" : localized("A member"));
+  const name = (userId: string) => members.find((member) => member.userId === userId)?.name ?? (localized("A member"));
   const when = (date: string) => {
     const days = daysUntil(date, todayLocal());
-    return days === 0 ? (tr ? "Bugün" : localized("Today")) : days === 1 ? (tr ? "Yarın" : localized("Tomorrow")) : new Intl.DateTimeFormat(tr ? "tr-TR" : localized("en-US"), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+    return days === 0 ? (localized("Today")) : days === 1 ? (localized("Tomorrow")) : new Intl.DateTimeFormat(localized("en-US"), { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
   };
 
   return <article className="panel family-upcoming">
-    <div className="panel-head"><div><h3><CalendarClock aria-hidden="true" />{tr ? "Yaklaşan ödemeler" : localized("Upcoming payments")}</h3><p>{tr ? "Üyelerin aileyle paylaşmayı seçtiği ödemeler · 30 gün" : localized("Payments members chose to share · next 30 days")}</p></div></div>
-    {failed ? <p className="empty-state">{tr ? "Yüklenemedi." : localized("Unable to load.")}</p>
-      : items === null ? <p className="empty-state" role="status">{tr ? "Yükleniyor…" : localized("Loading…")}</p>
-      : items.length === 0 ? <p className="empty-state">{tr ? "Paylaşılan yaklaşan ödeme yok. Kendi ödemelerini " : localized("No shared upcoming payments. Share your own from ")}<Link href="/recurring">{tr ? "Düzenli Ödemeler" : localized("Recurring payments")}</Link>{tr ? "’den “Aileyle paylaş” ile gösterebilirsin." : localized(" with “Share with family”.")}</p>
+    <div className="panel-head"><div><h3><CalendarClock aria-hidden="true" />{localized("Upcoming payments")}</h3><p>{localized("Payments members chose to share · next 30 days")}</p></div></div>
+    {failed ? <p className="empty-state">{localized("Unable to load.")}</p>
+      : items === null ? <p className="empty-state" role="status">{localized("Loading…")}</p>
+      : items.length === 0 ? <p className="empty-state">{localized("No shared upcoming payments. Share your own from ")}<Link href="/recurring">{localized("Recurring payments")}</Link>{localized(" with “Share with family”.")}</p>
       : <ul>{items.map((item) => <li key={item.id}><span className="family-upcoming-date">{when(item.nextDate)}</span><span className="family-upcoming-title"><BrandBadge name={item.title} size={18} /><b>{item.title}</b><small>{name(item.ownerUserId)}</small></span><strong className={item.type}>{item.type === "income" ? "+" : "−"}{formatCurrency(item.amount, currency as Currency, language)}</strong></li>)}</ul>}
   </article>;
 }

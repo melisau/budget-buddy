@@ -37,8 +37,7 @@ test("structured data is a valid schema.org graph without invented ratings", () 
 });
 
 test("each landing page has FAQPage data in its own language, matching the page's translations", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const translations = await readFile(new URL("../components/providers/language-provider.tsx", import.meta.url), "utf8");
+  const { tr } = await import("../lib/i18n/tr.ts");
   for (const language of ["tr", "en"] as const) {
     const faq = landingStructuredData(language)["@graph"].find((node) => node["@type"] === "FAQPage") as
       { mainEntity: { name: string; acceptedAnswer: { text: string } }[] } | undefined;
@@ -52,7 +51,7 @@ test("each landing page has FAQPage data in its own language, matching the page'
   // The visible page translates the English text; the structured data must say the same.
   for (const item of LANDING_FAQ) {
     for (const index of [0, 1] as const) {
-      assert.ok(translations.includes(JSON.stringify(item.en[index]) + ":" + JSON.stringify(item.tr[index])), `translation of "${item.en[index]}" matches`);
+      assert.equal(tr[item.en[index]], item.tr[index], `translation of "${item.en[index]}" matches`);
     }
   }
 });

@@ -61,15 +61,15 @@ export function AvatarPicker({ name }: { name: string }) {
       if (!response.ok) throw new Error();
       window.dispatchEvent(new Event("budgetbuddy:avatar-updated"));
       notifyFinanceDataChanged();
-      toast.success(tr ? "Profil görselin güncellendi." : localized("Profile picture updated."));
-    } catch { toast.error(tr ? "Görsel kaydedilemedi. JPG, PNG veya WebP (en fazla 5 MB) seçip tekrar dene." : localized("Unable to save. Choose a JPG, PNG or WebP up to 5 MB and retry.")); }
+      toast.success(localized("Profile picture updated."));
+    } catch { toast.error(localized("Unable to save. Choose a JPG, PNG or WebP up to 5 MB and retry.")); }
     finally { setBusy(false); if (input.current) input.current.value = ""; }
   }
 
   return <div className="avatar-picker" aria-busy={busy}>
-    <div className="avatar-picker-preview"><ProfileAvatar name={name} avatar={avatar} /><div><b>{tr ? "Profil görselin" : localized("Your profile picture")}</b><p>{tr ? "Bir fotoğraf yükle veya simge seç." : localized("Upload a photo or choose an icon.")}</p><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}><Camera data-icon="inline-start" />{tr ? "Fotoğraf yükle" : localized("Upload photo")}</Button></div></div>
-    <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={tr ? "Profil fotoğrafı" : localized("Profile photo")} disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void save(file); }} />
-    <div className="avatar-icon-options" role="group" aria-label={tr ? "Hazır profil simgeleri" : localized("Default profile icons")}>{avatarIcons.map((icon, index) => <button type="button" key={icon} disabled={busy} aria-label={labels[index]} aria-pressed={avatar?.icon === icon && !avatar.url} onClick={() => void save(icon)}><ProfileAvatar name={name} avatar={{ icon, url: null }} />{avatar?.icon === icon && !avatar.url && <Check className="avatar-selected-check" aria-hidden="true" />}</button>)}</div>
-    {busy && <small role="status">{tr ? "Kaydediliyor…" : localized("Saving…")}</small>}
+    <div className="avatar-picker-preview"><ProfileAvatar name={name} avatar={avatar} /><div><b>{localized("Your profile picture")}</b><p>{localized("Upload a photo or choose an icon.")}</p><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}><Camera data-icon="inline-start" />{localized("Upload photo")}</Button></div></div>
+    <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={localized("Profile photo")} disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void save(file); }} />
+    <div className="avatar-icon-options" role="group" aria-label={localized("Default profile icons")}>{avatarIcons.map((icon, index) => <button type="button" key={icon} disabled={busy} aria-label={labels[index]} aria-pressed={avatar?.icon === icon && !avatar.url} onClick={() => void save(icon)}><ProfileAvatar name={name} avatar={{ icon, url: null }} />{avatar?.icon === icon && !avatar.url && <Check className="avatar-selected-check" aria-hidden="true" />}</button>)}</div>
+    {busy && <small role="status">{localized("Saving…")}</small>}
   </div>;
 }

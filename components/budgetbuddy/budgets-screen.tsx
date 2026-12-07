@@ -18,7 +18,7 @@ import { RequiredMark } from "@/components/ui/required-mark";
 import { budgetPace, shiftMonth } from "@/lib/finance/budget-pace";
 import { formatCurrency } from "@/lib/finance/currency";
 import type { Currency } from "@/types/finance";
-import { germanOr, localeOf, localized } from "@/lib/i18n/localized";
+import { germanOr, localeOf, fill } from "@/lib/i18n/localized";
 
 type Category = { id: string; name: string };
 type Budget = { id: string; categoryId: string; categoryName: string; limit: number; spent: number; remaining: number; usage: number; status: "safe" | "approaching" | "critical" | "exceeded"; startDate: string; endDate: string | null };
@@ -71,9 +71,9 @@ export function BudgetsScreen() {
     try {
       const response = await fetch(form.budget ? `/api/budgets/${form.budget.id}` : "/api/budgets", { method: form.budget ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ categoryId: form.categoryId, amountLimit: form.amount, month }) });
       if (!response.ok) throw new Error();
-      toast.success(form.budget ? (tr ? "Bütçe güncellendi." : localized("Budget updated.")) : (tr ? "Bütçe oluşturuldu." : localized("Budget created.")));
+      toast.success(form.budget ? (t("Budget updated.")) : (t("Budget created.")));
       setForm(null); await load();
-    } catch { toast.error(tr ? "Bütçe kaydedilemedi. Alanları kontrol edip tekrar deneyin." : localized("Unable to save the budget. Check the fields and try again.")); }
+    } catch { toast.error(t("Unable to save the budget. Check the fields and try again.")); }
     finally { setBusy(false); }
   }
   async function remove() {
@@ -81,24 +81,24 @@ export function BudgetsScreen() {
     try {
       const response = await fetch(`/api/budgets/${deleting.id}`, { method: "DELETE" });
       if (!response.ok) throw new Error();
-      toast.success(tr ? "Bütçe silindi." : localized("Budget deleted.")); setDeleting(null); await load();
-    } catch { toast.error(tr ? "Bütçe silinemedi. Lütfen tekrar deneyin." : localized("Unable to delete the budget. Please try again.")); }
+      toast.success(t("Budget deleted.")); setDeleting(null); await load();
+    } catch { toast.error(t("Unable to delete the budget. Please try again.")); }
   }
   /** Creates this month's budgets from the previous month's limits. */
   async function copyPrevious() {
     setBusy(true);
     try {
       const previous = await fetchBudgets(shiftMonth(month, -1));
-      if (!previous.budgets.length) { toast.error(tr ? "Önceki ayda bütçe yok." : localized("There are no budgets in the previous month.")); return; }
+      if (!previous.budgets.length) { toast.error(t("There are no budgets in the previous month.")); return; }
       let failed = 0;
       for (const budget of previous.budgets) {
         const response = await fetch("/api/budgets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ categoryId: budget.categoryId, amountLimit: budget.limit, month }) });
         if (!response.ok && response.status !== 409) failed += 1;
       }
       await load();
-      if (failed) toast.error(tr ? "Bazı bütçeler kopyalanamadı." : localized("Some budgets could not be copied."));
-      else toast.success(tr ? "Önceki ayın bütçeleri kopyalandı." : localized("Previous month's budgets copied."));
-    } catch { toast.error(tr ? "Bütçeler kopyalanamadı." : localized("Unable to copy budgets.")); }
+      if (failed) toast.error(t("Some budgets could not be copied."));
+      else toast.success(t("Previous month's budgets copied."));
+    } catch { toast.error(t("Unable to copy budgets.")); }
     finally { setBusy(false); }
   }
   const openNew = () => setForm({ budget: null, categoryId: "", amount: "" });
@@ -106,19 +106,19 @@ export function BudgetsScreen() {
   return <div className="budgets-page">
     <div className="budgets-top">
       <PlansTabs active="budgets" />
-      <div className="month-nav"><button type="button" aria-label={tr ? "Önceki ay" : localized("Previous month")} onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft /></button><b aria-live="polite">{monthText(month)}</b><button type="button" aria-label={tr ? "Sonraki ay" : localized("Next month")} onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight /></button></div>
+      <div className="month-nav"><button type="button" aria-label={t("Previous month")} onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft /></button><b aria-live="polite">{monthText(month)}</b><button type="button" aria-label={t("Next month")} onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight /></button></div>
     </div>
     <TotalBudgetCard key={month} month={month} />
 
-    <div className="page-head"><div><h2>{tr ? "Kategori bütçeleri" : localized("Category budgets")}</h2><p>{tr ? "Harcama sınırı: bu ay bir kategoride en fazla ne kadar harcayacağın." : localized("Spending limit: the most you will spend in a category this month.")}</p></div><Button disabled={!data} onClick={openNew}><Plus />{t("Create budget")}</Button></div>
-    {error && <p className="form-error" role="alert">{tr ? "Bütçeler yüklenemedi. Lütfen tekrar deneyin." : localized("Unable to load budgets. Please try again.")}</p>}
+    <div className="page-head"><div><h2>{t("Category budgets")}</h2><p>{t("Spending limit: the most you will spend in a category this month.")}</p></div><Button disabled={!data} onClick={openNew}><Plus />{t("Create budget")}</Button></div>
+    {error && <p className="form-error" role="alert">{t("Unable to load budgets. Please try again.")}</p>}
     {!data ? (loading ? <div className="panel" role="status">{t("Loading budgets…")}</div> : null) : budgets.length === 0
-      ? <div className="panel empty-accounts"><PiggyBank /><h3>{tr ? `${monthText(month)} için bütçe yok` : germanOr(`Keine Budgets für ${monthText(month)}`, `No budgets for ${monthText(month)}`)}</h3><p>{tr ? "Market, ulaşım gibi kategorilere aylık sınır koy; yaklaşınca haber verelim." : localized("Set monthly limits for categories such as groceries or transport; we tell you when you get close.")}</p><div className="flex flex-wrap justify-center gap-2"><Button onClick={openNew}><Plus />{t("Create budget")}</Button><Button variant="outline" disabled={busy} onClick={() => void copyPrevious()}><CopyPlus />{tr ? "Önceki ayı kopyala" : localized("Copy previous month")}</Button></div></div>
+      ? <div className="panel empty-accounts"><PiggyBank /><h3>{fill(t("No budgets for {value}"), { value: monthText(month) })}</h3><p>{t("Set monthly limits for categories such as groceries or transport; we tell you when you get close.")}</p><div className="flex flex-wrap justify-center gap-2"><Button onClick={openNew}><Plus />{t("Create budget")}</Button><Button variant="outline" disabled={busy} onClick={() => void copyPrevious()}><CopyPlus />{t("Copy previous month")}</Button></div></div>
       : <div className={loading ? "opacity-60" : ""} aria-busy={loading}>
         <div className="budget-kpis">
-          <div className="panel"><span>{tr ? "Toplam sınır" : localized("Total limit")}</span><strong>{money(limit)}</strong><small>{tr ? `${budgets.length} kategori` : germanOr(budgets.length === 1 ? "1 Kategorie" : `${budgets.length} Kategorien`, budgets.length === 1 ? "1 category" : `${budgets.length} categories`)}</small></div>
-          <div className="panel"><span>{tr ? "Harcanan" : localized("Spent")}</span><strong>{money(spent)}</strong><small>{tr ? `${percent(limit ? spent / limit * 100 : 0)} kullanıldı` : germanOr(`${percent(limit ? spent / limit * 100 : 0)} genutzt`, `${percent(limit ? spent / limit * 100 : 0)} used`)}</small></div>
-          <div className="panel"><span>{spent > limit ? (tr ? "Aşılan" : localized("Over")) : (tr ? "Kalan" : localized("Left"))}</span><strong className={spent > limit ? "over" : ""}>{money(Math.abs(limit - spent))}</strong><small>{over > 0 ? (tr ? `${over} kategoride sınır aşıldı` : germanOr(`${over} Kategorien über dem Limit`, `${over} ${over === 1 ? "category" : "categories"} over the limit`)) : overall.perDay !== null && month === today.slice(0, 7) ? (tr ? `Günde ${money(overall.perDay)} harcayabilirsin` : germanOr(`${money(overall.perDay)} pro Tag möglich`, `${money(overall.perDay)} a day available`)) : (tr ? "Tüm kategoriler sınırın içinde" : localized("All categories are within their limits"))}</small></div>
+          <div className="panel"><span>{t("Total limit")}</span><strong>{money(limit)}</strong><small>{tr ? `${budgets.length} kategori` : germanOr(budgets.length === 1 ? "1 Kategorie" : `${budgets.length} Kategorien`, budgets.length === 1 ? "1 category" : `${budgets.length} categories`)}</small></div>
+          <div className="panel"><span>{t("Spent")}</span><strong>{money(spent)}</strong><small>{fill(t("{value} used"), { value: percent(limit ? spent / limit * 100 : 0) })}</small></div>
+          <div className="panel"><span>{spent > limit ? (t("Over")) : (t("Left"))}</span><strong className={spent > limit ? "over" : ""}>{money(Math.abs(limit - spent))}</strong><small>{over > 0 ? (tr ? `${over} kategoride sınır aşıldı` : germanOr(`${over} Kategorien über dem Limit`, `${over} ${over === 1 ? "category" : "categories"} over the limit`)) : overall.perDay !== null && month === today.slice(0, 7) ? (fill(t("{value} a day available"), { value: money(overall.perDay) })) : (t("All categories are within their limits"))}</small></div>
         </div>
         <ul className="panel budget-list">{budgets.map((budget) => {
           const pace = budgetPace(budget.limit, budget.spent, month, today);
@@ -128,19 +128,19 @@ export function BudgetsScreen() {
             <div className="budget-main">
               <div><b>{t(budget.categoryName)}</b><span className="budget-sum"><strong>{money(budget.spent)}</strong> / {money(budget.limit)}</span></div>
               <BudgetBar usage={budget.usage} status={budget.status} elapsed={month === today.slice(0, 7) ? pace.elapsed : null} label={`${t(budget.categoryName)}: ${percent(budget.usage)}`} />
-              <small><span className={`budget-state ${ahead ? "approaching" : budget.status}`}>{percent(budget.usage)} · {ahead ? (tr ? "Hızlı gidiyor" : localized("Going fast")) : t(statusText[budget.status])}</span><span>{budget.remaining >= 0 ? (tr ? `${money(budget.remaining)} kaldı` : germanOr(`${money(budget.remaining)} übrig`, `${money(budget.remaining)} left`)) : (tr ? `${money(-budget.remaining)} aşıldı` : germanOr(`${money(-budget.remaining)} überschritten`, `${money(-budget.remaining)} over`))}</span></small>
+              <small><span className={`budget-state ${ahead ? "approaching" : budget.status}`}>{percent(budget.usage)} · {ahead ? (t("Going fast")) : t(statusText[budget.status])}</span><span>{budget.remaining >= 0 ? (fill(t("{value} left"), { value: money(budget.remaining) })) : (fill(t("{value} over"), { value: money(-budget.remaining) }))}</span></small>
             </div>
             <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`${t(budget.categoryName)}: ${tr ? "seçenekler" : localized("options")}`}><Ellipsis /></Button></DropdownMenuTrigger>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`${t(budget.categoryName)}: ${t("options")}`}><Ellipsis /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setForm({ budget, categoryId: budget.categoryId, amount: String(budget.limit) })}><Pencil />{t("Edit")}</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem variant="destructive" onSelect={() => setDeleting(budget)}><Trash2 />{t("Delete")}</DropdownMenuItem></DropdownMenuContent>
             </DropdownMenu>
           </li>;
         })}</ul>
-        {month === today.slice(0, 7) && <p className="budget-hint">{tr ? "Çubuktaki ince çizgi ayın neresinde olduğunu gösterir." : localized("The thin line on a bar shows how far the month has gone.")}</p>}
+        {month === today.slice(0, 7) && <p className="budget-hint">{t("The thin line on a bar shows how far the month has gone.")}</p>}
       </div>}
 
     <Dialog open={form !== null} onOpenChange={(open) => { if (!open) setForm(null); }}><DialogContent>
-      <DialogHeader><DialogTitle>{form?.budget ? (tr ? "Bütçeyi düzenle" : localized("Edit budget")) : t("Create budget")}</DialogTitle><DialogDescription>{monthText(month)}</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>{form?.budget ? (t("Edit budget")) : t("Create budget")}</DialogTitle><DialogDescription>{monthText(month)}</DialogDescription></DialogHeader>
       {form && <form className="grid gap-4" onSubmit={(event) => void save(event)}>
         <div className="grid gap-2"><span className="field-label text-sm font-semibold">{t("Category")}<RequiredMark /></span>
           {form.budget ? <span className="budget-fixed"><CategoryIcon name={form.budget.categoryName} />{t(form.budget.categoryName)}</span>
@@ -150,6 +150,6 @@ export function BudgetsScreen() {
         <Button type="submit" disabled={busy || !form.categoryId || !(Number(form.amount) > 0)}>{busy ? t("Saving…") : form.budget ? t("Save changes") : t("Create budget")}</Button>
       </form>}
     </DialogContent></Dialog>
-    <AlertDialog open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{tr ? "Bu bütçe silinsin mi?" : localized("Delete this budget?")}</AlertDialogTitle><AlertDialogDescription>{tr ? "Harcama geçmişi korunur, yalnızca aylık limit kaldırılır." : localized("Its spending history remains, but this monthly limit will be removed.")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={() => void remove()}>{t("Delete")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <AlertDialog open={deleting !== null} onOpenChange={(open) => { if (!open) setDeleting(null); }}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{t("Delete this budget?")}</AlertDialogTitle><AlertDialogDescription>{t("Its spending history remains, but this monthly limit will be removed.")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction onClick={() => void remove()}>{t("Delete")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div>;
 }

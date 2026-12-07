@@ -1,5 +1,6 @@
 "use client";
 
+import { localized } from "@/lib/i18n/localized";
 import { useContext, useEffect, useState } from "react";
 import { notifyFinanceDataChanged } from "@/lib/finance/data-events";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,7 +17,7 @@ import { titleForCategory } from "@/lib/finance/auto-title";
 import { matchCategoryRule, type CategoryRule } from "@/lib/finance/category-rules";
 import type { StoredTransaction, TransactionOption } from "@/types/finance";
 import { todayInIstanbul } from "@/lib/notifications/rules";
-import { localized } from "@/lib/i18n/localized";
+
 
 const NO_ACCOUNT = "none";
 const currencySymbols = { TRY: "₺", EUR: "€", USD: "$", GBP: "£" } as const;
@@ -77,7 +78,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
         setCategories(payload.categories);
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        setOptionsError(tr ? "Hesaplar ve kategoriler yüklenemedi." : localized("Unable to load accounts and categories."));
+        setOptionsError(localized("Unable to load accounts and categories."));
       }
     }
 
@@ -130,8 +131,8 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
       if (!response.ok) throw new Error(payload.error);
 
       toast.success(transaction
-        ? (tr ? "İşlem güncellendi." : localized("Transaction updated."))
-        : (tr ? "İşlem başarıyla eklendi." : localized("Transaction added successfully.")));
+        ? (t("Transaction updated."))
+        : (t("Transaction added successfully.")));
       if (!transaction) {
         setRequestId(crypto.randomUUID());
         form.reset({ ...values, amount: undefined, title: "", note: "" });
@@ -143,7 +144,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
     } catch (error) {
       toast.error(error instanceof Error && error.message
         ? error.message
-        : (tr ? "İşlem kaydedilemedi." : localized("Unable to save the transaction.")));
+        : (t("Unable to save the transaction.")));
     } finally {
       setIsSubmitting(false);
     }
@@ -154,14 +155,14 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
   function errorText(field: "amount" | "title" | "category" | "account" | "date" | "note") {
     const error = form.formState.errors[field];
     if (!error) return null;
-    if (error.type === "too_big" && field === "title") return tr ? "Açıklama en fazla 160 karakter olabilir." : localized("Description can contain at most 160 characters.");
+    if (error.type === "too_big" && field === "title") return t("Description can contain at most 160 characters.");
     const messages = {
-      amount: tr ? "Sıfırdan büyük bir tutar gir." : localized("Amount must be greater than zero."),
-      title: tr ? "Kısa bir açıklama yaz." : localized("Enter a short description."),
-      category: tr ? "Bir kategori seç." : localized("Choose a category."),
-      account: tr ? "Geçerli bir hesap seç." : localized("Choose a valid account."),
-      date: tr ? "Geçerli bir tarih seç." : localized("Choose a valid date."),
-      note: tr ? "Not en fazla 500 karakter olabilir." : localized("Note can contain at most 500 characters."),
+      amount: t("Amount must be greater than zero."),
+      title: t("Enter a short description."),
+      category: t("Choose a category."),
+      account: t("Choose a valid account."),
+      date: t("Choose a valid date."),
+      note: t("Note can contain at most 500 characters."),
     };
     return messages[field];
   }
@@ -188,16 +189,16 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
       const payload = await response.json().catch(() => ({})) as { error?: string };
       if (!response.ok) throw new Error(payload.error);
       setHasStoredReceipt(false);
-      toast.success(tr ? "Fiş görseli kaldırıldı." : localized("Receipt image removed."));
+      toast.success(t("Receipt image removed."));
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : (tr ? "Fiş görseli kaldırılamadı." : localized("Unable to remove receipt image.")));
+      toast.error(error instanceof Error && error.message ? error.message : (t("Unable to remove receipt image.")));
     } finally { setIsRemovingReceipt(false); }
   };
 
   return (
     <form className="modal transaction-form" onSubmit={form.handleSubmit(submit)} noValidate>
       <fieldset className="transaction-type-picker">
-        <legend>{tr ? "İşlem türünü seçin" : localized("Choose transaction type")}</legend>
+        <legend>{t("Choose transaction type")}</legend>
         {(["expense", "income"] as const).map((value) => (
           <button
             aria-pressed={type === value}
@@ -208,65 +209,65 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
           >
             <i>{value === "expense" ? <Minus /> : <Plus />}</i>
             <span>
-              <strong>{value === "expense" ? (tr ? "Gider" : localized("Expense")) : (tr ? "Gelir" : localized("Income"))}</strong>
-              <small>{value === "expense" ? (tr ? "Bakiyeden düşülür" : localized("Subtracts from balance")) : (tr ? "Bakiyeye eklenir" : localized("Adds to balance"))}</small>
+              <strong>{value === "expense" ? (t("Expense")) : (t("Income"))}</strong>
+              <small>{value === "expense" ? (t("Subtracts from balance")) : (t("Adds to balance"))}</small>
             </span>
           </button>
         ))}
       </fieldset>
       <p className={`transaction-type-result ${type}`} role="status">
-        {type === "expense" ? (tr ? "− Bu işlem harcama olarak sayılacak." : localized("− This transaction will count as spending.")) : (tr ? "+ Bu işlem kazanç olarak sayılacak." : localized("+ This transaction will count as income."))}
+        {type === "expense" ? (t("− This transaction will count as spending.")) : (t("+ This transaction will count as income."))}
       </p>
 
       <div className="form-grid tx-pair tx-amount-title">
       <label>
-        <span className="field-label">{tr ? "Tutar" : localized("Amount")}<RequiredMark /></span>
+        <span className="field-label">{t("Amount")}<RequiredMark /></span>
         <Input inputMode="decimal" placeholder={`${currencySymbols[accountCurrency]} 0,00`} {...form.register("amount")} aria-invalid={!!form.formState.errors.amount} />
         {form.formState.errors.amount && <small className="field-error">{errorText("amount")}</small>}
       </label>
       <label>
-        <span className="field-label">{tr ? "Açıklama" : localized("Description")}<RequiredMark /></span>
-        <Input placeholder={tr ? "Haftalık market alışverişi" : localized("Weekly groceries")} {...titleField} onChange={(event) => { void titleField.onChange(event); applyRule(event.target.value, type); }} aria-invalid={!!form.formState.errors.title} />
+        <span className="field-label">{t("Description")}<RequiredMark /></span>
+        <Input placeholder={t("Weekly groceries")} {...titleField} onChange={(event) => { void titleField.onChange(event); applyRule(event.target.value, type); }} aria-invalid={!!form.formState.errors.title} />
         {form.formState.errors.title && <small className="field-error">{errorText("title")}</small>}
       </label>
       </div>
       {hasStoredReceipt && <div className="receipt-field">
-        <p className="receipt-visibility"><ReceiptText />{tr ? "Bu işlemde kayıtlı bir fiş görseli var." : localized("This transaction already has a saved receipt image.")}<button type="button" disabled={isRemovingReceipt} onClick={() => void removeStoredReceipt()}><Trash2 />{isRemovingReceipt ? (tr ? "Kaldırılıyor…" : localized("Removing…")) : (tr ? "Kaldır" : localized("Remove"))}</button></p>
+        <p className="receipt-visibility"><ReceiptText />{t("This transaction already has a saved receipt image.")}<button type="button" disabled={isRemovingReceipt} onClick={() => void removeStoredReceipt()}><Trash2 />{isRemovingReceipt ? (t("Removing…")) : (t("Remove"))}</button></p>
       </div>}
-      {categoryOptions.length > 0 && <section className="category-shortcuts" aria-label={tr ? "Kategori seçimi" : localized("Category selection")}>
+      {categoryOptions.length > 0 && <section className="category-shortcuts" aria-label={t("Category selection")}>
         <div className="category-shortcuts-heading">
-          <span className="field-label">{tr ? "Kategori" : localized("Category")}<RequiredMark /></span>
-          <small>{tr ? "Kaydırarak tümünü gör" : localized("Scroll to see all")}</small>
+          <span className="field-label">{t("Category")}<RequiredMark /></span>
+          <small>{t("Scroll to see all")}</small>
         </div>
-        <div className="category-chips" role="radiogroup" aria-label={tr ? "Kategori" : localized("Category")}>
+        <div className="category-chips" role="radiogroup" aria-label={t("Category")}>
           {categoryOptions.map((item) => <button type="button" role="radio" key={item.id} aria-checked={category === item.id} className={category === item.id ? "active" : ""} onClick={() => { setCategory(item.id); setPickedByRule(false); form.setValue("category", item.id, { shouldValidate: true }); fillTitle(t(item.name)); }}>{t(item.name)}</button>)}
         </div>
-        {pickedByRule && <small>{tr ? "Kategori kurallarına göre seçildi." : localized("Picked from your category rules.")}</small>}
+        {pickedByRule && <small>{t("Picked from your category rules.")}</small>}
         {form.formState.errors.category && <small className="field-error">{errorText("category")}</small>}
       </section>}
       <div className="form-grid tx-pair">
       <label>
-          {tr ? "Hesap (isteğe bağlı)" : localized("Account (optional)")}
+          {t("Account (optional)")}
           <Select onValueChange={(value) => { const next = value === NO_ACCOUNT ? "" : value; setAccount(next); form.setValue("account", next, { shouldValidate: true }); }} value={account || NO_ACCOUNT}>
-            <SelectTrigger aria-invalid={!!form.formState.errors.account}><SelectValue placeholder={tr ? "Hesap seç" : localized("Select account")} /></SelectTrigger>
-            <SelectContent><SelectItem value={NO_ACCOUNT}>{tr ? "Varsayılan hesap" : localized("Default account")}</SelectItem>{accounts.map((item) => <SelectItem value={item.id} key={item.id}>{t(item.name)}</SelectItem>)}</SelectContent>
+            <SelectTrigger aria-invalid={!!form.formState.errors.account}><SelectValue placeholder={t("Select account")} /></SelectTrigger>
+            <SelectContent><SelectItem value={NO_ACCOUNT}>{t("Default account")}</SelectItem>{accounts.map((item) => <SelectItem value={item.id} key={item.id}>{t(item.name)}</SelectItem>)}</SelectContent>
           </Select>
           {form.formState.errors.account && <small className="field-error">{errorText("account")}</small>}
       </label>
       <label>
-        <span className="field-label">{tr ? "Tarih" : localized("Date")}<RequiredMark /></span>
+        <span className="field-label">{t("Date")}<RequiredMark /></span>
         <Input type="date" {...form.register("date")} aria-invalid={!!form.formState.errors.date} />
         {form.formState.errors.date && <small className="field-error">{errorText("date")}</small>}
       </label>
       </div>
       <label>
-        {tr ? "Not" : localized("Note")} <small>{tr ? "İsteğe bağlı" : localized("Optional")}</small>
-        <Input placeholder={tr ? "İsteğe bağlı not" : localized("Optional note")} {...form.register("note")} />
+        {t("Note")} <small>{t("Optional")}</small>
+        <Input placeholder={t("Optional note")} {...form.register("note")} />
         {form.formState.errors.note && <small className="field-error">{errorText("note")}</small>}
       </label>
       {optionsError && <p className="field-error" role="alert">{optionsError}</p>}
       <Button disabled={isSubmitting} type="submit">
-        {isSubmitting ? (tr ? "Kaydediliyor…" : localized("Saving…")) : transaction ? (tr ? "Değişiklikleri kaydet" : localized("Save changes")) : type === "expense" ? (tr ? "− Gider ekle" : localized("− Add expense")) : (tr ? "+ Gelir ekle" : localized("+ Add income"))}
+        {isSubmitting ? (t("Saving…")) : transaction ? (t("Save changes")) : type === "expense" ? (t("− Add expense")) : (t("+ Add income"))}
       </Button>
     </form>
   );

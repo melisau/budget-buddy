@@ -21,8 +21,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
     <StatusPage copy={copy}>
       {(language) => (
         <>
-          <Button onClick={reset}>{language === "tr" ? "Tekrar dene" : localized("Try again")}</Button>
-          <Button variant="outline" asChild><a href="/dashboard">{language === "tr" ? "Genel bakışa git" : localized("Go to dashboard")}</a></Button>
+          <Button onClick={reset}>{localized("Try again", language)}</Button>
+          <Button variant="outline" asChild><a href="/dashboard">{localized("Go to dashboard", language)}</a></Button>
         </>
       )}
     </StatusPage>

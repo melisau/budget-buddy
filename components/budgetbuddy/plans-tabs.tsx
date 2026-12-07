@@ -15,8 +15,8 @@ import { localized } from "@/lib/i18n/localized";
 export function PlansTabs({ active }: { active: "budgets" | "goals" }) {
   const tr = useContext(LanguageContext).language === "tr";
   const tabs = [
-    { id: "budgets" as const, href: "/budgets", icon: SavingsJarIcon, label: tr ? "Bütçeler" : localized("Budgets")},
-    { id: "goals" as const, href: "/goals", icon: Target, label: tr ? "Hedefler" : localized("Goals")},
+    { id: "budgets" as const, href: "/budgets", icon: SavingsJarIcon, label: localized("Budgets")},
+    { id: "goals" as const, href: "/goals", icon: Target, label: localized("Goals")},
   ];
   return <div className="plans-tabs">
     <nav role="tablist" aria-label={tr ? "Bütçe ve hedefler" : localized("Budgets and goals")}>
