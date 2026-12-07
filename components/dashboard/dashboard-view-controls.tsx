@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Coins, Landmark, Layers, SlidersHorizontal, UserRound, Users } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Landmark, Layers, SlidersHorizontal, UserRound, Users } from "lucide-react";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -51,8 +51,7 @@ export function DashboardViewControls({ view, onChange, filters, months }: { vie
   }
 
   return <section className="view-context" aria-label={t("Dashboard filters")}>
-    <div className="view-context-bottom solo"><div className="view-context-summary" aria-live="polite"><span title={scopeName}><UserRound aria-hidden="true" />{scopeName}</span><span title={accountName}><Landmark aria-hidden="true" />{accountName}</span><span><Coins aria-hidden="true" />{view.currency}</span></div>
-      <Dialog open={open} onOpenChange={changeOpen}><DialogTrigger asChild><Button variant="outline" className="view-edit"><SlidersHorizontal data-icon="inline-start" />{tr ? "Görünüm" : localized("View")}</Button></DialogTrigger>
+      <Dialog open={open} onOpenChange={changeOpen}><DialogTrigger asChild><button type="button" className="view-pill" aria-label={`${tr ? "Görünümü değiştir" : localized("Change view")}: ${scopeName}, ${accountName}, ${view.currency}`}><SlidersHorizontal aria-hidden="true" /><span className="view-pill-text" aria-live="polite"><span title={scopeName}>{scopeName}</span><i aria-hidden="true">·</i><span title={accountName}>{accountName}</span><i aria-hidden="true">·</i><span>{view.currency}</span></span><ChevronDown aria-hidden="true" /></button></DialogTrigger>
         <DialogContent className="view-settings-dialog">
           <DialogHeader><DialogTitle>{tr ? "Görünümü düzenle" : localized("Edit view")}</DialogTitle><DialogDescription>{tr ? "Finansal özetini nasıl görmek istersin?" : localized("How would you like to see your financial summary?")}</DialogDescription></DialogHeader>
           <div className="view-panel">
@@ -75,6 +74,5 @@ export function DashboardViewControls({ view, onChange, filters, months }: { vie
           </div>
         </DialogContent>
       </Dialog>
-    </div>
   </section>;
 }
