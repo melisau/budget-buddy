@@ -144,7 +144,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final delete = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('${t['title']}'),
+        title: Text(transferTitle('${t['title']}')),
         content: Text(
           i18n.tx(
             'Transferler düzenlenemez. Silersen iki hesaptaki kaydı da silinir.',
@@ -234,7 +234,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           final t = items[i];
           return Card(
             child: TransactionTile(
-              title: '${t['title']}',
+              title: transferTitle('${t['title']}'),
               subtitle:
                   '${categoryLabel('${t['category']}')} · ${shortDate('${t['transactionDate']}')}',
               amount: t['amount'] as num,
@@ -805,4 +805,15 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
       ),
     );
   }
+}
+
+/// Transfers are saved with English titles ("Transfer to Cash"); show them in
+/// the app's language. Any other title is shown as the user wrote it.
+String transferTitle(String title) {
+  final match = RegExp(r'^Transfer (to|from) (.+)$').firstMatch(title);
+  if (match == null) return title;
+  final account = match.group(2)!;
+  return match.group(1) == 'to'
+      ? i18n.tx('$account hesabına transfer', title, 'Übertrag an $account')
+      : i18n.tx('$account hesabından transfer', title, 'Übertrag von $account');
 }

@@ -1,4 +1,5 @@
 "use client";
+import { transferTitle } from "@/lib/finance/transfer-title";
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { notifyFinanceDataChanged, useFinanceDataVersion } from "@/lib/finance/data-events";
@@ -74,7 +75,7 @@ export function TransactionsScreen() {
     const locale = language === "tr" ? "tr-TR" : localized("en-US");
     const normalizedQuery = query.trim().toLocaleLowerCase(locale);
     return data.transactions.filter((transaction) => {
-      const matchesSearch = !normalizedQuery || [transaction.title, transaction.category, transaction.accountName]
+      const matchesSearch = !normalizedQuery || [transaction.title, transferTitle(transaction.title, language), transaction.category, transaction.accountName]
         .some((value) => value.toLocaleLowerCase(locale).includes(normalizedQuery));
       return matchesSearch
         && (typeFilter === "all" || transaction.type === typeFilter)
@@ -136,7 +137,7 @@ export function TransactionsScreen() {
     {!isLoading && !loadError && filteredTransactions.length ? <article className="panel tx-table" role="table" aria-label={t("Transactions")}>
       <header role="row"><span role="columnheader">{t("Transaction")}</span><span role="columnheader">{t("Category")}</span><span role="columnheader">{t("Date")}</span><span role="columnheader">{t("Account")}</span><span role="columnheader">{t("Amount")}</span><span role="columnheader">{t("Actions")}</span></header>
       {filteredTransactions.map((transaction) => <div className="tx-row" role="row" key={transaction.id}>
-        <b role="cell" className="transaction-title"><TransactionIcon transaction={transaction} /><span>{transaction.title}</span></b><span role="cell" className="transaction-category">{t(transaction.category)}</span><span role="cell" className="transaction-date">{formatTransactionDate(transaction.transactionDate, language)}</span><span role="cell" className="transaction-account">{t(transaction.accountName)}</span>
+        <b role="cell" className="transaction-title"><TransactionIcon transaction={transaction} /><span>{transferTitle(transaction.title, language)}</span></b><span role="cell" className="transaction-category">{t(transaction.category)}</span><span role="cell" className="transaction-date">{formatTransactionDate(transaction.transactionDate, language)}</span><span role="cell" className="transaction-account">{t(transaction.accountName)}</span>
         <strong role="cell" className={transaction.type === "income" ? "pos" : "neg"}>{transaction.type === "income" ? "+" : "−"}{formatCurrency(transaction.amount, transaction.currency, language)}</strong>
         <div role="cell" className="transaction-row-actions"><TransactionActions transaction={transaction} /></div>
       </div>)}
