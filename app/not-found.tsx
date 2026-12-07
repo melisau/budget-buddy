@@ -16,8 +16,8 @@ export default function NotFound() {
     <StatusPage copy={copy}>
       {(language) => (
         <>
-          <Button asChild><a href="/dashboard">{language === "tr" ? "Genel bakışa git" : localized("Go to dashboard")}</a></Button>
-          <Button variant="outline" asChild><a href={landingPath(language)}>{language === "tr" ? "Ana sayfa" : localized("Home page")}</a></Button>
+          <Button asChild><a href="/dashboard">{localized("Go to dashboard")}</a></Button>
+          <Button variant="outline" asChild><a href={landingPath(language)}>{localized("Home page")}</a></Button>
         </>
       )}
     </StatusPage>

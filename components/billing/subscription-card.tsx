@@ -50,7 +50,7 @@ export function SubscriptionCard() {
   const { subscription } = billing;
   if (!billing.billingEnabled) {
     return <article className="panel subscription-card launch-membership">
-      <span className="settings-row-icon" aria-hidden="true"><Sparkles /></span><div><h3>{language === "tr" ? "Lansmana özel ücretsiz" : localized("Free during launch")}</h3><p>{language === "tr" ? "Şu anda tüm özellikler ücretsiz." : localized("All features are currently free.")}</p></div><span className="launch-membership-status">{t("Active")}</span>
+      <span className="settings-row-icon" aria-hidden="true"><Sparkles /></span><div><h3>{language === "tr" ? "Lansmana özel ücretsiz" : localized("Free during launch")}</h3><p>{t("All features are currently free.")}</p></div><span className="launch-membership-status">{t("Active")}</span>
     </article>;
   }
   return <article className="panel subscription-card">

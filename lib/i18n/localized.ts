@@ -1,4 +1,5 @@
 import { de } from "./de.ts";
+import { tr } from "./tr.ts";
 
 export type Language = "en" | "tr" | "de";
 export const LANGUAGES: readonly Language[] = ["en", "tr", "de"];
@@ -13,9 +14,16 @@ let current: Language = "en";
 export function setCurrentLanguage(language: Language) { current = language; }
 export function currentLanguage(): Language { return current; }
 
-/** An English UI text in the reader's language when it is not Turkish (Turkish texts are written inline). */
+const tables: Record<Language, Record<string, string> | null> = { en: null, tr, de };
+
+/** An English UI text in the reader's language, from lib/i18n/tr.ts or lib/i18n/de.ts. */
 export function localized(english: string, language: Language = current): string {
-  return language === "de" ? de[english] ?? english : english;
+  return tables[language]?.[english] ?? english;
+}
+
+/** Fills `{name}` placeholders in a translated text: fill(t("Week {value}"), { value: 3 }). */
+export function fill(text: string, values: Record<string, string | number>): string {
+  return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in values ? String(values[name]) : match));
 }
 
 /** Intl locale for numbers and dates. */

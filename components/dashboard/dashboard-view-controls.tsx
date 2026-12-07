@@ -1,12 +1,12 @@
 "use client";
 
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Landmark, Layers, SlidersHorizontal, UserRound, Users } from "lucide-react";
-import { LanguageContext, useT } from "@/components/providers/language-provider";
+import { useT } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { Currency } from "@/types/finance";
-import { localized } from "@/lib/i18n/localized";
+
 
 export type DashboardView = { month: string; scope: string; accountId: string; currency: Currency };
 type Account = { id: string; name: string; currency: Currency };
@@ -15,8 +15,6 @@ type Filters = { accounts: Account[]; familyGroups: { id: string; name: string }
 
 export function DashboardViewControls({ view, onChange, filters, months }: { view: DashboardView; onChange: (view: DashboardView) => void; filters?: Filters; months: { value: string; label: string }[] }) {
   const t = useT();
-  const { language } = useContext(LanguageContext);
-  const tr = language === "tr";
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(view);
   const [scopeOptions, setScopeOptions] = useState<{ scope: string; accounts: Account[]; error?: boolean } | null>(null);
@@ -51,26 +49,26 @@ export function DashboardViewControls({ view, onChange, filters, months }: { vie
   }
 
   return <section className="view-context" aria-label={t("Dashboard filters")}>
-      <Dialog open={open} onOpenChange={changeOpen}><DialogTrigger asChild><button type="button" className="view-pill" aria-label={`${tr ? "Görünümü değiştir" : localized("Change view")}: ${scopeName}, ${accountName}, ${view.currency}`}><SlidersHorizontal aria-hidden="true" /><span className="view-pill-text" aria-live="polite"><span title={scopeName}>{scopeName}</span><i aria-hidden="true">·</i><span title={accountName}>{accountName}</span><i aria-hidden="true">·</i><span>{view.currency}</span></span><ChevronDown aria-hidden="true" /></button></DialogTrigger>
+      <Dialog open={open} onOpenChange={changeOpen}><DialogTrigger asChild><button type="button" className="view-pill" aria-label={`${t("Change view")}: ${scopeName}, ${accountName}, ${view.currency}`}><SlidersHorizontal aria-hidden="true" /><span className="view-pill-text" aria-live="polite"><span title={scopeName}>{scopeName}</span><i aria-hidden="true">·</i><span title={accountName}>{accountName}</span><i aria-hidden="true">·</i><span>{view.currency}</span></span><ChevronDown aria-hidden="true" /></button></DialogTrigger>
         <DialogContent className="view-settings-dialog">
-          <DialogHeader><DialogTitle>{tr ? "Görünümü düzenle" : localized("Edit view")}</DialogTitle><DialogDescription>{tr ? "Finansal özetini nasıl görmek istersin?" : localized("How would you like to see your financial summary?")}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{t("Edit view")}</DialogTitle><DialogDescription>{t("How would you like to see your financial summary?")}</DialogDescription></DialogHeader>
           <div className="view-panel">
             <div className="view-month">
-              <Button type="button" variant="ghost" size="icon" disabled={draftIndex < 0 || draftIndex >= months.length - 1} aria-label={tr ? "Önceki ay" : localized("Previous month")} onClick={() => setDraft((value) => ({ ...value, month: months[draftIndex + 1].value }))}><ChevronLeft /></Button>
-              <div aria-live="polite"><b>{months[draftIndex]?.label ?? draft.month}</b>{draftIndex > 0 && <button type="button" onClick={() => setDraft((value) => ({ ...value, month: months[0].value }))}>{tr ? "Bu aya dön" : localized("Back to this month")}</button>}</div>
-              <Button type="button" variant="ghost" size="icon" disabled={draftIndex <= 0} aria-label={tr ? "Sonraki ay" : localized("Next month")} onClick={() => setDraft((value) => ({ ...value, month: months[draftIndex - 1].value }))}><ChevronRight /></Button>
+              <Button type="button" variant="ghost" size="icon" disabled={draftIndex < 0 || draftIndex >= months.length - 1} aria-label={t("Previous month")} onClick={() => setDraft((value) => ({ ...value, month: months[draftIndex + 1].value }))}><ChevronLeft /></Button>
+              <div aria-live="polite"><b>{months[draftIndex]?.label ?? draft.month}</b>{draftIndex > 0 && <button type="button" onClick={() => setDraft((value) => ({ ...value, month: months[0].value }))}>{t("Back to this month")}</button>}</div>
+              <Button type="button" variant="ghost" size="icon" disabled={draftIndex <= 0} aria-label={t("Next month")} onClick={() => setDraft((value) => ({ ...value, month: months[draftIndex - 1].value }))}><ChevronRight /></Button>
             </div>
             <fieldset><legend>{t("Scope")}</legend><div className="view-chips">{[{ id: "personal", name: t("Personal"), icon: UserRound }, ...(filters?.familyGroups ?? []).map((group) => ({ id: `family:${group.id}`, name: group.name, icon: Users }))].map(({ id, name, icon: Icon }) => <button type="button" key={id} aria-pressed={draft.scope === id} onClick={() => { if (draft.scope === id) return; setScopeOptions(null); setDraft((value) => ({ ...value, scope: id, accountId: "all" })); }}><Icon aria-hidden="true" />{name}</button>)}</div></fieldset>
             <fieldset><legend>{t("Account")}</legend>
-              {!optionsReady ? <p role="status" className="view-note">{tr ? "Hesaplar yükleniyor…" : localized("Loading accounts…")}</p>
-                : optionsError ? <div role="alert" className="view-note">{tr ? "Hesaplar yüklenemedi." : localized("Unable to load accounts.")}<Button variant="ghost" size="sm" onClick={() => { setScopeOptions(null); setRetry((value) => value + 1); }}>{t("Try again")}</Button></div>
+              {!optionsReady ? <p role="status" className="view-note">{t("Loading accounts…")}</p>
+                : optionsError ? <div role="alert" className="view-note">{t("Unable to load accounts.")}<Button variant="ghost" size="sm" onClick={() => { setScopeOptions(null); setRetry((value) => value + 1); }}>{t("Try again")}</Button></div>
                   : <div className="view-accounts">{[{ id: "all", name: t("All accounts"), currency: null as Currency | null }, ...accounts.map((account) => ({ ...account, name: t(account.name) }))].map((account) => <button type="button" key={account.id} aria-pressed={draft.accountId === account.id} onClick={() => setDraft((value) => ({ ...value, accountId: account.id, currency: account.currency ?? value.currency }))}><span>{account.id === "all" ? <Layers aria-hidden="true" /> : <Landmark aria-hidden="true" />}</span><b>{account.name}</b>{account.currency && <small>{account.currency}</small>}{draft.accountId === account.id && <Check aria-hidden="true" />}</button>)}</div>}
             </fieldset>
-            <fieldset><legend>{t("Currency")}</legend><div className="view-chips">{(filters?.currencies ?? (["TRY", "EUR", "USD", "GBP"] as Currency[])).map((currency) => <button type="button" key={currency} aria-pressed={draft.currency === currency} disabled={draft.accountId !== "all"} onClick={() => setDraft((value) => ({ ...value, currency }))}><i aria-hidden="true">{symbols[currency]}</i>{currency}</button>)}</div>{draft.accountId !== "all" && <p className="view-note">{tr ? "Seçilen hesabın para birimi kullanılır." : localized("Uses the selected account’s currency.")}</p>}</fieldset>
+            <fieldset><legend>{t("Currency")}</legend><div className="view-chips">{(filters?.currencies ?? (["TRY", "EUR", "USD", "GBP"] as Currency[])).map((currency) => <button type="button" key={currency} aria-pressed={draft.currency === currency} disabled={draft.accountId !== "all"} onClick={() => setDraft((value) => ({ ...value, currency }))}><i aria-hidden="true">{symbols[currency]}</i>{currency}</button>)}</div>{draft.accountId !== "all" && <p className="view-note">{t("Uses the selected account’s currency.")}</p>}</fieldset>
           </div>
           <div className="view-actions">
-            <Button disabled={!optionsReady || !!optionsError} onClick={() => { onChange(draft); setOpen(false); }}>{tr ? "Görünümü uygula" : localized("Apply view")}</Button>
-            {changed && <button type="button" onClick={() => { setScopeOptions(null); setDraft(initial); }}>{tr ? "Varsayılana dön" : localized("Back to default")}</button>}
+            <Button disabled={!optionsReady || !!optionsError} onClick={() => { onChange(draft); setOpen(false); }}>{t("Apply view")}</Button>
+            {changed && <button type="button" onClick={() => { setScopeOptions(null); setDraft(initial); }}>{t("Back to default")}</button>}
           </div>
         </DialogContent>
       </Dialog>
