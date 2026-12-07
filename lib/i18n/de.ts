@@ -242,7 +242,6 @@ export const de: Record<string, string> = {
   "Health": "Gesundheit",
   "Education": "Bildung",
   "Subscriptions": "Abos",
-  "Shopping": "Einkäufe",
   "Personal care": "Körperpflege",
   "Travel": "Reisen",
   "Insurance": "Versicherung",
