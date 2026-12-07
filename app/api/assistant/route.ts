@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
 import { listTransactionData } from "@/lib/finance/transaction-data";
-import { buildAssistantSummary } from "@/lib/finance/assistant-summary";
+import { buildAssistantSummary, CUSTOM_CATEGORY_LABEL } from "@/lib/finance/assistant-summary";
+import { categoryDisplayName } from "@/lib/finance/category-names";
+import { isLanguage, type Language } from "@/lib/i18n/localized";
+
+const customCategoryLabel: Record<Language, string> = { en: CUSTOM_CATEGORY_LABEL, tr: "Diğer (kendi kategorilerin)", de: "Sonstiges (eigene Kategorien)" };
 import { todayInIstanbul } from "@/lib/notifications/rules";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { checkRateLimit } from "@/lib/security/rate-limit";
@@ -118,7 +122,11 @@ export async function POST(request: Request) {
     ]);
     if (historyResult.error) throw new Error(`Unable to load conversation context: ${historyResult.error.message}`);
     // Only an anonymous aggregate leaves the server: no titles, notes or accounts.
-    const summary = buildAssistantSummary(data.transactions.filter((item) => !item.transfer_group_id), todayInIstanbul());
+    const replyLanguage: Language = isLanguage(language) ? language : "en";
+    const rawSummary = buildAssistantSummary(data.transactions.filter((item) => !item.transfer_group_id), todayInIstanbul());
+    // Categories are stored with English names; hand the model the names the
+    // user sees, so replies do not mix languages.
+    const summary = { ...rawSummary, categories: rawSummary.categories.map((item) => ({ ...item, category: item.category === CUSTOM_CATEGORY_LABEL ? customCategoryLabel[replyLanguage] : categoryDisplayName(item.category, replyLanguage) })) };
     const selectedLanguageName = language === "tr" ? "Turkish" : language === "de" ? "German" : "English";
     const { apiKey, model } = getGroqConfiguration();
     if (!apiKey) {
@@ -132,7 +140,7 @@ export async function POST(request: Request) {
       "You are Budget Buddy's financial activity assistant.",
       "Use only the financial summary supplied below. It contains monthly and per-category totals, not individual transactions. If the summary cannot answer the question, say so clearly.",
       "Explain spending patterns plainly. Do not make investment recommendations and do not claim that you performed an action.",
-      `Reply in ${selectedLanguageName}. Translate category names into ${selectedLanguageName} too.`,
+      `Reply only in ${selectedLanguageName}. Use the category names exactly as given in the summary; never add English names next to them.`,
       "The reply is shown as plain text, so never use Markdown: no tables, no **bold**, no # headings and no code blocks. Write a few short sentences; for a list, start each item on its own line with \"- \". If asked for a table or chart, give a short list instead.",
       "Write months by name with the year (for example November 2026), never as 2026-11, and write every amount with its currency.",
       `Financial summary: ${JSON.stringify(summary)}`,
