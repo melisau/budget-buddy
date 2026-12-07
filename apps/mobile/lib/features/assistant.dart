@@ -200,7 +200,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: SelectableText(
-                          m.text,
+                          m.mine ? m.text : plainReply(m.text),
                           style: TextStyle(
                             color: m.mine ? Colors.white : context.ink,
                             height: 1.35,
@@ -211,6 +211,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   },
                 ),
         ),
+        // Ready questions stay above the input once the chat has started,
+        // as on the web.
+        if (_messages.isNotEmpty)
+          SizedBox(
+            height: 44,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              itemCount: _examples.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => ActionChip(
+                label: Text(_examples[i].$2),
+                visualDensity: VisualDensity.compact,
+                onPressed: _busy ? null : () => _send(_examples[i].$2),
+              ),
+            ),
+          ),
         SafeArea(
           top: false,
           child: Padding(
@@ -244,4 +261,24 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       ],
     ),
   );
+}
+
+/// Replies are shown as plain text; drops Markdown marks a model may still
+/// add, and unfolds tables (also ones squeezed onto one line) into lines.
+String plainReply(String text) {
+  final out = text
+      .replaceAll(RegExp(r'^[ \t]*#{1,6}[ \t]+', multiLine: true), '')
+      .replaceAllMapped(RegExp(r'\*\*(.+?)\*\*'), (m) => m[1]!)
+      .replaceAll(RegExp(r'^[ \t]*\*[ \t]+', multiLine: true), '- ')
+      .replaceAll(RegExp(r'\|?(?:[ \t]*:?-{3,}:?[ \t]*\|)+'), '\n')
+      .replaceAll(RegExp(r'[ \t]*\|[ \t]*\|[ \t]*'), '\n')
+      .replaceAllMapped(RegExp(r'([:.!?])[ \t]*\|[ \t]*'), (m) => '${m[1]}\n')
+      .replaceAll(
+        RegExp(r'^[ \t]*\|[ \t]*|[ \t]*\|[ \t]*$', multiLine: true),
+        '',
+      )
+      .replaceAll(RegExp(r'[ \t]*\|[ \t]*'), ' · ')
+      .replaceAll(RegExp(r'\n[ \t]+'), '\n')
+      .replaceAll(RegExp(r'\n{2,}'), '\n');
+  return out.trim();
 }
