@@ -49,8 +49,8 @@ Uygulama · Ücretsiz. Ücretsiz olarak yayınlanan uygulama sonradan ücretliye
 | `versionCode` | Son yüklenenden büyük tam sayı (1.2.16 için 216) |
 | `versionName` | Kullanıcının gördüğü sürüm (`1.2.16`) |
 | `apiUrl` | `https://budgetbuddy.melisauyar.com` |
-| `supabaseUrl` | Üretim Supabase adresi (İrlanda projesi) |
-| `supabasePublishableKey` | `sb_publishable_…` anahtarının (VDS geçişinden sonra `ANON_KEY`) **tamamı**; gizli anahtar asla girilmez |
+| `supabaseUrl` | `https://auth.melisauyar.com` (VDS'teki üretim Supabase'i; 2026-12-01'den beri İrlanda projesi kullanılmıyor) |
+| `supabasePublishableKey` | VDS'teki `ANON_KEY`'in **tamamı**; `SERVICE_ROLE_KEY` veya başka bir gizli anahtar asla girilmez |
 | `googleWebClientId` | Google **web** istemci kimliği |
 | `receiptScanEnabled` | Fiş tarama için işaretli |
 
