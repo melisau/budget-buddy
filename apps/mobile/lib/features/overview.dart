@@ -13,6 +13,7 @@ import 'data.dart';
 import 'plan_math.dart';
 import 'plan_widgets.dart';
 import 'reminders.dart';
+import 'side_scroll.dart';
 import '../core/i18n.dart';
 
 class OverviewScreen extends ConsumerWidget {
@@ -483,6 +484,20 @@ class CashFlowChart extends StatelessWidget {
       ? '${int.parse('${flow[i]['date']}'.substring(8))}'
       : monthLabel('${flow[i]['month']}');
 
+  /// Width of one day in the daily view: wide enough to label every day.
+  static const _dayWidth = 28.0;
+
+  /// The months fit the card; the days of a month scroll sideways so each
+  /// day keeps its own label.
+  Widget _sized(Widget chart) => daily
+      ? SideScroll(
+          spacing: 0,
+          children: [
+            SizedBox(height: 180, width: flow.length * _dayWidth, child: chart),
+          ],
+        )
+      : SizedBox(height: 180, child: chart);
+
   String _title(int i) => daily
       ? shortDate('${flow[i]['date']}')
       : monthLabel('${flow[i]['month']}');
@@ -522,9 +537,8 @@ class CashFlowChart extends StatelessWidget {
               ),
           ],
         ),
-        SizedBox(
-          height: 180,
-          child: BarChart(
+        _sized(
+          BarChart(
             BarChartData(
               minY: 0,
               maxY: top == 0 ? 1 : top * 1.12,
@@ -546,15 +560,14 @@ class CashFlowChart extends StatelessWidget {
                     getTitlesWidget: (value, _) {
                       final i = value.toInt();
                       if (i < 0 || i >= flow.length) return const SizedBox();
-                      // Days: every fifth one, so the labels do not overlap.
-                      if (daily && i % 5 != 0 && i != flow.length - 1) {
-                        return const SizedBox();
-                      }
                       return Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
                           _label(i),
-                          style: TextStyle(fontSize: 12, color: context.muted),
+                          style: TextStyle(
+                            fontSize: daily ? 11 : 12,
+                            color: context.muted,
+                          ),
                         ),
                       );
                     },
@@ -591,7 +604,7 @@ class CashFlowChart extends StatelessWidget {
                       ])
                         BarChartRodData(
                           toY: asNum(f[key]).toDouble(),
-                          width: daily ? 3 : 13,
+                          width: daily ? 6 : 13,
                           color: color,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(4),
