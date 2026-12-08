@@ -193,6 +193,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     );
     final unread = n['readAt'] == null;
     return Card(
+      // The card theme has no margin; space the list like the Goals page.
+      margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         leading: Icon(
           unread ? Icons.notifications_active : Icons.notifications_none,
