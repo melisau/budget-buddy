@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import "./theme-colors.css";
 import "./globals.css";
 import "./mobile.css";
@@ -14,6 +15,10 @@ import {SkipLink} from "@/components/layout/skip-link";
 import { BRAND_COLOR, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import { headers } from "next/headers";
 import { PAGE_LANGUAGE_HEADER, pageLanguage } from "@/lib/seo/i18n";
+
+// Self-hosted at build time by next/font: no request to Google at runtime.
+// latin-ext covers Turkish and German letters.
+const inter = Inter({ subsets: ["latin", "latin-ext"], display: "swap", variable: "--font-inter" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -58,7 +63,7 @@ export default async function RootLayout({
   const lang = pageLanguage((await headers()).get(PAGE_LANGUAGE_HEADER));
   return (
     // The theme class is set on <html> before hydration, which React would otherwise report.
-    <html lang={lang} suppressHydrationWarning>
+    <html lang={lang} className={inter.variable} suppressHydrationWarning>
       <body className="antialiased">
         <ThemeProvider>
           <AuthProvider>

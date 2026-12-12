@@ -231,6 +231,25 @@ function Pricing() {
     ["Voice questions", "trial", "trial", "included"],
   ] as const;
 
+  // Until paid plans open, one card says everything is free; plans nobody can
+  // buy yet, and a table comparing them, only made the page longer.
+  if (!BILLING_ENABLED) {
+    return (
+      <section id="pricing" className="section">
+        <header><span className="eyebrow">{t("Simple plans")}</span><h2>{t("Start free. Grow when you need to.")}</h2></header>
+        <article className="launch-plan">
+          <div>
+            <span className="launch-plan-tag"><Sparkles aria-hidden="true" />{t("Free during launch")}</span>
+            <strong>₺0<small>{t("/month")}</small></strong>
+            <p>{t("Paid plans are not available yet. Every account can use all Budget Buddy features for free, including AI, voice, family groups and CSV tools. We will announce pricing before any paid plan starts.")}</p>
+            <Button size="lg" asChild><Link href="/sign-up">{t("Start for free")} <ArrowRight /></Link></Button>
+          </div>
+          <ul>{comparisons.map(([feature]) => <li key={feature}><Check aria-hidden="true" />{t(feature)}</li>)}</ul>
+        </article>
+      </section>
+    );
+  }
+
   return (
     <section id="pricing" className="section">
       <header><span className="eyebrow">{t("Simple plans")}</span><h2>{t("Start free. Grow when you need to.")}</h2><p>{t("Compare each plan before choosing the features that fit your needs.")}</p></header>
