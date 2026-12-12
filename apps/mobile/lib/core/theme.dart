@@ -74,6 +74,28 @@ extension AppColors on BuildContext {
       : _expense;
 }
 
+/// The type scale: every text size in the app should be one of these.
+/// Screens move onto it one at a time (Overview first).
+abstract final class TypeScale {
+  /// Chart axes, badges, fine print.
+  static const double caption = 12;
+
+  /// Secondary text, notes, list subtitles.
+  static const double body = 14;
+
+  /// Primary text, card and row titles.
+  static const double bodyLarge = 16;
+
+  /// Section titles.
+  static const double title = 20;
+
+  /// Screen headlines.
+  static const double headline = 28;
+
+  /// The single headline number of a screen (e.g. total balance).
+  static const double display = 34;
+}
+
 ThemeData buildTheme([Brightness brightness = Brightness.light]) {
   final p = brightness == Brightness.dark ? _dark : _light;
   final fieldBorder = OutlineInputBorder(
@@ -87,6 +109,8 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
   );
   return ThemeData(
     useMaterial3: true,
+    // Bundled in assets/fonts/inter, so the app matches the website.
+    fontFamily: 'Inter',
     brightness: brightness,
     colorScheme: ColorScheme.fromSeed(
       seedColor: brand,
