@@ -910,3 +910,6 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 .launch-plan p{margin:0 0 24px;color:var(--c-t-707990);line-height:1.6}
 .launch-plan ul{display:grid;align-content:center;gap:12px;margin:0;padding:0;list-style:none}.launch-plan li{display:flex;align-items:center;gap:12px;color:var(--c-t-58627a)}.launch-plan li svg{flex:none;color:var(--c-t-2a987a)}
 @media(max-width:767px){.launch-plan{grid-template-columns:1fr;gap:28px;padding:24px}.launch-plan a{width:100%}}
+
+/* Landing footer: 44px touch targets on phones */
+@media(max-width:767px){.landing footer .logo,.landing footer span a{display:inline-flex;align-items:center;min-height:44px}.landing footer span a{padding-inline:4px}.landing footer .language-select,.landing footer [role=combobox]{min-height:44px}}

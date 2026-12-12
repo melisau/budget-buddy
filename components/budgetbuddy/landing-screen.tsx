@@ -156,8 +156,8 @@ export function LandingScreen({ go }: { go: Navigate }) {
             <div className="hero-chart">
               <ResponsiveContainer minWidth={0} initialDimension={{ width: 320, height: 220 }}>
                 <AreaChart data={flow}>
-                  <defs><linearGradient id="landing-balance-gradient"><stop stopColor="#5367df" stopOpacity=".3" /><stop offset="1" stopColor="#5367df" stopOpacity="0" /></linearGradient></defs>
-                  <Area dataKey="income" stroke="#5367df" strokeWidth={3} fill="url(#landing-balance-gradient)" />
+                  <defs><linearGradient id="landing-balance-gradient"><stop stopColor="#4258d5" stopOpacity=".3" /><stop offset="1" stopColor="#4258d5" stopOpacity="0" /></linearGradient></defs>
+                  <Area dataKey="income" stroke="#4258d5" strokeWidth={3} fill="url(#landing-balance-gradient)" isAnimationActive={false} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
