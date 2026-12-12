@@ -587,7 +587,7 @@ class CashFlowChart extends StatelessWidget {
                 touchTooltipData: BarTouchTooltipData(
                   fitInsideHorizontally: true,
                   fitInsideVertically: true,
-                  getTooltipColor: (_) => const Color(0xFF17213C),
+                  getTooltipColor: (_) => context.tooltip,
                   getTooltipItem: (group, _, _, rod) => rod > 0
                       ? null
                       : BarTooltipItem(

@@ -728,7 +728,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     touchTooltipData: BarTouchTooltipData(
                       fitInsideHorizontally: true,
                       fitInsideVertically: true,
-                      getTooltipColor: (_) => const Color(0xFF17213C),
+                      getTooltipColor: (_) => context.tooltip,
                       getTooltipItem: (group, _, _, rodIndex) {
                         if (rodIndex > 0) return null;
                         final p = points[group.x];
@@ -1016,7 +1016,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 touchTooltipData: LineTouchTooltipData(
                   fitInsideHorizontally: true,
                   fitInsideVertically: true,
-                  getTooltipColor: (_) => const Color(0xFF17213C),
+                  getTooltipColor: (_) => context.tooltip,
                   getTooltipItems: (touched) => [
                     for (final s in touched)
                       LineTooltipItem(

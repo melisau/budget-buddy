@@ -72,6 +72,12 @@ extension AppColors on BuildContext {
   Color get expense => Theme.of(this).brightness == Brightness.dark
       ? const Color(0xFFF08A8A)
       : _expense;
+
+  /// Chart tooltip background (text on it is white). In dark mode it sits a
+  /// step above the cards, so it does not disappear into them.
+  Color get tooltip => Theme.of(this).brightness == Brightness.dark
+      ? const Color(0xFF39435C)
+      : const Color(0xFF17213C);
 }
 
 /// The type scale: every text size in the app should be one of these.
