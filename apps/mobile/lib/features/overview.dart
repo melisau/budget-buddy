@@ -161,7 +161,7 @@ class _Balance extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFFC7CEE2),
-                    fontSize: 13,
+                    fontSize: TypeScale.body,
                   ),
                 ),
               ),
@@ -173,7 +173,7 @@ class _Balance extends StatelessWidget {
               value,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 16,
+                fontSize: TypeScale.bodyLarge,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -205,7 +205,7 @@ class _Balance extends StatelessWidget {
               money(asNum(summary['balance']), currency),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 34,
+                fontSize: TypeScale.display,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -282,7 +282,7 @@ class _Shortcuts extends StatelessWidget {
                         label,
                         style: TextStyle(
                           color: context.ink,
-                          fontSize: 13,
+                          fontSize: TypeScale.body,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -392,14 +392,17 @@ class _Section extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: TypeScale.bodyLarge,
                         fontWeight: FontWeight.w700,
                         color: context.ink,
                       ),
                     ),
                     Text(
                       note,
-                      style: TextStyle(color: context.muted, fontSize: 13),
+                      style: TextStyle(
+                        color: context.muted,
+                        fontSize: TypeScale.body,
+                      ),
                     ),
                   ],
                 ),
@@ -532,7 +535,13 @@ class CashFlowChart extends StatelessWidget {
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
-                  Text(n, style: TextStyle(color: context.muted, fontSize: 13)),
+                  Text(
+                    n,
+                    style: TextStyle(
+                      color: context.muted,
+                      fontSize: TypeScale.body,
+                    ),
+                  ),
                 ],
               ),
           ],
@@ -565,7 +574,7 @@ class CashFlowChart extends StatelessWidget {
                         child: Text(
                           _label(i),
                           style: TextStyle(
-                            fontSize: daily ? 11 : 12,
+                            fontSize: TypeScale.caption,
                             color: context.muted,
                           ),
                         ),
@@ -585,7 +594,7 @@ class CashFlowChart extends StatelessWidget {
                           '${_title(group.x)}\n${names[0]}: ${money(asNum(flow[group.x]['income']), currency)}\n${names[1]}: ${money(asNum(flow[group.x]['expense']), currency)}',
                           const TextStyle(
                             color: Colors.white,
-                            fontSize: 12,
+                            fontSize: TypeScale.caption,
                             fontWeight: FontWeight.w600,
                             height: 1.45,
                           ),
