@@ -14,6 +14,7 @@ import 'plan_math.dart';
 import 'plan_widgets.dart';
 import 'reminders.dart';
 import 'side_scroll.dart';
+import 'sticky_touch.dart';
 import '../core/i18n.dart';
 
 class OverviewScreen extends ConsumerWidget {
@@ -547,83 +548,91 @@ class CashFlowChart extends StatelessWidget {
           ],
         ),
         _sized(
-          BarChart(
-            BarChartData(
-              minY: 0,
-              maxY: top == 0 ? 1 : top * 1.12,
-              alignment: BarChartAlignment.spaceAround,
-              borderData: FlBorderData(show: false),
-              gridData: FlGridData(
-                drawVerticalLine: false,
-                getDrawingHorizontalLine: (_) =>
-                    FlLine(color: context.line, strokeWidth: 1),
-              ),
-              titlesData: FlTitlesData(
-                topTitles: const AxisTitles(),
-                rightTitles: const AxisTitles(),
-                leftTitles: const AxisTitles(),
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    reservedSize: 26,
-                    getTitlesWidget: (value, _) {
-                      final i = value.toInt();
-                      if (i < 0 || i >= flow.length) return const SizedBox();
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          _label(i),
-                          style: TextStyle(
-                            fontSize: TypeScale.caption,
-                            color: context.muted,
+          StickyTouch(
+            builder: (context, selected, onTouch) => BarChart(
+              BarChartData(
+                minY: 0,
+                maxY: top == 0 ? 1 : top * 1.12,
+                alignment: BarChartAlignment.spaceAround,
+                borderData: FlBorderData(show: false),
+                gridData: FlGridData(
+                  drawVerticalLine: false,
+                  getDrawingHorizontalLine: (_) =>
+                      FlLine(color: context.line, strokeWidth: 1),
+                ),
+                titlesData: FlTitlesData(
+                  topTitles: const AxisTitles(),
+                  rightTitles: const AxisTitles(),
+                  leftTitles: const AxisTitles(),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 26,
+                      getTitlesWidget: (value, _) {
+                        final i = value.toInt();
+                        if (i < 0 || i >= flow.length) return const SizedBox();
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            _label(i),
+                            style: TextStyle(
+                              fontSize: TypeScale.caption,
+                              color: context.muted,
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
-              ),
-              barTouchData: BarTouchData(
-                touchTooltipData: BarTouchTooltipData(
-                  fitInsideHorizontally: true,
-                  fitInsideVertically: true,
-                  getTooltipColor: (_) => context.tooltip,
-                  getTooltipItem: (group, _, _, rod) => rod > 0
-                      ? null
-                      : BarTooltipItem(
-                          '${_title(group.x)}\n${names[0]}: ${money(asNum(flow[group.x]['income']), currency)}\n${names[1]}: ${money(asNum(flow[group.x]['expense']), currency)}',
-                          const TextStyle(
-                            color: Colors.white,
-                            fontSize: TypeScale.caption,
-                            fontWeight: FontWeight.w600,
-                            height: 1.45,
+                barTouchData: BarTouchData(
+                  handleBuiltInTouches: false,
+                  touchCallback: (event, response) =>
+                      onTouch(event, response?.spot?.touchedBarGroupIndex),
+                  touchTooltipData: BarTouchTooltipData(
+                    fitInsideHorizontally: true,
+                    fitInsideVertically: true,
+                    getTooltipColor: (_) => context.tooltip,
+                    getTooltipItem: (group, _, _, rod) => rod > 0
+                        ? null
+                        : BarTooltipItem(
+                            '${_title(group.x)}\n${names[0]}: ${money(asNum(flow[group.x]['income']), currency)}\n${names[1]}: ${money(asNum(flow[group.x]['expense']), currency)}',
+                            const TextStyle(
+                              color: Colors.white,
+                              fontSize: TypeScale.caption,
+                              fontWeight: FontWeight.w600,
+                              height: 1.45,
+                            ),
                           ),
-                        ),
-                ),
-              ),
-              barGroups: [
-                for (final (i, f) in flow.indexed)
-                  BarChartGroupData(
-                    x: i,
-                    barsSpace: daily ? 1 : 3,
-                    barRods: [
-                      for (final (key, color) in [
-                        ('income', income),
-                        ('expense', expense),
-                      ])
-                        BarChartRodData(
-                          toY: asNum(f[key]).toDouble(),
-                          width: daily ? 6 : 13,
-                          color: color,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(4),
-                          ),
-                        ),
-                    ],
                   ),
-              ],
+                ),
+                barGroups: [
+                  for (final (i, f) in flow.indexed)
+                    BarChartGroupData(
+                      x: i,
+                      barsSpace: daily ? 1 : 3,
+                      showingTooltipIndicators: i == selected
+                          ? const [0]
+                          : const [],
+                      barRods: [
+                        for (final (key, color) in [
+                          ('income', income),
+                          ('expense', expense),
+                        ])
+                          BarChartRodData(
+                            toY: asNum(f[key]).toDouble(),
+                            width: daily ? 6 : 13,
+                            color: color,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(4),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+              duration: Duration.zero,
             ),
-            duration: Duration.zero,
           ),
         ),
       ],

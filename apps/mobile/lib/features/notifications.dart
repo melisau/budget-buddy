@@ -207,7 +207,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
-        subtitle: Text(text.body),
+        // Muted and a step smaller, so the title stands out from the text.
+        subtitle: Text(
+          text.body,
+          style: TextStyle(
+            color: context.muted,
+            fontSize: TypeScale.body,
+            height: 1.4,
+          ),
+        ),
         onTap: () {
           if (unread) _markRead(['${n['id']}']);
           context.go(text.route);
