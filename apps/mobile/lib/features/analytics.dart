@@ -9,6 +9,7 @@ import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'common.dart';
+import 'sticky_touch.dart';
 import 'plan_math.dart';
 import 'plan_widgets.dart';
 
@@ -707,63 +708,71 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             child: SizedBox(
               width: max(box.maxWidth, points.length * slot + 46),
               height: 240,
-              child: BarChart(
-                BarChartData(
-                  minY: 0,
-                  maxY: top == 0 ? 1 : top * 1.15,
-                  alignment: BarChartAlignment.spaceAround,
-                  gridData: _grid(context),
-                  borderData: FlBorderData(show: false),
-                  titlesData: FlTitlesData(
-                    topTitles: const AxisTitles(),
-                    rightTitles: const AxisTitles(),
-                    leftTitles: _left(context),
-                    bottomTitles: _bottom(
-                      context,
-                      (i) => _label(points[i], granularity, points.length),
-                      points.length,
-                    ),
-                  ),
-                  barTouchData: BarTouchData(
-                    touchTooltipData: BarTouchTooltipData(
-                      fitInsideHorizontally: true,
-                      fitInsideVertically: true,
-                      getTooltipColor: (_) => context.tooltip,
-                      getTooltipItem: (group, _, _, rodIndex) {
-                        if (rodIndex > 0) return null;
-                        final p = points[group.x];
-                        return BarTooltipItem(
-                          '${_title(p, granularity)}\n${names['income']}: ${cash(p['income'])}\n${names['expense']}: ${cash(p['expense'])}',
-                          const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            height: 1.45,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  barGroups: [
-                    for (final (i, p) in points.indexed)
-                      BarChartGroupData(
-                        x: i,
-                        barsSpace: 2,
-                        barRods: [
-                          for (final k in keys)
-                            BarChartRodData(
-                              toY: asNum(p[k]).toDouble(),
-                              width: barWidth,
-                              color: k == 'income' ? income : context.expense,
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(4),
-                              ),
-                            ),
-                        ],
+              child: StickyTouch(
+                builder: (context, selected, onTouch) => BarChart(
+                  BarChartData(
+                    minY: 0,
+                    maxY: top == 0 ? 1 : top * 1.15,
+                    alignment: BarChartAlignment.spaceAround,
+                    gridData: _grid(context),
+                    borderData: FlBorderData(show: false),
+                    titlesData: FlTitlesData(
+                      topTitles: const AxisTitles(),
+                      rightTitles: const AxisTitles(),
+                      leftTitles: _left(context),
+                      bottomTitles: _bottom(
+                        context,
+                        (i) => _label(points[i], granularity, points.length),
+                        points.length,
                       ),
-                  ],
+                    ),
+                    barTouchData: BarTouchData(
+                      handleBuiltInTouches: false,
+                      touchCallback: (event, response) =>
+                          onTouch(event, response?.spot?.touchedBarGroupIndex),
+                      touchTooltipData: BarTouchTooltipData(
+                        fitInsideHorizontally: true,
+                        fitInsideVertically: true,
+                        getTooltipColor: (_) => context.tooltip,
+                        getTooltipItem: (group, _, _, rodIndex) {
+                          if (rodIndex > 0) return null;
+                          final p = points[group.x];
+                          return BarTooltipItem(
+                            '${_title(p, granularity)}\n${names['income']}: ${cash(p['income'])}\n${names['expense']}: ${cash(p['expense'])}',
+                            const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              height: 1.45,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    barGroups: [
+                      for (final (i, p) in points.indexed)
+                        BarChartGroupData(
+                          x: i,
+                          barsSpace: 2,
+                          showingTooltipIndicators: i == selected
+                              ? const [0]
+                              : const [],
+                          barRods: [
+                            for (final k in keys)
+                              BarChartRodData(
+                                toY: asNum(p[k]).toDouble(),
+                                width: barWidth,
+                                color: k == 'income' ? income : context.expense,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(4),
+                                ),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  duration: Duration.zero,
                 ),
-                duration: Duration.zero,
               ),
             ),
           ),
@@ -993,50 +1002,61 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         const SizedBox(height: 12),
         SizedBox(
           height: 200,
-          child: LineChart(
-            LineChartData(
-              minY: 0,
-              gridData: _grid(context),
-              borderData: FlBorderData(show: false),
-              titlesData: FlTitlesData(
-                topTitles: const AxisTitles(),
-                rightTitles: const AxisTitles(),
-                leftTitles: _left(context),
-                bottomTitles: _bottom(
-                  context,
-                  (i) => i % step != 0
-                      ? ''
-                      : granularity == 'month' && i < points.length
-                      ? _label(points[i], granularity, points.length)
-                      : '${i + 1}',
-                  pace.length,
-                ),
-              ),
-              lineTouchData: LineTouchData(
-                touchTooltipData: LineTouchTooltipData(
-                  fitInsideHorizontally: true,
-                  fitInsideVertically: true,
-                  getTooltipColor: (_) => context.tooltip,
-                  getTooltipItems: (touched) => [
-                    for (final s in touched)
-                      LineTooltipItem(
-                        '${names[s.barIndex == 1 || current.isEmpty ? 1 : 0]}: ${cash(s.y)}',
-                        const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              lineBarsData: [
+          child: StickyTouch(
+            builder: (context, selected, onTouch) {
+              final bars = [
                 if (current.isNotEmpty) line(current, context.accent),
                 if (previous.isNotEmpty)
                   line(previous, context.muted, dashed: true),
-              ],
-            ),
-            duration: Duration.zero,
+              ];
+              return LineChart(
+                LineChartData(
+                  minY: 0,
+                  showingTooltipIndicators: lineTooltipAt(bars, selected),
+                  gridData: _grid(context),
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(),
+                    rightTitles: const AxisTitles(),
+                    leftTitles: _left(context),
+                    bottomTitles: _bottom(
+                      context,
+                      (i) => i % step != 0
+                          ? ''
+                          : granularity == 'month' && i < points.length
+                          ? _label(points[i], granularity, points.length)
+                          : '${i + 1}',
+                      pace.length,
+                    ),
+                  ),
+                  lineTouchData: LineTouchData(
+                    handleBuiltInTouches: false,
+                    touchCallback: (event, response) => onTouch(
+                      event,
+                      response?.lineBarSpots?.firstOrNull?.spotIndex,
+                    ),
+                    touchTooltipData: LineTouchTooltipData(
+                      fitInsideHorizontally: true,
+                      fitInsideVertically: true,
+                      getTooltipColor: (_) => context.tooltip,
+                      getTooltipItems: (touched) => [
+                        for (final s in touched)
+                          LineTooltipItem(
+                            '${names[s.barIndex == 1 || current.isEmpty ? 1 : 0]}: ${cash(s.y)}',
+                            const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  lineBarsData: bars,
+                ),
+                duration: Duration.zero,
+              );
+            },
           ),
         ),
         if (gap != null && gap.round() != 0) ...[
