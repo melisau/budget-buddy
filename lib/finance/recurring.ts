@@ -109,6 +109,14 @@ export function reminderIsDue(nextDate: string, reminderDays: number | null, tod
   return reminderDays !== null && daysUntil(nextDate, today) <= reminderDays;
 }
 
+/**
+ * Whether to ask "paid or not this time?" yet. Before the payment date a
+ * reminder only says that it is coming, because nothing has been charged.
+ */
+export function canSettleNow(nextDate: string, today: string): boolean {
+  return daysUntil(nextDate, today) <= 0;
+}
+
 /** After the payment on `date` is settled: the following date, and whether the schedule is over. */
 export function afterSettling(schedule: Omit<RecurringSchedule, "nextDate">, date: string): { nextDate: string; finished: boolean } {
   const nextDate = nextOccurrenceAfter(schedule.startDate, schedule.frequency, date, schedule.interval);
