@@ -196,3 +196,16 @@ yükleme anahtarıyla imzalanmadan Play'e yüklenemez.
 1. Gerekli migration'lar üretimde mi? (`supabase migration list --linked`)
 2. Web deploy edildi mi ve `/api/health` sağlıklı mı?
 3. Önceki sürüm Play'den yüklü bir telefonda güncelleme ve giriş denendi mi?
+4. `versionCode` bir önceki Play paketinden büyük mü? (workflow'u çalıştırırken gir.)
+
+## Her sürümden sonra
+
+Ekranı ya da mobilin kullandığı API'yi değiştiren her birleştirmeden sonra yeni bir Play paketi
+yükle, ki web'deki değişiklik mobile de gelsin.
+
+1. Paket Play'de yayına çıkınca `lib/mobile/app-version.ts` içindeki `MOBILE_LATEST_BUILD`
+   değerini yeni `versionCode` yap ve web'i deploy et.
+2. Eski sürümdeki telefonlar ana sayfada "Yeni sürüm hazır" kartını görür. Değeri paket
+   yayına çıkmadan artırma, yoksa kullanıcıya henüz yüklenemeyen bir güncelleme söylenir.
+3. Ayarlar > Uygulama sürümü, telefondaki sürümü gösterir.
+4. Web ile mobil arasında kalan farkları `docs/web-mobile-parity.md` dosyasına yaz.

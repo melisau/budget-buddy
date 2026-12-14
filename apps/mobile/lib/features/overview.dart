@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../core/theme.dart';
 import '../core/widgets.dart';
+import 'app_version.dart';
 import 'common.dart';
 import 'data.dart';
 import 'plan_math.dart';
@@ -69,6 +70,7 @@ class _Content extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
       children: [
         const DueReminders(),
+        const UpdateNotice(),
         _Balance(summary, currency),
         const SizedBox(height: 16),
         const _Shortcuts(),

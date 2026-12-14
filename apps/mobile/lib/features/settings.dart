@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme.dart';
 import '../core/theme_mode.dart';
+import 'app_version.dart';
 import 'avatar.dart';
 import 'common.dart';
 import 'csv.dart';
@@ -254,6 +255,14 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const Gap(),
           const CsvCard(),
+          const Gap(),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text(tx('Uygulama sürümü', 'App version', 'App-Version')),
+              subtitle: Text(appVersionText()),
+            ),
+          ),
           const Gap(),
           Card(
             child: ListTile(
