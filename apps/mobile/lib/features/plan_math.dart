@@ -78,3 +78,44 @@ List<Item> sortGoals(List<Item> goals) {
   remaining: goals.fold<num>(0, (sum, g) => sum + goalRemaining(g)),
   monthly: goals.fold<num>(0, (sum, g) => sum + (monthlyNeeded(g, today) ?? 0)),
 );
+
+/// The n-th payment date of a schedule (0 is the start date), always counted
+/// from the start date, like the web's `occurrenceAt`.
+String occurrenceAt(String start, String frequency, int index, [int interval = 1]) {
+  final s = DateTime.parse(start);
+  final n = index * interval;
+  String iso(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  if (frequency == 'weekly') {
+    return iso(DateTime.utc(s.year, s.month, s.day + 7 * n));
+  }
+  final year = frequency == 'monthly' ? s.year + (s.month - 1 + n) ~/ 12 : s.year + n;
+  final month = frequency == 'monthly' ? (s.month - 1 + n) % 12 + 1 : s.month;
+  final lastDay = DateTime.utc(year, month + 1, 0).day;
+  return iso(DateTime.utc(year, month, min(s.day, lastDay)));
+}
+
+/// Payment dates from [start] up to yesterday (and not past [end]), the
+/// newest 36, like the web's `pastOccurrences`. Empty when it starts today
+/// or later.
+List<String> pastOccurrences(
+  String start,
+  String frequency,
+  DateTime today, {
+  int interval = 1,
+  String end = '',
+}) {
+  if (DateTime.tryParse(start) == null) return const [];
+  final y = DateTime.utc(today.year, today.month, today.day - 1);
+  var upTo =
+      '${y.year.toString().padLeft(4, '0')}-${y.month.toString().padLeft(2, '0')}-${y.day.toString().padLeft(2, '0')}';
+  if (start.compareTo(upTo) > 0) return const [];
+  if (end.isNotEmpty && end.compareTo(upTo) < 0) upTo = end;
+  final dates = <String>[];
+  for (var n = 0; n < 20000; n++) {
+    final date = occurrenceAt(start, frequency, n, max(interval, 1));
+    if (date.compareTo(upTo) > 0) break;
+    dates.add(date);
+  }
+  return dates.length > 36 ? dates.sublist(dates.length - 36) : dates;
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { daysUntil, dueOccurrences, isSubscriptionItem, MAX_CATCH_UP, monthlyEquivalent, nextDateAfterEdit, nextOccurrenceAfter, occurrenceAt, occurrencesBetween, summarizeRecurring } from "../lib/finance/recurring.ts";
+import { daysUntil, dueOccurrences, isSubscriptionItem, MAX_CATCH_UP, monthlyEquivalent, nextDateAfterEdit, nextOccurrenceAfter, occurrenceAt, occurrencesBetween, pastOccurrences, summarizeRecurring } from "../lib/finance/recurring.ts";
 
 describe("occurrences", () => {
   test("monthly keeps the day, and clamps to short months without drifting", () => {
@@ -77,6 +77,24 @@ describe("due occurrences", () => {
     assert.equal(result.dates.length, MAX_CATCH_UP);
     assert.ok(result.dates.every((date) => date <= "2026-11-16"));
     assert.ok(result.nextDate > "2026-11-16");
+  });
+});
+
+describe("payments already made before today", () => {
+  const monthly = { frequency: "monthly" as const, interval: 1, endDate: null };
+  test("a subscription started yesterday has one past payment", () => {
+    assert.deepEqual(pastOccurrences({ ...monthly, startDate: "2026-12-13" }, "2026-12-14"), ["2026-12-13"]);
+  });
+  test("today and later are not past", () => {
+    assert.deepEqual(pastOccurrences({ ...monthly, startDate: "2026-12-14" }, "2026-12-14"), []);
+    assert.deepEqual(pastOccurrences({ ...monthly, startDate: "2026-12-20" }, "2026-12-14"), []);
+  });
+  test("every payment since the start, up to the end date and the catch-up limit", () => {
+    assert.deepEqual(pastOccurrences({ ...monthly, startDate: "2026-10-14" }, "2026-12-14"), ["2026-10-14", "2026-11-14"]);
+    assert.deepEqual(pastOccurrences({ ...monthly, startDate: "2026-09-01", endDate: "2026-10-15" }, "2026-12-14"), ["2026-09-01", "2026-10-01"]);
+    const many = pastOccurrences({ frequency: "weekly", interval: 1, endDate: null, startDate: "2020-01-01" }, "2026-12-14");
+    assert.equal(many.length, MAX_CATCH_UP);
+    assert.ok(many.at(-1)! < "2026-12-14");
   });
 });
 

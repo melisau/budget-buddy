@@ -554,6 +554,19 @@ class _RecurringFormState extends State<RecurringForm> {
   late String _end = _text('endDate');
   late String _reminder = _text('reminderDays');
   late String _group = _text('sharedFamilyGroupId');
+  bool? _recordPast;
+
+  /// Payment dates already behind us for a new item that starts in the past.
+  List<String> get _pastDates => widget.item != null
+      ? const []
+      : pastOccurrences(
+          _start,
+          _frequency,
+          DateTime.now(),
+          interval: int.tryParse(_interval.text) ?? 1,
+          end: _end,
+        );
+  bool get _recordsPast => _recordPast ?? _pastDates.length == 1;
   late final _picks = quickPicks(rows(widget.data['items']));
   bool _busy = false;
   String? _error;
@@ -625,6 +638,7 @@ class _RecurringFormState extends State<RecurringForm> {
         'endDate': _end,
         'reminderDays': _reminder,
         'sharedFamilyGroupId': _group,
+        if (_pastDates.isNotEmpty) 'recordPast': _recordsPast,
       });
       HapticFeedback.mediumImpact();
       if (mounted) Navigator.pop(context);
@@ -666,6 +680,45 @@ class _RecurringFormState extends State<RecurringForm> {
     ],
     onChanged: (v) => onChanged(v ?? ''),
   );
+
+  Widget _pastPayments() {
+    final dates = _pastDates;
+    final income = _type == 'income';
+    final currency = '${widget.data['currency'] ?? 'TRY'}';
+    final amount = parseAmount(_amount.text) ?? 0;
+    final note = dates.length == 1
+        ? tx(
+            '${shortDate(dates.first)} tarihli ödeme işlemlerine eklenir.',
+            'The payment on ${shortDate(dates.first)} is added to your transactions.',
+            'Die Zahlung vom ${shortDate(dates.first)} wird zu deinen Transaktionen hinzugefügt.',
+          )
+        : tx(
+            '${dates.length} ödeme, toplam ${money(amount * dates.length, currency)}, işlemlerine eklenir.',
+            '${dates.length} payments, ${money(amount * dates.length, currency)} in total, are added to your transactions.',
+            '${dates.length} Zahlungen, insgesamt ${money(amount * dates.length, currency)}, werden zu deinen Transaktionen hinzugefügt.',
+          );
+    return CheckboxListTile(
+      key: const Key('record-past'),
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: _recordsPast,
+      onChanged: (v) => setState(() => _recordPast = v ?? false),
+      title: Text(
+        income
+            ? tx(
+                'Başlangıç tarihinden beri bu gelir geldi',
+                'This income already arrived since the start date',
+                'Seit dem Startdatum bereits eingegangen',
+              )
+            : tx(
+                'Başlangıç tarihinden beri bu ödeme yapıldı',
+                'This was already paid since the start date',
+                'Seit dem Startdatum bereits bezahlt',
+              ),
+      ),
+      subtitle: Text(note),
+    );
+  }
 
   Widget _date(
     String label,
@@ -884,6 +937,7 @@ class _RecurringFormState extends State<RecurringForm> {
                       _start,
                       (v) => _start = v,
                     ),
+                    if (_pastDates.isNotEmpty) _pastPayments(),
                     _date(
                       tx(
                         'Bitiş tarihi (isteğe bağlı)',

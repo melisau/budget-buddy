@@ -3,7 +3,7 @@ import { AccessError, getAcceptedFamilyRole, type AppUser } from "@/lib/auth/aut
 import { createDailyGate } from "@/lib/finance/daily-gate";
 import { ensureDefaultAccount } from "@/lib/finance/default-account";
 import { ensureDefaultCategories } from "@/lib/finance/default-categories";
-import { afterSettling, dueOccurrences, monthlyEquivalent, nextDateAfterEdit, nextOccurrenceAfter, reminderIsDue, type Frequency, type ReminderDays } from "@/lib/finance/recurring";
+import { afterSettling, dueOccurrences, monthlyEquivalent, nextDateAfterEdit, nextOccurrenceAfter, pastOccurrences, reminderIsDue, type Frequency, type ReminderDays } from "@/lib/finance/recurring";
 import { todayInIstanbul } from "@/lib/notifications/rules";
 import { isMissingSchemaError } from "@/lib/supabase/schema-errors";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -24,6 +24,8 @@ export type RecurringInput = {
   reminderDays?: ReminderDays | null;
   /** A family group the user belongs to that sees this item as an upcoming payment. */
   sharedFamilyGroupId?: string | null;
+  /** New items only: record the payments between a past start date and yesterday as already made. */
+  recordPast?: boolean;
 };
 
 type JoinedRow = { id: string; name: string; currency?: string };
@@ -211,9 +213,35 @@ export async function createRecurring(user: AppUser, input: RecurringInput) {
     ...(input.sharedFamilyGroupId !== undefined ? { shared_family_group_id: input.sharedFamilyGroupId } : {}),
   }).select(columns).single();
   if (error) throw error;
+  // The item exists by now, so a failure here must not make a retry create it twice.
+  if (input.recordPast) {
+    await recordPastPayments(user, data as Record<string, unknown>, input, today).catch((cause: unknown) => {
+      console.error("[recurring] could not record past payments", cause instanceof Error ? cause.message : cause);
+    });
+  }
   dailyCheck.forget(user.id);
   await materializeDueRecurringSafely(user);
   return toClient(data as Record<string, unknown>);
+}
+
+/**
+ * The user says the payments since a past start date were already made:
+ * record them as transactions on their own dates. The schedule itself still
+ * continues from the next date that is not in the past.
+ */
+async function recordPastPayments(user: AppUser, item: Record<string, unknown>, input: RecurringInput, today: string) {
+  const dates = pastOccurrences({ startDate: input.startDate, frequency: input.frequency, interval: input.interval ?? 1, endDate: input.endDate ?? null }, today);
+  if (!dates.length) return;
+  const accountId = await payingAccount(user.id, input.accountId ?? null, await mainCurrency(user.id));
+  const { error } = await getSupabaseServerClient().from("transactions").upsert(
+    dates.map((date) => ({
+      user_id: user.id, owner_user_id: user.id, created_by_user_id: user.id,
+      account_id: accountId, category_id: input.categoryId, type: input.type,
+      amount: input.amount, title: input.title, transaction_date: date, recurring_item_id: String(item.id),
+    })),
+    { onConflict: "recurring_item_id,transaction_date", ignoreDuplicates: true },
+  );
+  if (error) throw error;
 }
 
 export async function updateRecurring(user: AppUser, id: string, request: RecurringInput) {

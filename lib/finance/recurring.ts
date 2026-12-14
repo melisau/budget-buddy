@@ -79,6 +79,20 @@ export function dueOccurrences(schedule: RecurringSchedule, today: string): { da
   return { dates, nextDate, finished: schedule.endDate !== null && nextDate > schedule.endDate };
 }
 
+/**
+ * Payments of a schedule that falls before `today`, oldest first, for a new
+ * item the user says was already paid since its start date. At most
+ * MAX_CATCH_UP of the latest ones, and none after the end date.
+ */
+export function pastOccurrences(schedule: Omit<RecurringSchedule, "nextDate">, today: string): string[] {
+  if (schedule.startDate >= today) return [];
+  const last = new Date(`${today}T00:00:00Z`);
+  last.setUTCDate(last.getUTCDate() - 1);
+  const yesterday = last.toISOString().slice(0, 10);
+  const upTo = schedule.endDate && schedule.endDate < yesterday ? schedule.endDate : yesterday;
+  return occurrencesBetween(schedule.startDate, schedule.frequency, schedule.startDate, upTo, schedule.interval).slice(-MAX_CATCH_UP);
+}
+
 /** Cost per month, so weekly, monthly and yearly subscriptions can be added up. */
 export function monthlyEquivalent(amount: number, frequency: Frequency, interval = 1): number {
   const perMonth = frequency === "weekly" ? (amount * 52) / 12 : frequency === "yearly" ? amount / 12 : amount;
