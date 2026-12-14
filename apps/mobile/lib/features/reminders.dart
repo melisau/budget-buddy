@@ -31,8 +31,17 @@ String dueText(String date, DateTime today) {
   return tx('$days gün sonra', 'in $days days', 'in $days Tagen');
 }
 
-/// Recurring payments waiting for "paid" or "not this time", like the web's
-/// reminder window. Each answer needs a second, summarized confirmation.
+/// Whether to ask "paid or not this time?" yet: only from the payment date
+/// on, because nothing has been charged before it.
+bool canSettleNow(String date, DateTime today) =>
+    !DateTime.parse(
+      date,
+    ).isAfter(DateTime(today.year, today.month, today.day));
+
+/// Recurring payments with an open reminder, like the web's reminder window.
+/// Before the payment date a card only says that it is coming; from that date
+/// on it asks "paid" or "not this time", and each answer needs a second,
+/// summarized confirmation.
 class DueReminders extends ConsumerWidget {
   const DueReminders({super.key});
 
@@ -245,31 +254,48 @@ class DueReminders extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Stacked and full width: the theme makes filled buttons as
-                  // wide as they can be, which a Row cannot lay out.
-                  FilledButton.icon(
-                    onPressed: () => _settle(context, ref, item, true),
-                    icon: const Icon(Icons.check_rounded),
-                    label: Text(
-                      item['type'] == 'income' ? t('Geldi') : t('Ödedim'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(48),
-                      side: BorderSide(color: context.line),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  if (!canSettleNow('${item['nextDate']}', today))
+                    Text(
+                      item['type'] == 'income'
+                          ? tx(
+                              'Geleceği gün hesabına geçip geçmediğini sana soracağız.',
+                              'On its date we will ask whether it arrived.',
+                              'An ihrem Datum fragen wir, ob sie eingegangen ist.',
+                            )
+                          : tx(
+                              'Ödeme günü geldiğinde ödenip ödenmediğini sana soracağız.',
+                              'On the payment date we will ask whether it was paid.',
+                              'Am Zahlungstag fragen wir, ob sie bezahlt wurde.',
+                            ),
+                      style: TextStyle(color: context.muted),
+                    )
+                  else ...[
+                    // Stacked and full width: the theme makes filled buttons as
+                    // wide as they can be, which a Row cannot lay out.
+                    FilledButton.icon(
+                      onPressed: () => _settle(context, ref, item, true),
+                      icon: const Icon(Icons.check_rounded),
+                      label: Text(
+                        item['type'] == 'income' ? t('Geldi') : t('Ödedim'),
                       ),
                     ),
-                    onPressed: () => _settle(context, ref, item, false),
-                    child: Text(
-                      item['type'] == 'income'
-                          ? t('Bu sefer gelmedi')
-                          : t('Bu sefer ödemedim'),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        side: BorderSide(color: context.line),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => _settle(context, ref, item, false),
+                      child: Text(
+                        item['type'] == 'income'
+                            ? t('Bu sefer gelmedi')
+                            : t('Bu sefer ödemedim'),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

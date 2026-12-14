@@ -68,4 +68,55 @@ void main() {
       expect(api.sent, {'date': '2026-12-01', 'paid': paid});
     });
   }
+
+  testWidgets('before the payment date the card only says it is coming', (
+    tester,
+  ) async {
+    await initializeDateFormatting('tr_TR');
+    tester.view.physicalSize = const Size(340, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final now = DateTime.now();
+    final tomorrow = isoDate(DateTime(now.year, now.month, now.day + 1));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiProvider.overrideWithValue(_Api()),
+          pageProvider.overrideWith(
+            (ref, path) async => {
+              'reminders': [
+                {
+                  'id': 'r',
+                  'title': 'Amazon Prime',
+                  'amount': 69.9,
+                  'type': 'expense',
+                  'currency': 'TRY',
+                  'nextDate': tomorrow,
+                },
+              ],
+            },
+          ),
+        ],
+        child: MaterialApp(
+          theme: buildTheme(),
+          home: Scaffold(body: ListView(children: const [DueReminders()])),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Ödedim'), findsNothing);
+    expect(find.text('Bu sefer ödemedim'), findsNothing);
+    expect(
+      find.text('Ödeme günü geldiğinde ödenip ödenmediğini sana soracağız.'),
+      findsOneWidget,
+    );
+  });
+
+  test('paid or not is asked only from the payment date on', () {
+    final today = DateTime(2026, 12, 14, 15, 30);
+    expect(canSettleNow('2026-12-15', today), isFalse);
+    expect(canSettleNow('2026-12-14', today), isTrue);
+    expect(canSettleNow('2026-12-10', today), isTrue);
+  });
 }
