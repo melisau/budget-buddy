@@ -5,4 +5,4 @@
  * Raise it only after the new build is live on Play (see docs/play-store.md),
  * so nobody is told to update before the update can be installed.
  */
-export const MOBILE_LATEST_BUILD = 100;
+export const MOBILE_LATEST_BUILD = 226;
