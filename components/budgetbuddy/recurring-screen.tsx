@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input";
 import { LanguageContext } from "@/components/providers/language-provider";
 import { categoryDisplayName } from "@/lib/finance/category-names";
-import { brandFor, daysUntil, isSubscriptionItem, MAX_INTERVAL, reminderOptions, subscriptionPresets, summarizeRecurring, type Frequency } from "@/lib/finance/recurring";
+import { brandFor, daysUntil, isSubscriptionItem, MAX_INTERVAL, pastOccurrences, reminderOptions, subscriptionPresets, summarizeRecurring, type Frequency } from "@/lib/finance/recurring";
 import { BrandBadge } from "@/components/budgetbuddy/brand-badge";
 import { RequiredMark } from "@/components/ui/required-mark";
 import { localized, germanOr, localeOf, fill } from "@/lib/i18n/localized";
@@ -22,7 +22,7 @@ type Item = {
 };
 type Option = { id: string; name: string; type?: "income" | "expense" };
 type Data = { available: boolean; items: Item[]; categories: Option[]; accounts: Option[]; currency: string; familyGroups?: { id: string; name: string }[] };
-type Form = { id: string | null; kind: Item["kind"]; type: Item["type"]; title: string; amount: string; category: string; account: string; frequency: Frequency; interval: string; custom: boolean; startDate: string; endDate: string; reminderDays: string; sharedFamilyGroupId: string };
+type Form = { id: string | null; kind: Item["kind"]; type: Item["type"]; title: string; amount: string; category: string; account: string; frequency: Frequency; interval: string; custom: boolean; startDate: string; endDate: string; reminderDays: string; sharedFamilyGroupId: string; recordPast: boolean | null };
 
 const selectClass = "h-9 rounded-md border border-[var(--c-s-dfe3ed)] bg-[var(--c-s-ffffff)] px-3";
 const frequencyLabels: Record<Frequency, { tr: string; en: string }> = {
@@ -106,11 +106,11 @@ export function RecurringScreen() {
 
   function openNew(pick?: QuickPick, kind: Item["kind"] = pick?.kind ?? "regular") {
     setFormError("");
-    setForm({ id: null, kind, type: pick?.type ?? "expense", title: pick?.title ?? "", amount: "", category: pick ? categoryId(pick) : kind === "subscription" ? subscriptionCategory : "", account: "", frequency: "monthly", interval: "1", custom: false, startDate: todayLocal(), endDate: "", reminderDays: "", sharedFamilyGroupId: "" });
+    setForm({ id: null, kind, type: pick?.type ?? "expense", title: pick?.title ?? "", amount: "", category: pick ? categoryId(pick) : kind === "subscription" ? subscriptionCategory : "", account: "", frequency: "monthly", interval: "1", custom: false, startDate: todayLocal(), endDate: "", reminderDays: "", sharedFamilyGroupId: "", recordPast: null });
   }
   function openEdit(item: Item) {
     setFormError("");
-    setForm({ id: item.id, kind: item.kind, type: item.type, title: item.title, amount: String(item.amount), category: item.categoryId, account: item.accountId, frequency: item.frequency, interval: String(item.interval), custom: !isCommon(item.frequency, item.interval), startDate: item.startDate, endDate: item.endDate ?? "", reminderDays: item.reminderDays === null ? "" : String(item.reminderDays), sharedFamilyGroupId: item.sharedFamilyGroupId ?? "" });
+    setForm({ id: item.id, kind: item.kind, type: item.type, title: item.title, amount: String(item.amount), category: item.categoryId, account: item.accountId, frequency: item.frequency, interval: String(item.interval), custom: !isCommon(item.frequency, item.interval), startDate: item.startDate, endDate: item.endDate ?? "", reminderDays: item.reminderDays === null ? "" : String(item.reminderDays), sharedFamilyGroupId: item.sharedFamilyGroupId ?? "", recordPast: null });
   }
 
   /** Picks a suggestion in the open form, or unpicks it. */
@@ -146,7 +146,7 @@ export function RecurringScreen() {
     if (!form) return;
     if (!(Number(form.amount) > 0)) { setFormError(localized("Enter a valid amount.")); return; }
     if (!form.category) { setFormError(localized("Choose a category.")); return; }
-    const body = { kind: form.kind, type: form.type, title: form.title, amount: form.amount, category: form.category, account: form.account, frequency: form.frequency, interval: form.interval, startDate: form.startDate, endDate: form.endDate, reminderDays: form.reminderDays, sharedFamilyGroupId: form.sharedFamilyGroupId };
+    const body = { kind: form.kind, type: form.type, title: form.title, amount: form.amount, category: form.category, account: form.account, frequency: form.frequency, interval: form.interval, startDate: form.startDate, endDate: form.endDate, reminderDays: form.reminderDays, sharedFamilyGroupId: form.sharedFamilyGroupId, ...(pastDates.length ? { recordPast } : {}) };
     const done = form.id
       ? await send(`/api/recurring/${form.id}`, "PATCH", body, localized("Updated."))
       : await send("/api/recurring", "POST", body, localized("Added."));
@@ -154,6 +154,10 @@ export function RecurringScreen() {
   }
 
   const formCategories = (data?.categories ?? []).filter((category) => category.type === form?.type);
+  // A new item that started before today: were those payments already made?
+  // Asked only when creating; the answer defaults to yes for a single payment.
+  const pastDates = form && !form.id && form.startDate ? pastOccurrences({ startDate: form.startDate, frequency: form.frequency, interval: Math.max(1, Number(form.interval) || 1), endDate: form.endDate || null }, today) : [];
+  const recordPast = form?.recordPast ?? pastDates.length === 1;
 
   function dueBadge(item: Item) {
     if (!item.active) return <span className="recurring-badge">{localized("Paused")}</span>;
@@ -238,6 +242,7 @@ export function RecurringScreen() {
           <label className="grid gap-1 text-sm font-semibold"><span className="field-label">{localized("How often?")}<RequiredMark /></span><select className={selectClass} value={form.custom ? "custom" : `${form.frequency}:${form.interval}`} onChange={(event) => { if (event.target.value === "custom") { setForm({ ...form, custom: true, frequency: "monthly", interval: "2" }); return; } const [frequency, interval] = event.target.value.split(":"); setForm({ ...form, custom: false, frequency: frequency as Frequency, interval }); }}>{commonFrequencies.map(([frequency, interval]) => <option key={`${frequency}:${interval}`} value={`${frequency}:${interval}`}>{frequencyText(frequency, interval, tr)}</option>)}<option value="custom">{localized("Custom…")}</option></select></label>
           {form.custom && <div className="grid grid-cols-2 gap-4 sm:col-span-2"><label className="grid gap-1 text-sm font-semibold">{localized("Every")}<Input type="number" inputMode="numeric" min="1" max={MAX_INTERVAL} step="1" required value={form.interval} onChange={(event) => setForm({ ...form, interval: event.target.value })} /></label><label className="grid gap-1 text-sm font-semibold">{localized("Unit")}<select className={selectClass} value={form.frequency} onChange={(event) => setForm({ ...form, frequency: event.target.value as Frequency })}>{(Object.keys(units) as Frequency[]).map((value) => <option key={value} value={value}>{tr ? units[value].tr : localized(units[value].en)}</option>)}</select></label></div>}
           <label className="grid gap-1 text-sm font-semibold"><span className="field-label">{localized("First / next payment date")}<RequiredMark /></span><Input type="date" required value={form.startDate} onChange={(event) => setForm({ ...form, startDate: event.target.value })} /></label>
+          {pastDates.length > 0 && <label className="flex items-start gap-3 rounded-xl bg-[var(--c-s-f5f7fb)] p-3 text-sm sm:col-span-2"><input type="checkbox" checked={recordPast} onChange={(event) => setForm({ ...form, recordPast: event.target.checked })} className="mt-1" /><span><b>{form.type === "income" ? localized("This income already arrived since the start date") : localized("This was already paid since the start date")}</b><small className="mt-1 block font-normal text-[var(--c-t-66708b)]">{pastDates.length === 1 ? fill(localized("The payment on {date} is added to your transactions."), { date: dateText(pastDates[0]) }) : fill(localized("{count} payments, {total} in total, are added to your transactions."), { count: pastDates.length, total: money((Number(form.amount) || 0) * pastDates.length) })}</small></span></label>}
           <label className="grid gap-1 text-sm font-semibold">{localized("End date (optional)")}<Input type="date" value={form.endDate} min={form.startDate} onChange={(event) => setForm({ ...form, endDate: event.target.value })} /></label>
           <label className="grid gap-1 text-sm font-semibold sm:col-span-2">{localized("Reminder")}<select className={selectClass} value={form.reminderDays} onChange={(event) => setForm({ ...form, reminderDays: event.target.value })}><option value="">{localized("No reminder (recorded automatically)")}</option>{reminderOptions.map((days) => <option key={days} value={days}>{reminderLabel(days, tr)}</option>)}</select>{form.reminderDays !== "" && <small className="font-normal text-[var(--c-t-66708b)]">{localized("It is not recorded automatically; you mark it as paid or skipped from the reminder.")}</small>}</label>
           {(data?.familyGroups?.length ?? 0) > 0 && <label className="grid gap-1 text-sm font-semibold sm:col-span-2">{localized("Share with family")}<select className={selectClass} value={form.sharedFamilyGroupId} onChange={(event) => setForm({ ...form, sharedFamilyGroupId: event.target.value })}><option value="">{localized("Don't share (only you)")}</option>{data!.familyGroups!.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select><small className="font-normal text-[var(--c-t-66708b)]">{localized("If chosen, this payment appears under Upcoming payments on the family page with your name, amount and date. Your transactions stay private.")}</small></label>}

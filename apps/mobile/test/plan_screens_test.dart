@@ -187,7 +187,52 @@ void main() {
     expect(sent?['title'], 'Maaş');
     expect(sent?['category'], 'm');
     expect(sent?['amount'], 45000);
+    expect(sent?.containsKey('recordPast'), isFalse);
+    expect(find.byKey(const Key('record-past')), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('editing an item that started in the past asks nothing', (
+    tester,
+  ) async {
+    Map<String, dynamic>? sent;
+    await _pump(
+      tester,
+      Scaffold(
+        body: RecurringForm(
+          data: _data,
+          item: {..._item('Kira', 'expense', 15000), 'categoryId': 'h'},
+          onSubmit: (b) async => sent = b,
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('record-past')), findsNothing);
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    expect(sent?.containsKey('recordPast'), isFalse);
+  });
+
+  test('payments already made before today', () {
+    final today = DateTime(2026, 12, 14);
+    expect(pastOccurrences('2026-12-14', 'monthly', today), isEmpty);
+    expect(pastOccurrences('2026-12-20', 'monthly', today), isEmpty);
+    expect(pastOccurrences('2026-12-13', 'monthly', today), ['2026-12-13']);
+    expect(pastOccurrences('2026-09-30', 'monthly', today), [
+      '2026-09-30',
+      '2026-10-30',
+      '2026-11-30',
+    ]);
+    expect(
+      pastOccurrences('2026-09-30', 'monthly', today, end: '2026-10-31'),
+      ['2026-09-30', '2026-10-30'],
+    );
+    expect(pastOccurrences('2026-11-30', 'weekly', today), [
+      '2026-11-30',
+      '2026-12-07',
+    ]);
+    expect(pastOccurrences('2020-01-01', 'weekly', today).length, 36);
+    expect(occurrenceAt('2026-01-31', 'monthly', 1), '2026-02-28');
+    expect(occurrenceAt('2024-02-29', 'yearly', 1), '2025-02-28');
   });
 
   testWidgets('a subscription can repeat every six months or a custom time', (
