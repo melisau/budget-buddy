@@ -251,6 +251,19 @@ double? parseAmount(String input) {
   return double.parse('$sign${digits.isEmpty ? '0' : digits}.$decimals');
 }
 
+/// Days that get a date label on a day-by-day chart: one a week, counted
+/// from the 1st (1, 8, 15, 22, 29), like the web's thinned axis.
+bool isWeekTick(String iso) {
+  final date = DateTime.tryParse(iso);
+  return date != null && (date.day - 1) % 7 == 0;
+}
+
+/// The axis label for [iso] on a day-by-day chart, such as "8 Ara", or an
+/// empty string on the days in between.
+String weekTickLabel(String iso) => isWeekTick(iso)
+    ? DateFormat('d MMM', I18n.locale).format(DateTime.parse(iso))
+    : '';
+
 String monthLabel(String month) {
   final date = DateTime.tryParse('$month-01');
   return date == null ? month : DateFormat('MMM', I18n.locale).format(date);
