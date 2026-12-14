@@ -112,7 +112,9 @@ void main() {
     await pump(tester, const AnalyticsScreen());
     expect(tester.takeException(), isNull);
     expect(find.text('Gün gün'), findsOneWidget);
-    expect(find.text('30'), findsWidgets);
+    // One date a week instead of every day.
+    expect(find.text('8 Kas'), findsWidgets);
+    expect(find.text('9 Kas'), findsNothing);
     await tester.tap(find.text('12 ay'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

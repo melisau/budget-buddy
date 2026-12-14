@@ -585,7 +585,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 
   String _label(Map<String, dynamic> p, String granularity, int count) {
     final start = DateTime.parse('${p['start']}');
-    if (granularity == 'day') return '${start.day}';
+    // One date a week, so the labels never crowd each other.
+    if (granularity == 'day') return weekTickLabel('${p['start']}');
     return DateFormat(
       granularity == 'month' ? (count == 12 ? 'MMM yy' : 'MMM') : 'd MMM',
       I18n.locale,

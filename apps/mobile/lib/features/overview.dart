@@ -13,7 +13,6 @@ import 'data.dart';
 import 'plan_math.dart';
 import 'plan_widgets.dart';
 import 'reminders.dart';
-import 'side_scroll.dart';
 import 'sticky_touch.dart';
 import '../core/i18n.dart';
 
@@ -485,22 +484,25 @@ class CashFlowChart extends StatelessWidget {
   final bool daily;
 
   String _label(int i) => daily
-      ? '${int.parse('${flow[i]['date']}'.substring(8))}'
+      ? weekTickLabel('${flow[i]['date']}')
       : monthLabel('${flow[i]['month']}');
 
-  /// Width of one day in the daily view: wide enough to label every day.
-  static const _dayWidth = 28.0;
+  static String _compact(num value) =>
+      NumberFormat.compact(locale: I18n.locale).format(value);
 
-  /// The months fit the card; the days of a month scroll sideways so each
-  /// day keeps its own label.
-  Widget _sized(Widget chart) => daily
-      ? SideScroll(
-          spacing: 0,
-          children: [
-            SizedBox(height: 180, width: flow.length * _dayWidth, child: chart),
-          ],
-        )
-      : SizedBox(height: 180, child: chart);
+  /// Width of the price axis on the left.
+  static const _axisWidth = 46.0;
+
+  /// The whole month fits the card: the bars get thinner instead of the
+  /// chart scrolling sideways, and only one date a week is labeled.
+  Widget _sized(Widget Function(double rodWidth) chart) => LayoutBuilder(
+    builder: (context, box) {
+      final perGroup =
+          (box.maxWidth - _axisWidth) / (flow.isEmpty ? 1 : flow.length);
+      final rod = daily ? ((perGroup - 3) / 2).clamp(2.0, 6.0) : 13.0;
+      return SizedBox(height: 180, child: chart(rod.toDouble()));
+    },
+  );
 
   String _title(int i) => daily
       ? shortDate('${flow[i]['date']}')
@@ -548,7 +550,7 @@ class CashFlowChart extends StatelessWidget {
           ],
         ),
         _sized(
-          StickyTouch(
+          (rodWidth) => StickyTouch(
             builder: (context, selected, onTouch) => BarChart(
               BarChartData(
                 minY: 0,
@@ -563,18 +565,40 @@ class CashFlowChart extends StatelessWidget {
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(),
                   rightTitles: const AxisTitles(),
-                  leftTitles: const AxisTitles(),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: _axisWidth,
+                      getTitlesWidget: (value, meta) => value == meta.max
+                          ? const SizedBox()
+                          : Text(
+                              _compact(value),
+                              style: TextStyle(
+                                fontSize: TypeScale.caption,
+                                color: context.muted,
+                              ),
+                            ),
+                    ),
+                  ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 26,
+                      interval: 1,
                       getTitlesWidget: (value, _) {
                         final i = value.toInt();
-                        if (i < 0 || i >= flow.length) return const SizedBox();
+                        if (i < 0 || i >= flow.length || value != i) {
+                          return const SizedBox();
+                        }
+                        final label = _label(i);
+                        if (label.isEmpty) return const SizedBox();
                         return Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: Text(
-                            _label(i),
+                            label,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.visible,
                             style: TextStyle(
                               fontSize: TypeScale.caption,
                               color: context.muted,
@@ -621,7 +645,7 @@ class CashFlowChart extends StatelessWidget {
                         ])
                           BarChartRodData(
                             toY: asNum(f[key]).toDouble(),
-                            width: daily ? 6 : 13,
+                            width: rodWidth,
                             color: color,
                             borderRadius: const BorderRadius.vertical(
                               top: Radius.circular(4),
