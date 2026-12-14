@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { afterSettling, brandFor, parseReminderDays, reminderIsDue } from "../lib/finance/recurring.ts";
+import { afterSettling, brandFor, canSettleNow, parseReminderDays, reminderIsDue } from "../lib/finance/recurring.ts";
 import { recurringNotification } from "../lib/notifications/rules.ts";
 import { renderNotification } from "../lib/notifications/messages.ts";
 
@@ -18,6 +18,12 @@ test("the reminder opens N days before and stays open until settled", () => {
   assert.equal(reminderIsDue("2026-12-01", 0, "2026-12-01"), true);
   assert.equal(reminderIsDue("2026-12-01", 7, "2026-12-05"), true);
   assert.equal(reminderIsDue("2026-12-01", null, "2026-12-01"), false);
+});
+
+test("paid or not is asked only from the payment date on", () => {
+  assert.equal(canSettleNow("2026-12-15", "2026-12-14"), false);
+  assert.equal(canSettleNow("2026-12-14", "2026-12-14"), true);
+  assert.equal(canSettleNow("2026-12-10", "2026-12-14"), true);
 });
 
 test("settling moves to the next date and ends after the end date", () => {
