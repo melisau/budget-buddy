@@ -251,25 +251,34 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 }
 
-Future<void> showAddTransaction(BuildContext context) =>
-    _showSheet(context, null);
+/// [type] and [accountId] preset the new entry, e.g. "Para ekle" on an
+/// account opens it as income into that account.
+Future<void> showAddTransaction(
+  BuildContext context, {
+  String? type,
+  String? accountId,
+}) => _showSheet(context, null, type: type, accountId: accountId);
 
 Future<void> showEditTransaction(
   BuildContext context,
   Map<String, dynamic> transaction,
 ) => _showSheet(context, transaction);
 
-Future<void> _showSheet(BuildContext context, Map<String, dynamic>? existing) =>
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => _AddSheet(existing),
-    );
+Future<void> _showSheet(
+  BuildContext context,
+  Map<String, dynamic>? existing, {
+  String? type,
+  String? accountId,
+}) => showModalBottomSheet(
+  context: context,
+  isScrollControlled: true,
+  useRootNavigator: true,
+  useSafeArea: true,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+  ),
+  builder: (_) => _AddSheet(existing, type: type, accountId: accountId),
+);
 
 /// Plain editable text that [parseAmount] reads back to the same value.
 String amountText(num amount) => amount == amount.truncate()
@@ -277,9 +286,11 @@ String amountText(num amount) => amount == amount.truncate()
     : amount.toString().replaceAll('.', ',');
 
 class _AddSheet extends ConsumerStatefulWidget {
-  const _AddSheet(this.existing);
+  const _AddSheet(this.existing, {this.type, this.accountId});
 
   final Map<String, dynamic>? existing;
+  final String? type;
+  final String? accountId;
 
   @override
   ConsumerState<_AddSheet> createState() => _AddSheetState();
@@ -357,6 +368,8 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
   void initState() {
     super.initState();
     _container = ProviderScope.containerOf(context, listen: false);
+    if (widget.type == 'income') _type = 'income';
+    _account = widget.accountId;
     final t = widget.existing;
     if (t == null) return;
     _type = t['type'] == 'income' ? 'income' : 'expense';
@@ -807,9 +820,12 @@ class _AddSheetState extends ConsumerState<_AddSheet> {
   }
 }
 
-/// Transfers are saved with English titles ("Transfer to Cash"); show them in
-/// the app's language. Any other title is shown as the user wrote it.
+/// Transfers and balance adjustments are saved with English titles
+/// ("Transfer to Cash"); show them in the app's language. Any other title is shown as the user wrote it.
 String transferTitle(String title) {
+  if (title == 'Balance adjustment') {
+    return i18n.tx('Bakiye düzeltme', title, 'Saldokorrektur');
+  }
   final match = RegExp(r'^Transfer (to|from) (.+)$').firstMatch(title);
   if (match == null) return title;
   final account = match.group(2)!;

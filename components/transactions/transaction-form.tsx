@@ -31,7 +31,7 @@ interface TransactionFormProps {
   transaction?: StoredTransaction;
   onSuccess?: () => void;
   familyGroupId?: string;
-  initialDraft?: Partial<Pick<TransactionInput, "type" | "amount" | "title" | "date" | "note">>;
+  initialDraft?: Partial<Pick<TransactionInput, "type" | "amount" | "title" | "date" | "note" | "account">>;
 }
 
 export function TransactionForm({ transaction, onSuccess, familyGroupId, initialDraft }: TransactionFormProps) {
@@ -41,7 +41,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [type, setType] = useState<TransactionInput["type"]>(transaction?.type ?? initialDraft?.type ?? "expense");
   const [category, setCategory] = useState(transaction?.categoryId ?? "");
-  const [account, setAccount] = useState(transaction?.accountId ?? "");
+  const [account, setAccount] = useState(transaction?.accountId ?? initialDraft?.account ?? "");
   const [accounts, setAccounts] = useState<TransactionOption[]>([]);
   const [categories, setCategories] = useState<TransactionOption[]>([]);
   const [optionsError, setOptionsError] = useState<string>();
@@ -60,7 +60,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
       amount: transaction?.amount ?? initialDraft?.amount,
       title: transaction?.title ?? initialDraft?.title ?? "",
       category: transaction?.categoryId ?? "",
-      account: transaction?.accountId ?? "",
+      account: transaction?.accountId ?? initialDraft?.account ?? "",
       date: transaction?.transactionDate ?? initialDraft?.date ?? todayInIstanbul(),
       note: transaction?.note ?? initialDraft?.note ?? "",
     },
