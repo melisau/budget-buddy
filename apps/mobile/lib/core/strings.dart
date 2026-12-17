@@ -218,6 +218,16 @@ const Map<String, List<String>> strings = {
   ],
   'Henüz hesap yok.': ['No accounts yet.', 'Noch keine Konten.'],
   'Hesap işlemleri': ['Account actions', 'Kontoaktionen'],
+  'Bakiyeyi düzelt': ['Correct balance', 'Saldo korrigieren'],
+  'Kalan tutar': ['Remaining amount', 'Verbleibender Betrag'],
+  'Bakiye zaten tutuyor. Bir şey kaydedilmeyecek.': [
+    'The balance already matches. Nothing will be recorded.',
+    'Der Saldo stimmt bereits. Es wird nichts erfasst.',
+  ],
+  'Bu hesapta gerçekte kalan tutarı gir. Komisyon, vergi ya da aktarım kesintisi gibi küçük farklar kaydedilir.': [
+    'Enter what is really left in this account. Small fees, taxes or transfer cuts are recorded as the difference.',
+    'Gib ein, was wirklich auf diesem Konto ist. Kleine Gebühren, Steuern oder Abzüge bei Überweisungen werden als Differenz erfasst.',
+  ],
   'Arşivle': ['Archive', 'Archivieren'],
   'Geri al': ['Restore', 'Wiederherstellen'],
   'İşlemleri silinmez. Hesap listelerde ve formlarda görünmez; istediğin zaman geri alabilirsin.':

@@ -21,7 +21,11 @@ class _Api extends Fake implements Api {
 }
 
 void main() {
-  Future<_Api> open(WidgetTester tester, {bool second = false}) async {
+  Future<_Api> open(
+    WidgetTester tester, {
+    bool second = false,
+    String item = 'Düzenle',
+  }) async {
     await initializeDateFormatting('tr_TR');
     tester.view.physicalSize = const Size(400, 1000);
     tester.view.devicePixelRatio = 1;
@@ -64,7 +68,7 @@ void main() {
     if (second) return api;
     await tester.tap(find.byTooltip('Hesap işlemleri'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Düzenle'));
+    await tester.tap(find.text(item));
     await tester.pumpAndSettle();
     return api;
   }
@@ -121,5 +125,44 @@ void main() {
     expect(body['amount'], 500.5);
     expect(body['receivedAmount'], 12);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the remaining amount records the difference after a preview', (
+    tester,
+  ) async {
+    final api = await open(tester, item: 'Bakiyeyi düzelt');
+    expect(find.textContaining('Uygulamadaki bakiye'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '490');
+    await tester.pump();
+    expect(
+      find.textContaining('Diğer giderler olarak kaydedilecek'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    expect(api.sent, [
+      'accounts/cash/adjust',
+      {'actualBalance': 490, 'expectedBalance': 500.5},
+    ]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a matching amount saves nothing', (
+    tester,
+  ) async {
+    final api = await open(tester, item: 'Bakiyeyi düzelt');
+    final field = find.byType(TextField).last;
+    await tester.enterText(field, '500,5');
+    await tester.pump();
+    expect(find.textContaining('Bakiye zaten tutuyor'), findsOneWidget);
+    await tester.tap(find.text('Kaydet'));
+    await tester.pumpAndSettle();
+    expect(api.sent, isNull);
+  });
+
+  test('balanceAdjustment rounds to cents', () {
+    expect(balanceAdjustment(300, 290), (expense: true, amount: 10));
+    expect(balanceAdjustment(300, 320.25), (expense: false, amount: 20.25));
+    expect(balanceAdjustment(0.1 + 0.2, 0.3), isNull);
   });
 }

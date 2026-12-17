@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme.dart';
 import 'common.dart';
 import 'data.dart';
-import 'transactions.dart' show amountText;
+import 'transactions.dart' show amountText, showAddTransaction;
 import '../core/i18n.dart';
 
 Map<String, String> get _accountTypes => {
@@ -93,10 +93,22 @@ class AccountsScreen extends StatelessWidget {
               ),
               trailing: PopupMenuButton<String>(
                 tooltip: t('Hesap işlemleri'),
-                onSelected: (v) => v == 'edit'
-                    ? _edit(context, ref, a)
-                    : _setArchived(context, ref, a, true),
+                onSelected: (v) => switch (v) {
+                  'add' => showAddTransaction(
+                    context,
+                    type: 'income',
+                    accountId: '${a['id']}',
+                  ),
+                  'adjust' => _adjust(context, ref, a),
+                  'edit' => _edit(context, ref, a),
+                  _ => _setArchived(context, ref, a, true),
+                },
                 itemBuilder: (_) => [
+                  PopupMenuItem(value: 'add', child: Text(t('Para ekle'))),
+                  PopupMenuItem(
+                    value: 'adjust',
+                    child: Text(t('Bakiyeyi düzelt')),
+                  ),
                   PopupMenuItem(value: 'edit', child: Text(t('Düzenle'))),
                   PopupMenuItem(value: 'archive', child: Text(t('Arşivle'))),
                 ],
@@ -181,6 +193,34 @@ class AccountsScreen extends StatelessWidget {
     ref.invalidate(pageProvider(_archivedPath));
   }
 
+  /// "Bakiyeyi düzelt": the person enters what is really left; the server
+  /// records the difference as Other expenses or Other income.
+  static Future<void> _adjust(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> a,
+  ) async {
+    final balance = num.parse((a['balance'] as num).toStringAsFixed(2));
+    final actual = await showDialog<num>(
+      context: context,
+      builder: (_) => AdjustBalanceDialog(
+        balance: balance,
+        currency: '${a['currency']}',
+      ),
+    );
+    if (actual == null || !context.mounted) return;
+    if (balanceAdjustment(balance, actual) == null) return;
+    await runAction(
+      context,
+      ref,
+      _path,
+      (api) => api.post('accounts/${a['id']}/adjust', {
+        'actualBalance': actual,
+        'expectedBalance': balance,
+      }),
+    );
+  }
+
   static Future<void> _edit(
     BuildContext context,
     WidgetRef ref,
@@ -204,9 +244,9 @@ class AccountsScreen extends StatelessWidget {
           allowNegative: true,
           initial: amountText(initial),
           helper: tx(
-            'Güncel bakiye = başlangıç bakiyesi + kayıtlı işlemler ($total).',
-            'Current balance = opening balance + recorded transactions ($total).',
-            'Aktueller Saldo = Anfangssaldo + erfasste Buchungen ($total).',
+            'Güncel bakiye = başlangıç bakiyesi + kayıtlı işlemler ($total). Bu tutarı değiştirmek eskisinin yerine geçer, üstüne eklemez. Para eklemek için hesap menüsünden Para ekle\'yi kullan.',
+            'Current balance = opening balance + recorded transactions ($total). Changing this amount replaces it; it does not add to it. To add money, use Add money in the account menu.',
+            'Aktueller Saldo = Anfangssaldo + erfasste Buchungen ($total). Eine Änderung ersetzt diesen Betrag, sie wird nicht addiert. Um Geld hinzuzufügen, nutze Geld hinzufügen im Kontomenü.',
           ),
         ),
       ],
@@ -284,6 +324,121 @@ class AccountsScreen extends StatelessWidget {
         ref.invalidate(dashboardProvider);
         ref.invalidate(transactionsProvider);
       },
+    );
+  }
+}
+
+/// The entry that turns [current] into [actual]: an expense when less is
+/// left, income when more is, null when they already match. Same as
+/// `lib/finance/balance-adjustment.ts` on the web.
+({bool expense, num amount})? balanceAdjustment(num current, num actual) {
+  final cents = (actual * 100).round() - (current * 100).round();
+  if (cents == 0) return null;
+  return (expense: cents < 0, amount: cents.abs() / 100);
+}
+
+/// Asks for the amount really left in an account and shows, before saving,
+/// how the difference will be recorded. Pops the amount, or null.
+class AdjustBalanceDialog extends StatefulWidget {
+  const AdjustBalanceDialog({
+    super.key,
+    required this.balance,
+    required this.currency,
+  });
+
+  final num balance;
+  final String currency;
+
+  @override
+  State<AdjustBalanceDialog> createState() => _AdjustBalanceDialogState();
+}
+
+class _AdjustBalanceDialogState extends State<AdjustBalanceDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  String? get _preview {
+    final actual = parseAmount(_controller.text);
+    if (actual == null) return null;
+    final change = balanceAdjustment(widget.balance, actual);
+    if (change == null) {
+      return t('Bakiye zaten tutuyor. Bir şey kaydedilmeyecek.');
+    }
+    final amount = money(change.amount, widget.currency);
+    return change.expense
+        ? tx(
+            '$amount Diğer giderler olarak kaydedilecek.',
+            '$amount will be recorded as Other expenses.',
+            '$amount wird als Sonstige Ausgaben erfasst.',
+          )
+        : tx(
+            '$amount Diğer gelir olarak kaydedilecek.',
+            '$amount will be recorded as Other income.',
+            '$amount wird als Sonstige Einnahmen erfasst.',
+          );
+  }
+
+  void _save() {
+    final actual = parseAmount(_controller.text);
+    if (actual != null) Navigator.pop(context, actual);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = _preview;
+    return AlertDialog(
+      title: Text(t('Bakiyeyi düzelt')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t(
+              'Bu hesapta gerçekte kalan tutarı gir. Komisyon, vergi ya da aktarım kesintisi gibi küçük farklar kaydedilir.',
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            tx(
+              'Uygulamadaki bakiye: ${money(widget.balance, widget.currency)}',
+              'Balance in the app: ${money(widget.balance, widget.currency)}',
+              'Saldo in der App: ${money(widget.balance, widget.currency)}',
+            ),
+            style: TextStyle(color: context.muted),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(
+              decimal: true,
+              signed: true,
+            ),
+            decoration: InputDecoration(
+              labelText: '${t('Kalan tutar')} (${widget.currency})',
+              helperText: preview,
+              helperMaxLines: 3,
+            ),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _save(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t('Vazgeç')),
+        ),
+        TextButton(
+          onPressed: preview == null ? null : _save,
+          child: Text(t('Kaydet')),
+        ),
+      ],
     );
   }
 }

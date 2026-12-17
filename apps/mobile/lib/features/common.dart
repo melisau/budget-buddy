@@ -343,7 +343,7 @@ class _FormSheetState extends State<_FormSheet> {
     final decoration = InputDecoration(
       labelText: f.label,
       helperText: f.helper,
-      helperMaxLines: 3,
+      helperMaxLines: 5,
     );
     switch (f.kind) {
       case FieldKind.choice:
