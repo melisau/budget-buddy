@@ -668,7 +668,6 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         : granularity == 'week'
         ? 44.0
         : 46.0;
-    final barWidth = granularity == 'day' ? (both ? 8.0 : 13.0) : 13.0;
     final highest = o['highest'] as Map?;
     final names = {'income': t('Gelir'), 'expense': t('Gider')};
     return _section(
@@ -710,70 +709,73 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               width: max(box.maxWidth, points.length * slot + 46),
               height: 240,
               child: StickyTouch(
-                builder: (context, selected, onTouch) => BarChart(
-                  BarChartData(
-                    minY: 0,
-                    maxY: top == 0 ? 1 : top * 1.15,
-                    alignment: BarChartAlignment.spaceAround,
-                    gridData: _grid(context),
-                    borderData: FlBorderData(show: false),
-                    titlesData: FlTitlesData(
-                      topTitles: const AxisTitles(),
-                      rightTitles: const AxisTitles(),
-                      leftTitles: _left(context),
-                      bottomTitles: _bottom(
-                        context,
-                        (i) => _label(points[i], granularity, points.length),
-                        points.length,
+                builder: (context, selected, onTouch) {
+                  final bars = [
+                    for (final k in keys)
+                      LineChartBarData(
+                        spots: [
+                          for (final (i, p) in points.indexed)
+                            FlSpot(i.toDouble(), asNum(p[k]).toDouble()),
+                        ],
+                        color: k == 'income' ? income : context.expense,
+                        barWidth: 2.5,
+                        dotData: FlDotData(show: points.length <= 12),
                       ),
-                    ),
-                    barTouchData: BarTouchData(
-                      handleBuiltInTouches: false,
-                      touchCallback: (event, response) =>
-                          onTouch(event, response?.spot?.touchedBarGroupIndex),
-                      touchTooltipData: BarTouchTooltipData(
-                        fitInsideHorizontally: true,
-                        fitInsideVertically: true,
-                        getTooltipColor: (_) => context.tooltip,
-                        getTooltipItem: (group, _, _, rodIndex) {
-                          if (rodIndex > 0) return null;
-                          final p = points[group.x];
-                          return BarTooltipItem(
-                            '${_title(p, granularity)}\n${names['income']}: ${cash(p['income'])}\n${names['expense']}: ${cash(p['expense'])}',
-                            const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              height: 1.45,
-                            ),
-                          );
-                        },
+                  ];
+                  return LineChart(
+                    LineChartData(
+                      minY: 0,
+                      maxY: top == 0 ? 1 : top * 1.15,
+                      // Half a step of room on each side, so the first and
+                      // last labels are not cut off.
+                      minX: -0.5,
+                      maxX: points.isEmpty ? 0.5 : points.length - 0.5,
+                      showingTooltipIndicators: lineTooltipAt(bars, selected),
+                      gridData: _grid(context),
+                      borderData: FlBorderData(show: false),
+                      titlesData: FlTitlesData(
+                        topTitles: const AxisTitles(),
+                        rightTitles: const AxisTitles(),
+                        leftTitles: _left(context),
+                        bottomTitles: _bottom(
+                          context,
+                          (i) => _label(points[i], granularity, points.length),
+                          points.length,
+                        ),
                       ),
-                    ),
-                    barGroups: [
-                      for (final (i, p) in points.indexed)
-                        BarChartGroupData(
-                          x: i,
-                          barsSpace: 2,
-                          showingTooltipIndicators: i == selected
-                              ? const [0]
-                              : const [],
-                          barRods: [
-                            for (final k in keys)
-                              BarChartRodData(
-                                toY: asNum(p[k]).toDouble(),
-                                width: barWidth,
-                                color: k == 'income' ? income : context.expense,
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(4),
-                                ),
-                              ),
+                      lineTouchData: LineTouchData(
+                        handleBuiltInTouches: false,
+                        touchSpotThreshold: 24,
+                        touchCallback: (event, response) => onTouch(
+                          event,
+                          response?.lineBarSpots?.firstOrNull?.spotIndex,
+                        ),
+                        touchTooltipData: LineTouchTooltipData(
+                          fitInsideHorizontally: true,
+                          fitInsideVertically: true,
+                          getTooltipColor: (_) => context.tooltip,
+                          // One tooltip for both lines, on the first line's spot.
+                          getTooltipItems: (touched) => [
+                            for (final (n, s) in touched.indexed)
+                              n > 0
+                                  ? null
+                                  : LineTooltipItem(
+                                      '${_title(points[s.spotIndex], granularity)}\n${names['income']}: ${cash(points[s.spotIndex]['income'])}\n${names['expense']}: ${cash(points[s.spotIndex]['expense'])}',
+                                      const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        height: 1.45,
+                                      ),
+                                    ),
                           ],
                         ),
-                    ],
-                  ),
-                  duration: Duration.zero,
-                ),
+                      ),
+                      lineBarsData: bars,
+                    ),
+                    duration: Duration.zero,
+                  );
+                },
               ),
             ),
           ),
