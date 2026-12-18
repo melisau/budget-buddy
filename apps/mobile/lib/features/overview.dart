@@ -495,16 +495,9 @@ class CashFlowChart extends StatelessWidget {
   /// Width of the price axis on the left.
   static const _axisWidth = 46.0;
 
-  /// The whole month fits the card: the bars get thinner instead of the
-  /// chart scrolling sideways, and only one date a week is labeled.
-  Widget _sized(Widget Function(double rodWidth) chart) => LayoutBuilder(
-    builder: (context, box) {
-      final perGroup =
-          (box.maxWidth - _axisWidth) / (flow.isEmpty ? 1 : flow.length);
-      final rod = daily ? ((perGroup - 3) / 2).clamp(2.0, 6.0) : 13.0;
-      return SizedBox(height: 180, child: chart(rod.toDouble()));
-    },
-  );
+  /// The whole month fits the card: the points sit closer together instead
+  /// of the chart scrolling sideways, and only one date a week is labeled.
+  Widget _sized(Widget chart) => SizedBox(height: 180, child: chart);
 
   String _title(int i) => daily
       ? shortDate('${flow[i]['date']}')
@@ -552,113 +545,118 @@ class CashFlowChart extends StatelessWidget {
           ],
         ),
         _sized(
-          (rodWidth) => StickyTouch(
-            builder: (context, selected, onTouch) => BarChart(
-              BarChartData(
-                minY: 0,
-                maxY: top == 0 ? 1 : top * 1.12,
-                alignment: BarChartAlignment.spaceAround,
-                borderData: FlBorderData(show: false),
-                gridData: FlGridData(
-                  drawVerticalLine: false,
-                  getDrawingHorizontalLine: (_) =>
-                      FlLine(color: context.line, strokeWidth: 1),
-                ),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(),
-                  rightTitles: const AxisTitles(),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: _axisWidth,
-                      getTitlesWidget: (value, meta) => value == meta.max
-                          ? const SizedBox()
-                          : Text(
-                              _compact(value),
+          StickyTouch(
+            builder: (context, selected, onTouch) {
+              final bars = [
+                for (final (key, color) in [
+                  ('income', income),
+                  ('expense', expense),
+                ])
+                  LineChartBarData(
+                    spots: [
+                      for (final (i, f) in flow.indexed)
+                        FlSpot(i.toDouble(), asNum(f[key]).toDouble()),
+                    ],
+                    color: color,
+                    barWidth: 2.5,
+                    dotData: FlDotData(show: flow.length <= 12),
+                  ),
+              ];
+              return LineChart(
+                LineChartData(
+                  minY: 0,
+                  maxY: top == 0 ? 1 : top * 1.12,
+                  // Half a step of room on each side, so the first and last
+                  // dates are not cut off at the card's edge.
+                  minX: -0.5,
+                  maxX: flow.isEmpty ? 0.5 : flow.length - 0.5,
+                  showingTooltipIndicators: lineTooltipAt(bars, selected),
+                  borderData: FlBorderData(show: false),
+                  gridData: FlGridData(
+                    drawVerticalLine: false,
+                    getDrawingHorizontalLine: (_) =>
+                        FlLine(color: context.line, strokeWidth: 1),
+                  ),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(),
+                    rightTitles: const AxisTitles(),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: _axisWidth,
+                        getTitlesWidget: (value, meta) => value == meta.max
+                            ? const SizedBox()
+                            : Text(
+                                _compact(value),
+                                style: TextStyle(
+                                  fontSize: TypeScale.caption,
+                                  color: context.muted,
+                                ),
+                              ),
+                      ),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 26,
+                        interval: 1,
+                        getTitlesWidget: (value, _) {
+                          final i = value.toInt();
+                          if (i < 0 || i >= flow.length || value != i) {
+                            return const SizedBox();
+                          }
+                          final label = _label(i);
+                          if (label.isEmpty) return const SizedBox();
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.visible,
                               style: TextStyle(
                                 fontSize: TypeScale.caption,
                                 color: context.muted,
                               ),
                             ),
+                          );
+                        },
+                      ),
                     ),
                   ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 26,
-                      interval: 1,
-                      getTitlesWidget: (value, _) {
-                        final i = value.toInt();
-                        if (i < 0 || i >= flow.length || value != i) {
-                          return const SizedBox();
-                        }
-                        final label = _label(i);
-                        if (label.isEmpty) return const SizedBox();
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.visible,
-                            style: TextStyle(
-                              fontSize: TypeScale.caption,
-                              color: context.muted,
-                            ),
-                          ),
-                        );
-                      },
+                  lineTouchData: LineTouchData(
+                    handleBuiltInTouches: false,
+                    touchSpotThreshold: 24,
+                    touchCallback: (event, response) => onTouch(
+                      event,
+                      response?.lineBarSpots?.firstOrNull?.spotIndex,
                     ),
-                  ),
-                ),
-                barTouchData: BarTouchData(
-                  handleBuiltInTouches: false,
-                  touchCallback: (event, response) =>
-                      onTouch(event, response?.spot?.touchedBarGroupIndex),
-                  touchTooltipData: BarTouchTooltipData(
-                    fitInsideHorizontally: true,
-                    fitInsideVertically: true,
-                    getTooltipColor: (_) => context.tooltip,
-                    getTooltipItem: (group, _, _, rod) => rod > 0
-                        ? null
-                        : BarTooltipItem(
-                            '${_title(group.x)}\n${names[0]}: ${money(asNum(flow[group.x]['income']), currency)}\n${names[1]}: ${money(asNum(flow[group.x]['expense']), currency)}',
-                            const TextStyle(
-                              color: Colors.white,
-                              fontSize: TypeScale.caption,
-                              fontWeight: FontWeight.w600,
-                              height: 1.45,
-                            ),
-                          ),
-                  ),
-                ),
-                barGroups: [
-                  for (final (i, f) in flow.indexed)
-                    BarChartGroupData(
-                      x: i,
-                      barsSpace: daily ? 1 : 3,
-                      showingTooltipIndicators: i == selected
-                          ? const [0]
-                          : const [],
-                      barRods: [
-                        for (final (key, color) in [
-                          ('income', income),
-                          ('expense', expense),
-                        ])
-                          BarChartRodData(
-                            toY: asNum(f[key]).toDouble(),
-                            width: rodWidth,
-                            color: color,
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(4),
-                            ),
-                          ),
+                    touchTooltipData: LineTouchTooltipData(
+                      fitInsideHorizontally: true,
+                      fitInsideVertically: true,
+                      getTooltipColor: (_) => context.tooltip,
+                      // One tooltip for both lines, on the first line's spot.
+                      getTooltipItems: (touched) => [
+                        for (final (n, s) in touched.indexed)
+                          n > 0
+                              ? null
+                              : LineTooltipItem(
+                                  '${_title(s.spotIndex)}\n${names[0]}: ${money(asNum(flow[s.spotIndex]['income']), currency)}\n${names[1]}: ${money(asNum(flow[s.spotIndex]['expense']), currency)}',
+                                  const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: TypeScale.caption,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.45,
+                                  ),
+                                ),
                       ],
                     ),
-                ],
-              ),
-              duration: Duration.zero,
-            ),
+                  ),
+                  lineBarsData: bars,
+                ),
+                duration: Duration.zero,
+              );
+            },
           ),
         ),
       ],

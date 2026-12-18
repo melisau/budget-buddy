@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 // Colors come from CSS so light and dark use their own validated steps.
 const INCOME = "var(--chart-income)", EXPENSE = "var(--chart-expense)", CURRENT = "var(--chart-current)", PREVIOUS = "var(--chart-previous)";
@@ -22,19 +22,22 @@ export type FlowShow = "all" | "expense" | "income";
 export type FlowPoint = { label: string; title: string; income: number; expense: number };
 
 export function FlowChart({ points, money, compact, names, daily, show }: { points: FlowPoint[]; money: Format; compact: Format; names: { income: string; expense: string; net: string }; daily: boolean; show: FlowShow }) {
+  // Dots only where there are few points; on a day-by-day month they would crowd the lines.
+  const dot = (color: string) => points.length <= 12 ? { r: 3.5, fill: color, stroke: "var(--c-s-ffffff)", strokeWidth: 2 } : false;
+  const activeDot = { r: 5, stroke: "var(--c-s-ffffff)", strokeWidth: 2 };
   return <ResponsiveContainer minWidth={0} initialDimension={initial}>
-    <BarChart data={points} barGap={2} barCategoryGap={daily ? "14%" : "24%"} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+    <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
       <CartesianGrid vertical={false} stroke="var(--c-s-e6e9f2)" />
-      <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={daily ? 4 : 10} tick={tick} axisLine={{ stroke: "var(--c-s-dfe3ed)" }} tickLine={false} />
+      <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={daily ? 4 : 10} padding={{ left: 12, right: 12 }} tick={tick} axisLine={{ stroke: "var(--c-s-dfe3ed)" }} tickLine={false} />
       <YAxis width={52} tickFormatter={compact} tick={tick} axisLine={false} tickLine={false} />
-      <Tooltip cursor={{ fill: "var(--c-s-f5f7fb)" }} content={({ active, payload }) => {
+      <Tooltip cursor={{ stroke: "var(--c-t-66708b)", strokeDasharray: "3 3" }} content={({ active, payload }) => {
         const point = payload?.[0]?.payload as FlowPoint | undefined;
         if (!active || !point) return null;
         return <Tip title={point.title} rows={[{ name: names.income, value: money(point.income), color: INCOME }, { name: names.expense, value: money(point.expense), color: EXPENSE }, { name: names.net, value: money(point.income - point.expense) }]} />;
       }} />
-      <Bar hide={show === "expense"} dataKey="income" name={names.income} fill={INCOME} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false} />
-      <Bar hide={show === "income"} dataKey="expense" name={names.expense} fill={EXPENSE} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false} />
-    </BarChart>
+      <Line hide={show === "expense"} dataKey="income" name={names.income} stroke={INCOME} strokeWidth={2.5} dot={dot(INCOME)} activeDot={activeDot} isAnimationActive={false} />
+      <Line hide={show === "income"} dataKey="expense" name={names.expense} stroke={EXPENSE} strokeWidth={2.5} dot={dot(EXPENSE)} activeDot={activeDot} isAnimationActive={false} />
+    </LineChart>
   </ResponsiveContainer>;
 }
 

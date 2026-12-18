@@ -1,5 +1,6 @@
 import 'package:budgetbuddy/core/theme.dart';
 import 'package:budgetbuddy/features/overview.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -9,9 +10,8 @@ void main() {
 
   test('one date a week is labeled on a day-by-day chart', () {
     expect(
-      [for (var d = 1; d <= 31; d++) d].where(
-        (d) => isWeekTick('2026-12-${'$d'.padLeft(2, '0')}'),
-      ),
+      [for (var d = 1; d <= 31; d++) d]
+          .where((d) => isWeekTick('2026-12-${'$d'.padLeft(2, '0')}')),
       [1, 8, 15, 22, 29],
     );
     expect(isWeekTick('not a date'), isFalse);
@@ -57,4 +57,33 @@ void main() {
       expect(find.byType(SingleChildScrollView), findsNothing);
     },
   );
+
+  testWidgets('income and expenses are drawn as two lines, not bars', (
+    tester,
+  ) async {
+    final months = [
+      for (var m = 7; m <= 12; m++)
+        {
+          'month': '2026-${'$m'.padLeft(2, '0')}',
+          'income': m * 100,
+          'expense': m * 60,
+        },
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: Scaffold(body: CashFlowChart(months)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    expect(find.byType(BarChart), findsNothing);
+    final chart = tester.widget<LineChart>(find.byType(LineChart));
+    expect(chart.data.lineBarsData, hasLength(2));
+    expect(chart.data.lineBarsData.map((line) => line.spots.map((s) => s.y)), [
+      [700, 800, 900, 1000, 1100, 1200],
+      [420, 480, 540, 600, 660, 720],
+    ]);
+  });
 }
