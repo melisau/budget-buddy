@@ -3,10 +3,15 @@
 import Link from "next/link";
 import { useContext } from "react";
 import { LanguageContext, LanguageSelect } from "@/components/providers/language-provider";
-import { LEGAL_CONTACT_EMAIL, LEGAL_CONTROLLER_NAME, LEGAL_LAST_UPDATED } from "@/lib/legal";
+import { LEGAL_CONTACT_EMAIL, LEGAL_CONTROLLER_ADDRESS, LEGAL_CONTROLLER_NAME, LEGAL_EU_REPRESENTATIVE, LEGAL_LAST_UPDATED } from "@/lib/legal";
 import { SITE_URL } from "@/lib/site";
 
 type Section = { title: string; paragraphs?: string[]; items?: string[]; note?: string };
+
+/** Controller identity for the GDPR notice: name, then the address when one is set. */
+const controller = [LEGAL_CONTROLLER_NAME, LEGAL_CONTROLLER_ADDRESS].filter(Boolean).join(", ");
+/** Adds a paragraph only when its value is set. */
+const when = (value: string | null, text: (value: string) => string) => (value ? [text(value)] : []);
 
 const tr: Section[] = [
   {
@@ -88,7 +93,21 @@ const tr: Section[] = [
     ],
   },
   {
-    title: "9. Başvuru",
+    title: "9. Avrupa Birliği'ndeki kullanıcılar için (GDPR)",
+    paragraphs: [
+      `Budget Buddy'yi Avrupa Birliği veya Avrupa Ekonomik Alanı'ndan kullanıyorsanız, kişisel verileriniz için AB Genel Veri Koruma Tüzüğü (GDPR) de geçerlidir. Veri sorumlusu: ${controller}. İletişim: ${LEGAL_CONTACT_EMAIL}.`,
+      ...when(LEGAL_EU_REPRESENTATIVE, (value) => `AB'deki temsilcimiz (GDPR m. 27): ${value}.`),
+      "Verilerinizi aşağıdaki hukuki sebeplere dayanarak işleriz:",
+    ],
+    items: [
+      "Hesabınız, oturumunuz, uygulamanın özellikleri, AI asistanı, bildirim e-postaları ve aile grubunda paylaşmayı seçtiğiniz veriler: sözleşmenin ifası (GDPR m. 6/1-b).",
+      "Güvenlik, hata tespiti ve izleme, kötüye kullanımın ve aşırı isteklerin önlenmesi: güvenli ve çalışan bir hizmet sunma konusundaki meşru menfaatimiz (m. 6/1-f).",
+      "Yasal yükümlülüklerin yerine getirilmesi: m. 6/1-c.",
+    ],
+    note: "Hesap oluşturmak için e-posta adresiniz gereklidir; o olmadan uygulamayı kullanamazsınız. Verileriniz Türkiye'deki sunucuda saklanır ve 4. bölümdeki bazı sağlayıcılar verileri ABD'de işler. Avrupa Komisyonu Türkiye için bir yeterlilik kararı vermemiştir. Verilerinizi nerede işlenirse işlensin GDPR'ın korumalarıyla işleriz. Hakkınızda hukuki sonuç doğuran otomatik karar verilmez. GDPR m. 15-21 uyarınca verilerinize erişme, düzeltme, silme, işlemeyi kısıtlama, verilerinizi taşınabilir biçimde alma (Ayarlar'daki CSV dışa aktarma) ve meşru menfaate dayanan işlemeye itiraz etme hakkınız vardır. Ayrıca özellikle yaşadığınız veya çalıştığınız AB ülkesindeki bir veri koruma denetim makamına şikâyette bulunabilirsiniz (m. 77).",
+  },
+  {
+    title: "10. Başvuru",
     paragraphs: [
       `Taleplerinizi kayıtlı e-posta adresinizden ${LEGAL_CONTACT_EMAIL} adresine iletebilirsiniz. Başvurular en geç 30 gün içinde ücretsiz olarak yanıtlanır. İşlem verilerinizi Ayarlar bölümünden CSV olarak dışa aktarabilir, hesabınızı da aynı bölümden silebilirsiniz. Uygulamayı kullanmadan hesap silme talebi için: ${SITE_URL}/account-deletion`,
       "Başvurunuzun sonucundan memnun kalmazsanız Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsiniz.",
@@ -176,7 +195,21 @@ const en: Section[] = [
     ],
   },
   {
-    title: "9. How to apply",
+    title: "9. Users in the European Union (GDPR)",
+    paragraphs: [
+      `If you use Budget Buddy from the European Union or the European Economic Area, the EU General Data Protection Regulation (GDPR) also applies to your personal data. The controller is ${controller}. Contact: ${LEGAL_CONTACT_EMAIL}.`,
+      ...when(LEGAL_EU_REPRESENTATIVE, (value) => `Our representative in the EU (GDPR Art. 27): ${value}.`),
+      "We process your data on these legal grounds:",
+    ],
+    items: [
+      "Your account, your session, the app's features, the AI assistant, notification emails and the data you choose to share with a family group: performance of a contract (GDPR Art. 6(1)(b)).",
+      "Security, error detection and monitoring, and preventing abuse or excessive requests: our legitimate interest in running a secure, working service (Art. 6(1)(f)).",
+      "Complying with legal obligations: Art. 6(1)(c).",
+    ],
+    note: "An email address is needed to create an account; without it you cannot use the app. Your data is stored on a server in Türkiye, and some providers in section 4 process data in the United States. The European Commission has not issued an adequacy decision for Türkiye. We apply the protections of the GDPR to your data wherever it is processed. No decision with legal effect is made about you by automated means alone. Under GDPR Art. 15-21 you have the right to access, correct and delete your data, to restrict its processing, to receive it in a portable format (the CSV export in Settings) and to object to processing based on legitimate interest. You may also lodge a complaint with a data protection supervisory authority, in particular in the EU country where you live or work (Art. 77).",
+  },
+  {
+    title: "10. How to apply",
     paragraphs: [
       `Send your request from your registered email address to ${LEGAL_CONTACT_EMAIL}. Requests are answered free of charge within 30 days. You can export your transactions as CSV and delete your account from Settings at any time. To request deletion without using the app: ${SITE_URL}/account-deletion`,
       "If you are not satisfied with the response, you may file a complaint with the Turkish Personal Data Protection Board.",
@@ -184,20 +217,117 @@ const en: Section[] = [
   },
 ];
 
+const de: Section[] = [
+  {
+    title: "1. Verantwortliche",
+    paragraphs: [
+      `Verantwortliche im Sinne der Datenschutz-Grundverordnung (DSGVO) und des türkischen Datenschutzgesetzes Nr. 6698 („KVKK“) ist ${controller}. Budget Buddy wird von einer Einzelperson entwickelt und betrieben.`,
+      ...when(LEGAL_EU_REPRESENTATIVE, (value) => `Vertreter in der EU (Art. 27 DSGVO): ${value}.`),
+      `Für alle Anfragen zu Ihren personenbezogenen Daten schreiben Sie an ${LEGAL_CONTACT_EMAIL}.`,
+    ],
+  },
+  {
+    title: "2. Welche Daten wir verarbeiten",
+    items: [
+      "Identität und Kontakt: Name, E-Mail-Adresse, Profilfoto (je nach Anmeldeart).",
+      "Kontoeinstellungen: Sprache und Währung.",
+      "Finanzdaten, die Sie eingeben: Konten, Einnahmen und Ausgaben, Kategorien, Budgets, Sparziele und per CSV importierte Daten.",
+      "Belegdaten: Händler, Datum, Betrag, Steuer und optionale Artikelzeilen, die Sie in der mobilen App scannen und bestätigen. Foto und Rohtext des Belegs werden auf Ihrem Telefon verarbeitet und nicht an den Server gesendet.",
+      "Belegbilder: JPG-, PNG- oder WEBP-Dateien, die Sie Buchungen angehängt haben, bevor diese Funktion eingestellt wurde.",
+      "Daten der Familiengruppe: Gruppen, denen Sie angehören, Rollen, Einladungen, mit der Gruppe geteilte Buchungen und Ziele, Taschengeldpläne, gemeinsame Einkaufslisten und Wunschlisten.",
+      "KI-Assistent: Ihre Fragen, die Antworten und der Gesprächsverlauf.",
+      "Technische Daten: Sitzungsdaten, Fehlerberichte der App (Fehlermeldung, Seitenpfad, Browserangaben) und die IP-Adresse zur Missbrauchsabwehr.",
+    ],
+    note: "Budget Buddy verbindet sich nicht mit Ihrer Bank, fragt nie nach Karten- oder Kontonummern und kann kein Geld bewegen. Bitte tragen Sie solche Angaben nicht in Buchungsbeschreibungen ein.",
+  },
+  {
+    title: "3. Zwecke und Rechtsgrundlagen",
+    items: [
+      "Ihr Konto, Ihre Sitzung, die Funktionen der App, der KI-Assistent, Benachrichtigungs-E-Mails und die Daten, die Sie mit einer Familiengruppe teilen: Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO; Art. 5 Abs. 2 lit. c KVKK).",
+      "Sicherheit, Fehlererkennung und -überwachung sowie Schutz vor Missbrauch und übermäßigen Anfragen: unser berechtigtes Interesse an einem sicheren, funktionierenden Dienst (Art. 6 Abs. 1 lit. f DSGVO; Art. 5 Abs. 2 lit. f KVKK).",
+      "Erfüllung rechtlicher Pflichten und Geltendmachung oder Abwehr von Rechtsansprüchen: Art. 6 Abs. 1 lit. c und f DSGVO; Art. 5 Abs. 2 lit. ç und e KVKK.",
+    ],
+    note: "Für ein Konto ist eine E-Mail-Adresse erforderlich; ohne sie können Sie die App nicht nutzen. Es findet keine ausschließlich automatisierte Entscheidung mit rechtlicher Wirkung für Sie statt.",
+  },
+  {
+    title: "4. Dienstleister und Übermittlung in Drittländer",
+    paragraphs: [
+      "Die App nutzt die folgenden Dienstleister; jeder verarbeitet nur, was seine Aufgabe erfordert. Ihr Konto und Ihre Finanzdaten werden auf einem Server in der Türkei gespeichert. Die Server der übrigen Dienstleister stehen außerhalb der Türkei (in den USA und/oder der Europäischen Union); die jeweils genannten Daten werden dorthin übermittelt.",
+      "Die Europäische Kommission hat für die Türkei keinen Angemessenheitsbeschluss erlassen. Wir wenden die Schutzvorschriften der DSGVO auf Ihre Daten an, gleich wo sie verarbeitet werden.",
+    ],
+    items: [
+      "E-Mail-Versand (Resend): Versand von Bestätigungs-, Passwort- und Benachrichtigungs-E-Mails (Budget- und Zielübersichten, Familieneinladungen). Ihre E-Mail-Adresse und der Inhalt der E-Mail werden übermittelt; Benachrichtigungs-E-Mails können Sie in den Einstellungen abschalten.",
+      "Keyubu: der Server, auf dem die App, die Anmeldung, die Datenbank und Dateien (Profilfotos, ältere Belegbilder) betrieben werden. Der Server steht in der Türkei.",
+      "Backblaze: eine externe Kopie der Sicherungen. Die Sicherungen werden vor dem Versand auf unserem Server verschlüsselt.",
+      "Supabase: der frühere Hosting-Dienst. Eine Kopie der Daten von vor dem Umzug bleibt bis zur Schließung in der Europäischen Union.",
+      "Groq: Erstellung der Antworten des KI-Assistenten. Übermittelt werden nur Ihre Frage und die zusammengefassten Finanzdaten, die zur Beantwortung nötig sind.",
+      "Sentry: Fehlerüberwachung. Übermittelt wird nur Ihre interne Nutzer-ID, nie Ihr Name oder Ihre E-Mail-Adresse.",
+    ],
+  },
+  {
+    title: "5. Speicherdauer",
+    paragraphs: [
+      "Ihre Daten werden gespeichert, solange Ihr Konto besteht. Wenn Sie Ihr Konto in den Einstellungen löschen, werden Ihr Anmeldekonto, Ihre persönlichen Finanzdaten, Familiengruppen, deren Inhaberin oder Inhaber Sie sind, und Ihre Belegbilder gelöscht. Buchungen in Familiengruppen, die andere Mitglieder angelegt haben, bleiben als deren Daten bestehen. Gelöschte Daten können noch bis zu etwa 60 Tage in Sicherungen vorhanden sein.",
+      "Fehlerberichte und Systemprotokolle werden für Sicherheit und Fehlerbehebung höchstens 90 Tage aufbewahrt und danach automatisch gelöscht. Daten, für die eine gesetzliche Aufbewahrungspflicht gilt, werden für die vorgeschriebene Dauer aufbewahrt.",
+    ],
+  },
+  {
+    title: "6. Sicherheit",
+    paragraphs: [
+      "Auf die Datenbank kann nicht direkt aus dem Browser zugegriffen werden; jede Anfrage wird auf dem Server erst nach Prüfung Ihrer Identität und Berechtigung verarbeitet. Belegbilder liegen in privatem Speicher und werden nur über Links angezeigt, die 60 Sekunden gültig sind. Alle Verbindungen sind verschlüsselt (HTTPS).",
+      "Technisch können nur die Personen, die den Server betreiben, auf Ihre Daten zugreifen. Sie nutzen diesen Zugriff nur für eine Support-Anfrage, die Sie selbst stellen, nach Ihrer Zustimmung, nur lesend und beschränkt auf die dafür nötigen Daten. Jeder manuelle Zugriff auf die Datenbank wird mit Person und Zeitpunkt protokolliert; diese Protokolle werden 90 Tage aufbewahrt.",
+    ],
+  },
+  {
+    title: "7. Cookies",
+    paragraphs: [
+      "Es werden nur technisch notwendige Cookies und Browserspeicher verwendet, um Sie angemeldet zu halten und Ihre Sprache zu speichern. Es gibt keine Werbe- oder Tracking-Cookies.",
+    ],
+  },
+  {
+    title: "8. Ihre Rechte nach der DSGVO",
+    paragraphs: ["Sie haben das Recht auf:"],
+    items: [
+      "Auskunft über Ihre gespeicherten Daten (Art. 15 DSGVO),",
+      "Berichtigung unrichtiger oder unvollständiger Daten (Art. 16),",
+      "Löschung Ihrer Daten (Art. 17),",
+      "Einschränkung der Verarbeitung (Art. 18),",
+      "Datenübertragbarkeit (Art. 20); Ihre Buchungen können Sie jederzeit in den Einstellungen als CSV exportieren,",
+      "Widerspruch gegen Verarbeitungen, die auf unserem berechtigten Interesse beruhen (Art. 21),",
+      "Beschwerde bei einer Datenschutz-Aufsichtsbehörde, insbesondere in dem EU-Staat, in dem Sie wohnen oder arbeiten (Art. 77).",
+    ],
+  },
+  {
+    title: "9. Rechte nach dem türkischen KVKK",
+    paragraphs: [
+      "Nach Art. 11 KVKK können Sie außerdem erfahren, ob und zu welchem Zweck Ihre Daten verarbeitet werden und an welche Dritten im In- oder Ausland sie übermittelt werden, die Berichtigung, Löschung oder Vernichtung verlangen und dass Dritte darüber informiert werden, einem nachteiligen Ergebnis einer ausschließlich automatisierten Auswertung widersprechen und Ersatz eines Schadens aus rechtswidriger Verarbeitung verlangen. Sie können sich auch bei der türkischen Datenschutzbehörde (Kişisel Verileri Koruma Kurulu) beschweren.",
+    ],
+  },
+  {
+    title: "10. So stellen Sie eine Anfrage",
+    paragraphs: [
+      `Senden Sie Ihre Anfrage von Ihrer registrierten E-Mail-Adresse an ${LEGAL_CONTACT_EMAIL}. Anfragen werden kostenlos innerhalb von 30 Tagen beantwortet. Ihr Konto können Sie jederzeit in den Einstellungen löschen. Löschung beantragen, ohne die App zu nutzen: ${SITE_URL}/account-deletion`,
+    ],
+  },
+];
+
 export default function PrivacyPage() {
   const { language } = useContext(LanguageContext);
-  const isTr = language === "tr";
-  const sections = isTr ? tr : en;
+  const page = language === "tr"
+    ? { sections: tr, title: "Gizlilik Politikası ve KVKK Aydınlatma Metni", updated: `Son güncelleme: ${LEGAL_LAST_UPDATED.tr}`, terms: "Kullanım Koşulları" }
+    : language === "de"
+      ? { sections: de, title: "Datenschutzerklärung (DSGVO) und KVKK-Hinweis", updated: `Stand: ${LEGAL_LAST_UPDATED.de}`, terms: "Nutzungsbedingungen" }
+      : { sections: en, title: "Privacy Policy and KVKK Notice", updated: `Last updated: ${LEGAL_LAST_UPDATED.en}`, terms: "Terms of Use" };
   return <main className="legal" id="main-content" tabIndex={-1}>
     <header><Link href="/">BudgetBuddy</Link><LanguageSelect /></header>
-    <h1>{isTr ? "Gizlilik Politikası ve KVKK Aydınlatma Metni" : "Privacy Policy and KVKK Notice"}</h1>
-    <p className="legal-updated">{isTr ? `Son güncelleme: ${LEGAL_LAST_UPDATED.tr}` : `Last updated: ${LEGAL_LAST_UPDATED.en}`}</p>
-    {sections.map((section) => <section key={section.title}>
+    <h1>{page.title}</h1>
+    <p className="legal-updated">{page.updated}</p>
+    {page.sections.map((section) => <section key={section.title}>
       <h2>{section.title}</h2>
       {section.paragraphs?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
       {section.items && <ul>{section.items.map((item) => <li key={item}>{item}</li>)}</ul>}
       {section.note && <p>{section.note}</p>}
     </section>)}
-    <p><Link href="/terms">{isTr ? "Kullanım Koşulları" : "Terms of Use"}</Link></p>
+    <p><Link href="/terms">{page.terms}</Link></p>
   </main>;
 }
