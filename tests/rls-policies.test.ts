@@ -102,6 +102,18 @@ test("authenticated users cannot write any table directly", async () => {
   });
 });
 
+test("RLS helper functions are not served by the API and anonymous users cannot call them", async () => {
+  const { rows } = await db.query<{ schema: string; name: string }>(`select n.nspname as schema, p.proname as name from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace where p.proname in ('current_app_user_id', 'is_accepted_family_member') order by name`);
+  assert.deepEqual(rows, [{ schema: "private", name: "current_app_user_id" }, { schema: "private", name: "is_accepted_family_member" }]);
+  await asUser(null, async () => {
+    await assert.rejects(db.query("select private.current_app_user_id()"), /permission denied/);
+    await assert.rejects(db.query("select private.is_accepted_family_member($1, $2)", [app.alice, family]), /permission denied/);
+  });
+  const own = await asUser(auth.alice, async () => (await db.query<{ id: string }>("select private.current_app_user_id() as id")).rows[0].id);
+  assert.equal(own, app.alice, "policies still resolve the signed-in user");
+});
+
 test("the migration reruns cleanly and skips tables an environment never created", async () => {
   // Production never ran the optional billing migrations (0005/0006).
   await db.exec("drop table public.billing_invoices cascade");
