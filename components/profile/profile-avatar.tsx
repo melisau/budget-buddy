@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CrueltyFree, Landscape, LocalFlorist, Pets, WbSunny } from "@/components/brand/material-icons";
+import { Dog, Landscape, LocalFlorist, Pets, WbSunny } from "@/components/brand/material-icons";
 import { initialsOf, type ProfileAvatarData } from "@/lib/profile/avatar";
 
 // The mobile app's icons for the same choices (apps/mobile/lib/features/avatar.dart), so an account looks the same everywhere.
-const icons = { cat: Pets, dog: CrueltyFree, flower: LocalFlorist, sun: WbSunny, mountain: Landscape };
+const icons = { cat: Pets, dog: Dog, flower: LocalFlorist, sun: WbSunny, mountain: Landscape };
 
 export function ProfileAvatar({ name, avatar, className = "" }: { name: string; avatar?: ProfileAvatarData | null; className?: string }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
