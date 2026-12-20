@@ -14,5 +14,12 @@ mobilde de yapıldıysa satırı güncelle, yapılmadıysa farkı ve Linear kayd
 | Hesapta "Bakiyeyi düzelt": kalan tutarı gir, fark Diğer giderler / Diğer gelir olur | Var (MB-47) | Var (MB-47) | `POST /api/accounts/{id}/adjust` |
 | Hesapta "Para ekle" ve başlangıç bakiyesinin yerine geçtiğini söyleyen not | Var (MB-47) | Var (MB-47) | |
 | Ana sayfa telefonda: koyu bakiye kartında aylık gelir, gider ve tasarruf; altında Bütçeler, Hedefler, Ödemeler, Analiz kısayolları; kategori çubukları | Var (telefon genişliğinde) | Var | Web'de hesap/para birimi filtresi ve grafikteki ay seçici yalnızca webde var |
+| Telefonda üst çubuk: sayfa başlığı (Diğer sayfalarında geri oku), logo yok | Var (telefon genişliğinde) | Var | Bildirim zili ve dil seçici yalnızca webde, başlığın sağında |
+| Telefonda alt menü: Material simgeler, seçili sayfada hap, ortada Ekle | Var (telefon genişliğinde) | Var | |
+| Telefonda sayfanın ana "ekle" düğmesi sağ altta yüzen düğme (Hesap, Hedef, Bütçe ekle, Yeni liste, Grup oluştur) | Var (telefon genişliğinde) | Var | |
+| Aile Grubu: grup kartı (üyeler, Üye davet et), sonra ortak alışveriş listesi | Var (telefon genişliğinde) | Var | Webde ayrıca aile bakiyesi, harcamalar ve etkinlik kartları var |
+| Düzenli Ödemeler: + Abonelik / + Fatura / kira / + Gelir kutuları | Var (telefon genişliğinde) | Var | "Nasıl çalışır?" yalnızca webde |
+| İşlemler: her işlem ayrı kartta, yuvarlak ok simgesi, "Kategori · tarih" | Var (telefon genişliğinde) | Var | Filtreler ve CSV araçları yalnızca webde |
+| AI Asistan: ilk soru öncesi örnek sorular | Var (telefon genişliğinde) | Var | Konuşma geçmişi yalnızca webde |
 
 MB-43, MB-44, MB-45 ve MB-47 satırları o PR'lar birleşince geçerli olur. Yeni bir fark bulduğunda en alta ekle. Fark kapandığında satırı silme, iki tarafı "Var" yap.

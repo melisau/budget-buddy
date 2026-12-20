@@ -184,7 +184,7 @@ export function WishlistsScreen() {
   return <section className="wishlists-page wl-page">
     <div className="wl-top">
       <button type="button" className="recurring-help-toggle" aria-expanded={showHelp} onClick={() => setHelp(!showHelp)}><CircleHelp aria-hidden="true" />{tr ? "Nasıl çalışır?" : localized("How it works")}</button>
-      <Button disabled={loading || loadError} onClick={newList}><Plus />{localized("New list")}</Button>
+      <Button className="page-fab" disabled={loading || loadError} onClick={newList}><Plus />{localized("New list")}</Button>
     </div>
     {showHelp && <div className="panel wl-help">
       <p><Gift aria-hidden="true" /><span><b>{localized("Create a list")}</b>{localized("Add wishes for your birthday, new home or New Year.")}</span></p>

@@ -110,7 +110,7 @@ export function BudgetsScreen() {
     </div>
     <TotalBudgetCard key={month} month={month} />
 
-    <div className="page-head"><div><h2>{t("Category budgets")}</h2><p>{t("Spending limit: the most you will spend in a category this month.")}</p></div><Button disabled={!data} onClick={openNew}><Plus />{t("Create budget")}</Button></div>
+    <div className="page-head"><div><h2>{t("Category budgets")}</h2><p>{t("Spending limit: the most you will spend in a category this month.")}</p></div><Button className="page-fab" disabled={!data} onClick={openNew}><Plus /><span className="desktop-text">{t("Create budget")}</span><span className="mobile-text">{t("Add budget")}</span></Button></div>
     {error && <p className="form-error" role="alert">{t("Unable to load budgets. Please try again.")}</p>}
     {!data ? (loading ? <div className="panel" role="status">{t("Loading budgets…")}</div> : null) : budgets.length === 0
       ? <div className="panel empty-accounts"><PiggyBank /><h3>{fill(t("No budgets for {value}"), { value: monthText(month) })}</h3><p>{t("Set monthly limits for categories such as groceries or transport; we tell you when you get close.")}</p><div className="flex flex-wrap justify-center gap-2"><Button onClick={openNew}><Plus />{t("Create budget")}</Button><Button variant="outline" disabled={busy} onClick={() => void copyPrevious()}><CopyPlus />{t("Copy previous month")}</Button></div></div>

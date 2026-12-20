@@ -9,6 +9,7 @@ import { AddTransaction } from "@/components/budgetbuddy/shared";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
 import { apiErrorText } from "@/lib/i18n/api-errors";
+import { NorthEast, SouthWest } from "@/components/brand/material-icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -137,7 +138,7 @@ export function TransactionsScreen() {
     {!isLoading && !loadError && filteredTransactions.length ? <article className="panel tx-table" role="table" aria-label={t("Transactions")}>
       <header role="row"><span role="columnheader">{t("Transaction")}</span><span role="columnheader">{t("Category")}</span><span role="columnheader">{t("Date")}</span><span role="columnheader">{t("Account")}</span><span role="columnheader">{t("Amount")}</span><span role="columnheader">{t("Actions")}</span></header>
       {filteredTransactions.map((transaction) => <div className="tx-row" role="row" key={transaction.id}>
-        <b role="cell" className="transaction-title"><TransactionIcon transaction={transaction} /><span>{transferTitle(transaction.title, language)}</span></b><span role="cell" className="transaction-category">{t(transaction.category)}</span><span role="cell" className="transaction-date">{formatTransactionDate(transaction.transactionDate, language)}</span><span role="cell" className="transaction-account">{t(transaction.accountName)}</span>
+        <b role="cell" className="transaction-title"><TransactionIcon transaction={transaction} /><i className={`transaction-arrow-icon ${transaction.type}`} aria-hidden="true">{transaction.type === "income" ? <SouthWest /> : <NorthEast />}</i><span>{transferTitle(transaction.title, language)}</span></b><span role="cell" className="transaction-category" data-date={formatTransactionDate(transaction.transactionDate, language)}>{t(transaction.category)}</span><span role="cell" className="transaction-date">{formatTransactionDate(transaction.transactionDate, language)}</span><span role="cell" className="transaction-account">{t(transaction.accountName)}</span>
         <strong role="cell" className={transaction.type === "income" ? "pos" : "neg"}>{transaction.type === "income" ? "+" : "−"}{formatCurrency(transaction.amount, transaction.currency, language)}</strong>
         <div role="cell" className="transaction-row-actions"><TransactionActions transaction={transaction} /></div>
       </div>)}

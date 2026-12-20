@@ -94,7 +94,7 @@ export function GoalsScreen() {
 
   return <>
     <PlansTabs active="goals" />
-    <div className="page-head"><div><h2>{t("Your savings goals")}</h2><p>{t("Savings goal: an amount you want to put aside for something.")}</p></div><Button onClick={openCreate}><Plus />{t("Create goal")}</Button></div>
+    <div className="page-head goals-page-head"><div><h2>{t("Your savings goals")}</h2><p>{t("Savings goal: an amount you want to put aside for something.")}</p></div><Button className="page-fab" onClick={openCreate}><Plus /><span className="desktop-text">{t("Create goal")}</span><span className="mobile-text">{t("Add goal")}</span></Button></div>
     {error && <p className="form-error" role="alert">{error}</p>}
     {loading ? <div className="panel">{t("Loading goals…")}</div> : goals.length === 0 ? <div className="panel empty-accounts"><Target /><h3>{t("No goals yet")}</h3><p>{t("No bank account or past transactions are needed for your first goal.")}</p><Button onClick={openCreate}><Plus />{t("Create goal")}</Button></div> : <>
       <div className="goal-summary">
