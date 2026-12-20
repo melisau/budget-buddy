@@ -229,14 +229,10 @@
 .settings-preferences-error { display:flex; align-items:center; gap:12px; color:var(--destructive); font-size:.8125rem; margin-top:12px; }
 .profile-editor { display:flex; flex-direction:column; gap:20px; }
 .profile-editor > label { display:flex; flex-direction:column; gap:8px; font-size:.8125rem; font-weight:600; }
-.profile-avatar { display:inline-grid; place-items:center; overflow:hidden; flex:none; width:44px; height:44px; border-radius:50%; background:var(--secondary); color:var(--primary); font-weight:650; font-size:.875rem; }
+.profile-avatar { display:inline-grid; place-items:center; overflow:hidden; flex:none; width:44px; height:44px; border-radius:50%; background:color-mix(in srgb, #4258d5 15%, transparent); color:var(--primary); font-weight:800; font-size:.875rem; }
 .profile-avatar img { width:100%; height:100%; object-fit:cover; }
-.profile-avatar svg { width:55%; height:55%; }
-.profile-avatar[data-avatar=flower] { color:var(--c-t-9c4478); background:var(--c-s-fceef7); }
-.profile-avatar[data-avatar=dog] { color:var(--c-t-9a6936); background:var(--c-s-fff3e4); }
-.profile-avatar[data-avatar=sun] { color:var(--c-t-a57819); background:var(--c-s-fff7d8); }
-.profile-avatar[data-avatar=mountain] { color:var(--c-t-288166); background:var(--c-s-e9f6f1); }
-.settings-profile-summary .settings-avatar { width:64px; height:64px; font-size:1.5rem; }
+.profile-avatar svg { width:50%; height:50%; }
+.settings-profile-summary .settings-avatar { width:64px; height:64px; font-size:1.375rem; }
 .family-page .family-member-row > .profile-avatar { width:42px; height:42px; }
 .avatar-picker { display:flex; flex-direction:column; gap:16px; padding-bottom:20px; border-bottom:1px solid var(--border); }
 .avatar-picker-preview { display:flex; align-items:center; gap:16px; }
@@ -281,7 +277,7 @@
   .settings-layout { grid-template-columns:minmax(0, 1fr); gap:24px; }
   .settings-account-column, .settings-data-column { gap:24px; }
   .settings-profile-summary { padding:20px; gap:16px; }
-  .settings-profile-summary .settings-avatar { width:60px; height:60px; }
+  .settings-profile-summary .settings-avatar { width:60px; height:60px; font-size:1.3125rem; }
   .settings-group > .settings-option-row { min-height:72px; padding:16px 16px; gap:12px; }
   .settings-option-text b { font-size:.875rem; }
   .settings-page .launch-membership { padding:20px 16px; gap:12px; }
@@ -293,7 +289,7 @@
   .view-context-summary svg { display:none; }
   .view-edit { padding-inline:8px; }
   .settings-profile-summary { padding:16px; }
-  .settings-profile-summary .settings-avatar { width:48px; height:48px; }
+  .settings-profile-summary .settings-avatar { width:48px; height:48px; font-size:1.05rem; }
   .settings-profile-identity b { font-size:1rem; }
   .settings-profile-identity small { font-size:.75rem; }
   .settings-group > .settings-option-row { padding-inline:12px; gap:12px; }

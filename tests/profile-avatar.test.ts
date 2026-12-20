@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { resetDatabase, rows, avatarStorage, avatarStorageCalls, setAvatarWriteFailure } from "./support/fake-supabase.ts";
 import { setSignedInAuthUser } from "./support/fake-auth.ts";
-import { isAvatarIcon, ownedAvatarPath, validateAvatarFile } from "../lib/profile/avatar.ts";
+import { initialsOf, isAvatarIcon, ownedAvatarPath, validateAvatarFile } from "../lib/profile/avatar.ts";
 import { readOwnAvatar, resolveAvatars, saveOwnAvatar } from "../lib/profile/avatar-server.ts";
 import { PATCH, POST } from "../app/api/account/avatar/route.ts";
 import { listFamilyGroups } from "../lib/finance/family-data.ts";
@@ -71,4 +71,11 @@ test("family avatars are available only through accepted membership; pending pro
   assert.deepEqual(groups[0].members[0].avatar, { icon: "initials", url: null });
   assert.equal(groups[0].members[1].avatar, null);
   assert.deepEqual(await listFamilyGroups({ ...user, id: other }), []);
+});
+
+test("initials use the first and last word, as in the mobile app", () => {
+  assert.equal(initialsOf("Melisa Uyar"), "MU");
+  assert.equal(initialsOf("Ayşe Nur Demir"), "AD");
+  assert.equal(initialsOf("ilkay"), "İ");
+  assert.equal(initialsOf("  "), "?");
 });

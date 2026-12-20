@@ -21,5 +21,6 @@ mobilde de yapıldıysa satırı güncelle, yapılmadıysa farkı ve Linear kayd
 | Düzenli Ödemeler: + Abonelik / + Fatura / kira / + Gelir kutuları | Var (telefon genişliğinde) | Var | "Nasıl çalışır?" yalnızca webde |
 | İşlemler: her işlem ayrı kartta, yuvarlak ok simgesi, "Kategori · tarih" | Var (telefon genişliğinde) | Var | Filtreler ve CSV araçları yalnızca webde |
 | AI Asistan: ilk soru öncesi örnek sorular | Var (telefon genişliğinde) | Var | Konuşma geçmişi yalnızca webde |
+| Profil simgesi: aynı Material simgeler (kedi, köpek, çiçek, güneş, dağ), marka renginde zemin, ad ve soyadın baş harfleri | Var | Var | Uygulamada "köpek" seçeneği tavşan simgesi (Icons.cruelty_free) gösteriyor; web de aynısını gösterir |
 
 MB-43, MB-44, MB-45 ve MB-47 satırları o PR'lar birleşince geçerli olur. Yeni bir fark bulduğunda en alta ekle. Fark kapandığında satırı silme, iki tarafı "Var" yap.
