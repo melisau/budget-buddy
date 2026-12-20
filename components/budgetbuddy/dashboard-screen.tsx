@@ -8,7 +8,7 @@ import { useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { useFinanceDataVersion } from "@/lib/finance/data-events";
 
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, WalletCards } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CalendarSync, ChartPie, ChartSpline, ChevronLeft, ChevronRight, Target, WalletCards } from "lucide-react";
 
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
@@ -51,6 +51,14 @@ const Stat = ({ name, value, icon }: { name: string; value: string; icon: ReactN
   <article className="stat"><i aria-hidden="true">{icon}</i><span>{name}</span><strong>{value}</strong></article>
 
 );
+
+/** The four shortcuts under the balance card on phones, in the mobile app's order. */
+const shortcuts = [
+  ["budgets", "Budgets", ChartPie],
+  ["goals", "Goals", Target],
+  ["recurring", "Payments", CalendarSync],
+  ["analytics", "Analysis", ChartSpline],
+] as const;
 
 const currentMonth = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date());
 
@@ -126,6 +134,9 @@ export function DashboardScreen({ go }: { go: Navigate }) {
   const flowText = daily ? (t("day by day")) : `${flowFrom} – ${monthLabel}`;
   const monthIndex = months.findIndex((item) => item.value === view.month);
   const pickMonth = (next: string) => { setLoading(true); setView({ ...view, month: next }); };
+  // Like the app: no rate while there is no income to save from.
+  const savedShare = (data?.summary.income ?? 0) > 0 ? new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format((data?.summary.savingsRate ?? 0) / 100) : "—";
+  const expenseTotal = data?.summary.expenses ?? 0;
 
   return <>
     <h2 className="dashboard-page-heading">{t("Dashboard")}</h2>
@@ -137,6 +148,21 @@ export function DashboardScreen({ go }: { go: Navigate }) {
     {error && <p className="form-error" role="alert">{error}</p>}
 
     <div className={`dashboard-results ${loading ? "loading" : ""}`} aria-busy={loading} aria-live="polite">
+
+      {/* Phones: one balance card and four shortcuts, as in the mobile app. Wider screens keep the four stat cards below. */}
+      <section className="dash-hero" aria-label={t("Summary")}>
+        <span>{t("Total balance")}</span>
+        <strong>{money(data?.summary.balance ?? 0)}</strong>
+        <div>
+          <p><span><ArrowUpRight aria-hidden="true" />{t("Monthly income")}</span><b>{money(data?.summary.income ?? 0)}</b></p>
+          <p><span><ArrowDownRight aria-hidden="true" />{t("Monthly expenses")}</span><b>{money(data?.summary.expenses ?? 0)}</b></p>
+          <p><span><SavingsJarIcon aria-hidden="true" />{t("Savings share")}</span><b>{savedShare}</b></p>
+        </div>
+      </section>
+
+      <nav className="dash-shortcuts" aria-label={t("Quick access")}>
+        {shortcuts.map(([target, label, Icon]) => <button type="button" key={target} onClick={() => go(target)}><Icon aria-hidden="true" /><span>{t(label)}</span></button>)}
+      </nav>
 
       <div className="stats">
 
@@ -152,9 +178,9 @@ export function DashboardScreen({ go }: { go: Navigate }) {
 
       <div className="dash">
 
-        <article className="panel dashboard-cashflow"><div className="panel-head"><div><h3>{t("Cash flow")}</h3><p>{t("Income and expenses")} · {flowText}</p></div><div className="cashflow-controls"><div className="cashflow-month"><button type="button" disabled={monthIndex < 0 || monthIndex >= months.length - 1} aria-label={t("Previous month")} onClick={() => pickMonth(months[monthIndex + 1].value)}><ChevronLeft aria-hidden="true" /></button><b aria-live="polite">{monthLabel}</b><button type="button" disabled={monthIndex <= 0} aria-label={t("Next month")} onClick={() => pickMonth(months[monthIndex - 1].value)}><ChevronRight aria-hidden="true" /></button></div><div className="segmented small" role="group" aria-label={t("Chart period")}>{(["1", "6"] as const).map((value) => <button type="button" key={value} aria-pressed={flowRange === value} onClick={() => setFlowRange(value)}>{tr ? `${value} ay` : value === "1" ? localized("1 month") : localized("6 months")}</button>)}</div></div></div><div className="chart" role="img" aria-label={tr ? `${flowText} gelir ve gider grafiği` : `${localized("Income and expenses chart")}, ${flowText}`}><ResponsiveContainer minWidth={0} initialDimension={{ width: 320, height: 220 }}><AreaChart data={chartData}><CartesianGrid vertical={false} /><XAxis dataKey="label" interval={daily ? "preserveStartEnd" : undefined} minTickGap={8} /><YAxis width={52} tickFormatter={(value: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value)} /><Tooltip labelFormatter={(_, payload) => payload?.[0]?.payload?.title ?? ""} formatter={(value) => money(Number(value))} /><Area dataKey="income" name={t("Income")} stroke="#249779" fill="#24977922" /><Area dataKey="expense" name={t("Expenses")} stroke="#f18470" fill="#f1847018" /></AreaChart></ResponsiveContainer></div><ul className="sr-only">{chartData.filter((item) => !daily || item.income || item.expense).map((item) => <li key={item.key}>{transferTitle(item.title, language)}: {t("Income")} {money(item.income)}, {t("Expenses")} {money(item.expense)}</li>)}</ul></article><PlansCard month={view.month} />
+        <article className="panel dashboard-cashflow"><div className="panel-head"><div><h3>{t("Cash flow")}</h3><p>{t("Income and expenses")} · {flowText}</p></div><div className="cashflow-controls"><div className="cashflow-month"><button type="button" disabled={monthIndex < 0 || monthIndex >= months.length - 1} aria-label={t("Previous month")} onClick={() => pickMonth(months[monthIndex + 1].value)}><ChevronLeft aria-hidden="true" /></button><b aria-live="polite">{monthLabel}</b><button type="button" disabled={monthIndex <= 0} aria-label={t("Next month")} onClick={() => pickMonth(months[monthIndex - 1].value)}><ChevronRight aria-hidden="true" /></button></div><div className="segmented small" role="group" aria-label={t("Chart period")}>{(["1", "6"] as const).map((value) => <button type="button" key={value} aria-pressed={flowRange === value} onClick={() => setFlowRange(value)}>{tr ? `${value} ay` : value === "1" ? localized("1 month") : localized("6 months")}</button>)}</div></div></div><ul className="chart-legend" aria-hidden="true"><li><i className="income" />{t("Income")}</li><li><i className="expense" />{t("Expenses")}</li></ul><div className="chart" role="img" aria-label={tr ? `${flowText} gelir ve gider grafiği` : `${localized("Income and expenses chart")}, ${flowText}`}><ResponsiveContainer minWidth={0} initialDimension={{ width: 320, height: 220 }}><AreaChart data={chartData}><CartesianGrid vertical={false} /><XAxis dataKey="label" interval={daily ? "preserveStartEnd" : undefined} minTickGap={8} /><YAxis width={52} tickFormatter={(value: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value)} /><Tooltip labelFormatter={(_, payload) => payload?.[0]?.payload?.title ?? ""} formatter={(value) => money(Number(value))} /><Area dataKey="income" name={t("Income")} stroke="#249779" fill="#24977922" /><Area dataKey="expense" name={t("Expenses")} stroke="#f18470" fill="#f1847018" /></AreaChart></ResponsiveContainer></div><ul className="sr-only">{chartData.filter((item) => !daily || item.income || item.expense).map((item) => <li key={item.key}>{transferTitle(item.title, language)}: {t("Income")} {money(item.income)}, {t("Expenses")} {money(item.expense)}</li>)}</ul></article><PlansCard month={view.month} />
 
-        <article className="panel"><div className="panel-head"><div><h3>{t("Spending by category")}</h3><p>{monthLabel}</p></div></div><div className="live-list">{data?.categories.length ? data.categories.map((item, index) => <div key={item.name}><i style={{ background: ["#5267df", "#249779", "#f18470", "#d7a33c"][index % 4] }} />{t(item.name)}<b>{money(item.value)}</b></div>) : <p>{t("No expenses this month.")}</p>}</div></article>
+        <article className="panel dashboard-categories"><div className="panel-head"><div><h3>{t("Spending by category")}</h3><p>{monthLabel}</p></div></div><div className="live-list">{data?.categories.length ? data.categories.map((item, index) => <div key={item.name}><i style={{ background: ["#5267df", "#249779", "#f18470", "#d7a33c"][index % 4] }} />{t(item.name)}<span className="category-share" aria-hidden="true"><span style={{ width: `${expenseTotal > 0 ? Math.min(100, (item.value / expenseTotal) * 100) : 0}%` }} /></span><b>{money(item.value)}</b></div>) : <p>{t("No expenses this month.")}</p>}</div></article>
 
         <article className="panel dashboard-recent"><div className="panel-head"><div><h3>{t("Recent transactions")}</h3><p>{monthLabel}</p></div><button type="button" onClick={() => go("transactions")}>{t("View all")}</button></div><div className="live-list">{data?.recent.length ? data.recent.map((item) => { const category = Array.isArray(item.category) ? item.category[0] : item.category; return <div key={item.id}><span><b>{transferTitle(item.title, language)}</b><small>{t(category?.name ?? "Uncategorized")} · {item.transaction_date}</small></span><b className={item.type === "income" ? "pos" : "neg"}>{item.type === "income" ? "+" : "−"}{money(item.amount)}</b></div>; }) : <p>{t("No transactions match these filters.")}</p>}</div></article>
 

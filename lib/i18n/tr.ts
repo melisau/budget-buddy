@@ -1124,4 +1124,9 @@ export const tr: Record<string, string> = {
   "We could not read this CSV file.": "Bu CSV dosyası okunamadı.",
   "rows need attention before import.": "satır içe aktarmadan önce düzeltilmeli.",
   "rows ready": "satır hazır",
+  "Summary": "Özet",
+  "Savings share": "Tasarruf",
+  "Quick access": "Hızlı erişim",
+  "Payments": "Ödemeler",
+  "Analysis": "Analiz",
 };

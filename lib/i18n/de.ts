@@ -1125,4 +1125,9 @@ export const de: Record<string, string> = {
   "We could not read this CSV file.": "Diese CSV-Datei konnte nicht gelesen werden.",
   "rows need attention before import.": "Zeilen müssen vor dem Import korrigiert werden.",
   "rows ready": "Zeilen bereit",
+  "Summary": "Zusammenfassung",
+  "Savings share": "Sparquote",
+  "Quick access": "Schnellzugriff",
+  "Payments": "Zahlungen",
+  "Analysis": "Analyse",
 };

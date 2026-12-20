@@ -12,5 +12,6 @@ mobilde de yapıldıysa satırı güncelle, yapılmadıysa farkı ve Linear kayd
 | Yeni sürüm uyarısı | Yok (gerek yok) | Var (MB-46) | `lib/mobile/app-version.ts` |
 | Hesapta "Bakiyeyi düzelt": kalan tutarı gir, fark Diğer giderler / Diğer gelir olur | Var (MB-47) | Var (MB-47) | `POST /api/accounts/{id}/adjust` |
 | Hesapta "Para ekle" ve başlangıç bakiyesinin yerine geçtiğini söyleyen not | Var (MB-47) | Var (MB-47) | |
+| Ana sayfa telefonda: koyu bakiye kartında aylık gelir, gider ve tasarruf; altında Bütçeler, Hedefler, Ödemeler, Analiz kısayolları; kategori çubukları | Var (telefon genişliğinde) | Var | Web'de hesap/para birimi filtresi ve grafikteki ay seçici yalnızca webde var |
 
 MB-43, MB-44, MB-45 ve MB-47 satırları o PR'lar birleşince geçerli olur. Yeni bir fark bulduğunda en alta ekle. Fark kapandığında satırı silme, iki tarafı "Var" yap.

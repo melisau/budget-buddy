@@ -3,6 +3,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function DashboardSkeleton() {
   return (
     <div className="dashboard-skeleton" aria-label="Loading dashboard" aria-busy="true">
+      <Skeleton className="dash-hero-skeleton" />
+      <div className="dash-shortcuts-skeleton">
+        {[1, 2, 3, 4].map((item) => <Skeleton key={item} />)}
+      </div>
       <div className="stats">
         {[1, 2, 3, 4].map((item) => (
           <div className="panel" key={item}>
