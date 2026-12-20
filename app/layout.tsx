@@ -5,6 +5,7 @@ import "./globals.css";
 import "./mobile.css";
 import "./design-system.css";
 import "./mobile-overview.css";
+import "./mobile-app.css";
 import {ThemeProvider} from "@/components/providers/theme-provider";
 import {AuthProvider} from "@/components/providers/auth-provider";
 import {LanguageProvider} from "@/components/providers/language-provider";

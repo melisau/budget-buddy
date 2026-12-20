@@ -4,6 +4,8 @@ import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ArrowDownLeft, Bell, BriefcaseBusiness, Car, CircleHelp, Ellipsis, GraduationCap, HeartPulse, House, Laptop, Minus, Pause, Pencil, Play, Plus, Repeat, ShieldCheck, Trash2, TrendingUp, Users, Zap, type LucideIcon } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { AmountInput } from "@/components/ui/amount-input";
+import { FitText } from "@/components/budgetbuddy/fit-text";
+import { PaymentsOutlined, ReceiptLongOutlined, SubscriptionsOutlined } from "@/components/brand/material-icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -198,6 +200,12 @@ export function RecurringScreen() {
   const activeCount = (count: number) => fill(localized("{count} active"), { count });
 
   return <section className="recurring-page">
+    {/* Phones: the mobile app's three add tiles in place of the two buttons. */}
+    <div className="recurring-tiles" role="group" aria-label={localized("Add")}>
+      <button type="button" className="primary" disabled={!ready} aria-label={localized("Add subscription")} onClick={() => openNew(undefined, "subscription")}><SubscriptionsOutlined /><FitText>+ {localized("Subscription")}</FitText></button>
+      <button type="button" disabled={!ready} aria-label={localized("Add bill / rent")} onClick={() => openNew()}><ReceiptLongOutlined /><FitText>+ {localized("Bill / rent")}</FitText></button>
+      <button type="button" disabled={!ready} aria-label={localized("Add income")} onClick={() => { openNew(); setForm((current) => current && { ...current, type: "income" }); }}><PaymentsOutlined /><FitText>+ {localized("Income")}</FitText></button>
+    </div>
     <div className="recurring-top">
       <button type="button" className="recurring-help-toggle" aria-expanded={showHelp} onClick={() => setHelpOpen(!showHelp)}><CircleHelp aria-hidden="true" />{tr ? "Nasıl çalışır?" : localized("How it works")}</button>
       <div className="recurring-add"><Button disabled={!ready} onClick={() => openNew(undefined, "subscription")}><Plus />{localized("Add subscription")}</Button><Button variant="outline" disabled={!ready} onClick={() => openNew()}><Plus />{localized("Add income / expense")}</Button></div>

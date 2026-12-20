@@ -5,6 +5,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, Mic, Plus, Send, Sparkles, Trash2 } from "lucide-react";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
 import { todayInIstanbul } from "@/lib/notifications/rules";
+import { ArrowUpward, AutoAwesomeFilled, CalendarMonthOutlined, ReceiptLongOutlined, SavingsOutlined, TrendingUp } from "@/components/brand/material-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -197,6 +198,7 @@ export function AssistantScreen() {
     recognition.start();
   };
 
+  const fresh = !messages.some(([role]) => role === "user");
   return <div className="assistant">
     <aside>
       <Button onClick={startConversation}><Plus />{t("New conversation")}</Button>
@@ -205,8 +207,14 @@ export function AssistantScreen() {
       {historyVisible && sessions.length === 0 && <p className="assistant-history-empty">{t("No conversations yet.")}</p>}
       <small>{t("AI explains your tracked data. It is not investment advice.")}</small>
     </aside>
-    <section>
+    <section className={fresh ? "fresh" : ""}>
       <header><i><Sparkles /></i><span><h2>{t("Ask BudgetBuddy")}</h2><p>{t("Your personal finance explainer")}</p></span></header>
+      {/* Phones, before the first question: the mobile app's start screen with example questions. */}
+      {fresh && <div className="assistant-intro">
+        <i aria-hidden="true"><AutoAwesomeFilled /></i>
+        <p>{t("Ask about your spending and get a plain explanation. It does not give investment advice.")}</p>
+        {([[TrendingUp, "Where am I overspending?"], [CalendarMonthOutlined, "Compare this month with last month."], [SavingsOutlined, "How can I save more each month?"], [ReceiptLongOutlined, "What are my largest expenses?"]] as const).map(([Icon, label]) => <button type="button" key={label} disabled={isSending} onClick={() => void send(t(label))}><Icon /><span>{t(label)}</span><ArrowUpward /></button>)}
+      </div>}
       <div className="messages" ref={messageListRef}>{messages.map(([role, content], index) => <div className={role} key={`${role}-${index}`}>{role === "ai" && <i><Sparkles /></i>}<p className="reply-text">{role === "ai" ? plainReply(content) : content}</p></div>)}</div>
       <div className="prompts">{["Summarize this month", "Where am I overspending?", "Can I save more?", "Compare to last month"].map((label) => <button type="button" onClick={() => send(t(label))} key={label}>{t(label)}</button>)}</div>
       <div className={`chatbox ${listening ? "listening" : ""}`}>

@@ -1,8 +1,8 @@
 "use client";
 import {localeOf} from "@/lib/i18n/localized";
 import { useAuthUser } from "@/components/providers/auth-provider";
-import {useContext,useState,type ReactNode} from "react";
-import {ChartNoAxesCombined,ChevronRight,Gift,Home,Landmark,LayoutDashboard,MoreHorizontal,Plus,ReceiptText,Repeat,Settings,Sparkles,Users} from "lucide-react";
+import {useContext,useEffect,useState,type ReactNode} from "react";
+import {ChartNoAxesCombined,ChevronRight,Gift,Landmark,LayoutDashboard,ReceiptText,Repeat,Settings,Sparkles,Users} from "lucide-react";
 import {Progress} from "@/components/ui/progress";
 import {Sheet,SheetClose,SheetContent,SheetDescription,SheetHeader,SheetTitle,SheetTrigger} from "@/components/ui/sheet";
 import {LanguageContext,LanguageSelect,useT} from "@/components/providers/language-provider";
@@ -11,7 +11,7 @@ import {NotificationBell} from "@/components/layout/notification-bell";
 import { SavingsJarIcon } from "@/components/budgetbuddy/savings-jar-icon";
 import { AddTransaction } from "@/components/budgetbuddy/shared";
 import { BILLING_ENABLED } from "@/lib/billing/launch";
-import { BrandMark } from "@/components/brand/brand-mark";
+import { AddIcon, ArrowBack, AutoAwesomeFilled, AutoAwesomeOutlined, HomeFilled, HomeOutlined, MoreHoriz, ReceiptLongFilled, ReceiptLongOutlined } from "@/components/brand/material-icons";
 
 export type AppView="dashboard"|"family"|"wishlists"|"transactions"|"recurring"|"budgets"|"accounts"|"goals"|"analytics"|"assistant"|"settings";
 type Navigate=(view:AppView|"landing")=>void;
@@ -51,15 +51,23 @@ export function AppSidebar({view,go,prefetch}:{view:AppView;go:Navigate;prefetch
  </aside>;
 }
 
+/** The tabs of the phone navigation; every other page opens from More. */
+const MOBILE_TABS:AppView[]=["dashboard","transactions","assistant"];
+/** Page titles on phones, as the mobile app names them. */
+const MOBILE_TITLES:Partial<Record<AppView,string>>={budgets:"Budgets",goals:"Goals",analytics:"Analysis"};
+const OPEN_MORE_EVENT="budgetbuddy-open-more";
+
 export function AppHeader({view,quickAdd}:{view:AppView;quickAdd:ReactNode}){
  const t=useT();
  const {language}=useContext(LanguageContext);
  const label=APP_NAVIGATION.find(([id])=>id===navId(view))?.[1]??"Dashboard";
  const locale=localeOf(language);
  const today=new Intl.DateTimeFormat(locale,{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Istanbul"}).format(new Date());
+ const moreView=!MOBILE_TABS.includes(view);
  return <header>
   <div className="header-page-title"><h1>{t(label)}</h1>{view==="dashboard"&&<p>{today}</p>}</div>
-  <div className="mobile-header-brand"><BrandMark size={32}/><span>Budget<b>Buddy</b></span></div>
+  {/* Phones: the page title as in the mobile app, with a way back to the More list for its pages. */}
+  <div className="mobile-header-title">{moreView&&<button type="button" className="mobile-back" aria-label={t("Back to More")} onClick={()=>window.dispatchEvent(new Event(OPEN_MORE_EVENT))}><ArrowBack/></button>}<h1>{t(MOBILE_TITLES[view]??label)}</h1></div>
   <NotificationBell/>
   <LanguageSelect/>
   {quickAdd}
@@ -69,17 +77,23 @@ export function AppHeader({view,quickAdd}:{view:AppView;quickAdd:ReactNode}){
 export function MobileNavigation({view,go,prefetch}:{view:AppView;go:Navigate;prefetch?:Prefetch}){
  const t=useT();
  const [moreOpen,setMoreOpen]=useState(false);
- const items=[["dashboard","Home",Home],["transactions","Transactions",ReceiptText],["add","Add",Plus],["assistant","AI Assistant",Sparkles]] as const;
- const moreItems=APP_NAVIGATION.filter(([id])=>!["dashboard","transactions","assistant"].includes(id));
+ // Material icons, as in the mobile app: outlined, and filled on the open page.
+ const items=[["dashboard","Home",HomeOutlined,HomeFilled],["transactions","Transactions",ReceiptLongOutlined,ReceiptLongFilled],["add","Add",AddIcon,AddIcon],["assistant","AI Assistant",AutoAwesomeOutlined,AutoAwesomeFilled]] as const;
+ const moreItems=APP_NAVIGATION.filter(([id])=>!MOBILE_TABS.includes(id));
+ useEffect(()=>{
+  const open=()=>setMoreOpen(true);
+  window.addEventListener(OPEN_MORE_EVENT,open);
+  return ()=>window.removeEventListener(OPEN_MORE_EVENT,open);
+ },[]);
  const moreActive=moreItems.some(([id])=>id===navId(view));
  const navigate=(destination:AppView)=>{
   setMoreOpen(false);
   go(destination);
  };
- return <nav className="bottom" aria-label={t("Mobile navigation")}>{items.map(([id,label,Icon])=>
-  id === "add" ? <AddTransaction key={id} trigger={<button type="button" className="add"><Icon aria-hidden="true"/>{t(label)}</button>} /> : <button type="button" className={view===id?"active":""} aria-current={view===id?"page":undefined} onClick={()=>go(id)} onPointerEnter={()=>prefetch?.(id)} onFocus={()=>prefetch?.(id)} key={id}><Icon aria-hidden="true"/>{t(label)}</button>
+ return <nav className="bottom" aria-label={t("Mobile navigation")}>{items.map(([id,label,Icon,ActiveIcon])=>
+  id === "add" ? <AddTransaction key={id} trigger={<button type="button" className="add"><Icon aria-hidden="true"/>{t(label)}</button>} /> : <button type="button" className={view===id?"active":""} aria-current={view===id?"page":undefined} onClick={()=>go(id)} onPointerEnter={()=>prefetch?.(id)} onFocus={()=>prefetch?.(id)} key={id}>{view===id?<ActiveIcon aria-hidden="true"/>:<Icon aria-hidden="true"/>}{t(label)}</button>
  )}<Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-  <SheetTrigger asChild><button type="button" className={moreActive?"active":""} aria-expanded={moreOpen}><MoreHorizontal aria-hidden="true"/>{t("More")}</button></SheetTrigger>
+  <SheetTrigger asChild><button type="button" className={moreActive?"active":""} aria-expanded={moreOpen}><MoreHoriz aria-hidden="true"/>{t("More")}</button></SheetTrigger>
   <SheetContent side="bottom" className="mobile-more-sheet" showCloseButton={false}>
    <SheetHeader><SheetTitle>{t("More")}</SheetTitle><SheetDescription>{t("Manage your money with confidence.")}</SheetDescription></SheetHeader>
    <div className="mobile-more-list">{moreItems.map(([id,label,Icon])=><button type="button" className={view===id?"active":""} aria-current={view===id?"page":undefined} onClick={()=>navigate(id)} onPointerEnter={()=>prefetch?.(id)} onFocus={()=>prefetch?.(id)} key={id}><Icon aria-hidden="true"/><span>{t(label)}</span><ChevronRight aria-hidden="true"/></button>)}</div>

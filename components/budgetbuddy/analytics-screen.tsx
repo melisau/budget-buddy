@@ -117,7 +117,7 @@ export function AnalyticsScreen() {
   const empty = overview && overview.transactions === 0;
 
   return <>
-    <div className="page-head"><div><h2>{t("Your financial patterns")}</h2><p>{rangeText}</p></div></div>
+    <div className="page-head analytics-page-head"><div><h2>{t("Your financial patterns")}</h2><p>{rangeText}</p></div></div>
     <div className="analytics-bar panel">
       <div className="segmented" role="group" aria-label={t("Select period")}>{PERIODS.map((value) => <button type="button" key={value} aria-pressed={period === value} onClick={() => setPeriod(value)}>{tr ? `${value} ay` : germanOr(value === "1" ? "1 Monat" : `${value} Monate`, value === "1" ? "1 month" : `${value} months`)}</button>)}</div>
       <div className="month-nav"><button type="button" aria-label={t("Previous month")} onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft /></button><b aria-live="polite">{monthText(`${month}-01`)}</b><button type="button" aria-label={t("Next month")} disabled={month >= currentMonth()} onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight /></button></div>

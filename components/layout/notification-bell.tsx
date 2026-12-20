@@ -57,7 +57,7 @@ export function NotificationBell() {
     <span className="mr-2 flex shrink-0 max-[820px]:mr-0">
     <Popover open={open} onOpenChange={(next) => void changeOpen(next)}>
       <PopoverTrigger asChild>
-        <button type="button" className="relative grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--c-s-dfe3ed)] bg-[var(--c-s-ffffff)] text-[var(--c-t-34415f)] hover:text-[var(--c-t-4258d5)]" aria-label={state.unread > 0 ? `${label} (${state.unread})` : label}>
+        <button type="button" className="header-bell relative grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--c-s-dfe3ed)] bg-[var(--c-s-ffffff)] text-[var(--c-t-34415f)] hover:text-[var(--c-t-4258d5)]" aria-label={state.unread > 0 ? `${label} (${state.unread})` : label}>
           <Bell className="size-5" aria-hidden="true" />
           {state.unread > 0 && <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[var(--c-s-e0483f)] px-1 text-xs font-bold leading-5 text-white" aria-hidden="true">{state.unread > 9 ? "9+" : state.unread}</span>}
         </button>
