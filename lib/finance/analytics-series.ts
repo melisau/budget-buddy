@@ -3,7 +3,8 @@
 //   3 months → Monday-based weeks (about 13)
 //   6, 12 months → months
 
-export type SeriesPoint = { start: string; end: string; income: number; expense: number };
+/** `count` is how many income and expense entries fall in the bucket. */
+export type SeriesPoint = { start: string; end: string; income: number; expense: number; count: number };
 export type Series = { granularity: "day" | "week" | "month"; points: SeriesPoint[] };
 export type SeriesItem = { type: "income" | "expense"; amount: number | string; transaction_date: string };
 
@@ -60,7 +61,7 @@ export function analyticsSeries(items: readonly SeriesItem[], endMonth: string, 
   const points = spans.map(([start, end]) => {
     const inside = items.filter((item) => item.transaction_date >= start && item.transaction_date <= end);
     const total = (type: SeriesItem["type"]) => inside.filter((item) => item.type === type).reduce((sum, item) => sum + Number(item.amount), 0);
-    return { start, end, income: total("income"), expense: total("expense") };
+    return { start, end, income: total("income"), expense: total("expense"), count: inside.length };
   });
   return { granularity, points };
 }

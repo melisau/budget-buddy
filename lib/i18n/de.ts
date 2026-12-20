@@ -1130,4 +1130,6 @@ export const de: Record<string, string> = {
   "Quick access": "Schnellzugriff",
   "Payments": "Zahlungen",
   "Analysis": "Analyse",
+  "Entries": "Buchungen",
+  "The scale is compressed so small amounts stay visible. Tap or hover over a day to see the exact amount.": "Die Skala ist gestaucht, damit auch kleine Beträge sichtbar bleiben. Tippe auf einen Tag, um den genauen Betrag zu sehen.",
 };

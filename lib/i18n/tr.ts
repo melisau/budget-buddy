@@ -1129,4 +1129,6 @@ export const tr: Record<string, string> = {
   "Quick access": "Hızlı erişim",
   "Payments": "Ödemeler",
   "Analysis": "Analiz",
+  "Entries": "İşlem sayısı",
+  "The scale is compressed so small amounts stay visible. Tap or hover over a day to see the exact amount.": "Küçük tutarlar da görünsün diye ölçek sıkıştırıldı. Tam tutarı görmek için bir güne dokun.",
 };

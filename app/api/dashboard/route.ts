@@ -150,7 +150,7 @@ export async function GET(request: Request) {
     const balance = openingBalance + Number(totals.balance);
     const flowByMonth = new Map(totals.cashFlow.map((entry) => [entry.month, entry]));
     const cashFlow = flowMonths.map((value) => ({ month: value, income: Number(flowByMonth.get(value)?.income ?? 0), expense: Number(flowByMonth.get(value)?.expense ?? 0) }));
-    const dailyFlow = analyticsSeries(await daily, month, 1).points.map((point) => ({ date: point.start, income: point.income, expense: point.expense }));
+    const dailyFlow = analyticsSeries(await daily, month, 1).points.map((point) => ({ date: point.start, income: point.income, expense: point.expense, count: point.count }));
     const categories = totals.categories.map(({ name, value }) => ({ name, value: Number(value) })).sort((a, b) => b.value - a.value);
     return NextResponse.json({ hasGoals: (goalsResult.count ?? 0) > 0, filters: { month, scope: familyId ? scope : "personal", accountId: selectedAccount?.id ?? "all", currency: effectiveCurrency, defaultCurrency, accounts: availableAccounts, familyGroups, currencies }, summary: { balance, income, expenses, savingsRate: calculateSavingsRate(income, expenses) }, categories, recent, cashFlow, dailyFlow }, { headers: { "Server-Timing": timing.header() } });
   } catch (error) { return errorResponse(error); }
