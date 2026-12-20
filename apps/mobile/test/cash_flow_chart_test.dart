@@ -86,4 +86,68 @@ void main() {
       [420, 480, 540, 600, 660, 720],
     ]);
   });
+
+  testWidgets(
+    'one huge day compresses the amount axis and entries show as bars',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final days = [
+        for (var d = 1; d <= 31; d++)
+          {
+            'date': '2026-12-${'$d'.padLeft(2, '0')}',
+            'income': d == 8 ? 7000000 : (d == 1 ? 300000 : 0),
+            'expense': d % 3 == 0 ? 400 + d * 10 : 0,
+            'count': d % 3 == 0 ? 2 : (d == 1 || d == 8 ? 1 : 0),
+          },
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(),
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: CashFlowChart(days, daily: true),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final chart = tester.widget<LineChart>(find.byType(LineChart));
+      // Log scale: 7 million sits at about 7, a few hundred at about 2.6.
+      expect(chart.data.maxY, 7);
+      expect(chart.data.lineBarsData[0].spots[7].y, closeTo(6.845, 0.01));
+      expect(chart.data.lineBarsData[1].spots[2].y, greaterThan(2.5));
+      for (final line in chart.data.lineBarsData) {
+        expect(line.belowBarData.show, isTrue);
+        expect(line.belowBarData.gradient, isNotNull);
+      }
+      expect(find.textContaining('ölçek sıkıştırıldı'), findsOneWidget);
+
+      final bars = tester.widget<BarChart>(find.byType(BarChart));
+      expect(bars.data.barGroups, hasLength(31));
+      expect(bars.data.barGroups[2].barRods.single.toY, 2);
+      expect(find.text('İşlem sayısı'), findsWidgets);
+    },
+  );
+
+  testWidgets('an older server without counts draws no bars', (tester) async {
+    final days = [
+      for (var d = 1; d <= 30; d++)
+        {'date': '2026-11-${'$d'.padLeft(2, '0')}', 'income': d, 'expense': d},
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: Scaffold(body: CashFlowChart(days, daily: true)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(BarChart), findsNothing);
+    expect(find.textContaining('ölçek sıkıştırıldı'), findsNothing);
+  });
 }

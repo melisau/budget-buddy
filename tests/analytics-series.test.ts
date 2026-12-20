@@ -17,6 +17,8 @@ test("one month has one point per day", () => {
   assert.equal(analyticsSeries(items, "2028-02", 1).points.length, 29);
   assert.equal(series.points[0].income, 1000);
   assert.equal(series.points[8].expense, 200);
+  assert.equal(series.points[8].count, 1);
+  assert.equal(series.points[1].count, 0);
   assert.deepEqual([series.points[29].start, series.points[29].expense], ["2026-11-30", 50]);
 });
 

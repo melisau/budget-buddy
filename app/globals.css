@@ -913,3 +913,15 @@ html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !im
 
 /* Landing footer: 44px touch targets on phones */
 @media(max-width:767px){.landing footer .logo,.landing footer span a{display:inline-flex;align-items:center;min-height:44px}.landing footer span a{padding-inline:4px}.landing footer .language-select,.landing footer [role=combobox]{min-height:44px}}
+
+/* Cash flow chart (components/dashboard/cash-flow-chart.tsx): legend on every width, entry-count bars, axis titles and the note under a compressed scale. */
+.dashboard-cashflow .cashflow-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--c-t-66708b); font-size: .8125rem; }
+.dashboard-cashflow .cashflow-legend li { display: flex; align-items: center; gap: 8px; }
+.dashboard-cashflow .cashflow-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.dashboard-cashflow .cashflow-legend .income { background: var(--chart-income); }
+.dashboard-cashflow .cashflow-legend .expense { background: var(--chart-expense); }
+.dashboard-cashflow .cashflow-legend .count { width: 4px; border-radius: 1px; background: color-mix(in srgb, var(--chart-current) 55%, transparent); }
+.cashflow-chart .recharts-cartesian-axis-tick-value { fill: var(--c-t-8991a4); }
+.cashflow-chart .cashflow-axis-title { font-size: .6875rem; fill: var(--c-t-8991a4); }
+.cashflow-chart .cashflow-axis-title.count { fill: color-mix(in srgb, var(--chart-current) 80%, transparent); }
+.dashboard-cashflow .cashflow-note { margin: 4px 0 0; font-size: .75rem; color: var(--c-t-8991a4); }

@@ -7,6 +7,7 @@ mobilde de yapıldıysa satırı güncelle, yapılmadıysa farkı ve Linear kayd
 | Konu | Web | Mobil | Not |
 | --- | --- | --- | --- |
 | Ana sayfa nakit akışı grafiği: fiyat ekseni, haftada bir tarih | Var | Var (MB-45) | |
+| Nakit akışı: dolgulu alan, günlük işlem sayısı çubukları (sağ eksen), tek büyük gün diğerlerini ezince sıkıştırılmış (log) tutar ekseni | Var | Var | Ölçek kuralı iki yerde aynı: `lib/finance/chart-scale.ts`, `apps/mobile/lib/features/chart_scale.dart`. `dailyFlow[].count` yeni alan |
 | Ödeme hatırlatması: "Ödedim / Bu sefer ödemedim" ödeme gününden itibaren | Var (MB-44) | Var (MB-44) | |
 | Geçmiş başlangıç tarihli ödeme: "Başlangıçtan beri ödendi" kutusu | Var (MB-43) | Var (MB-43) | |
 | Yeni sürüm uyarısı | Yok (gerek yok) | Var (MB-46) | `lib/mobile/app-version.ts` |
