@@ -85,7 +85,7 @@ test("pages through filtered rows without repeating or skipping any", () => {
   const seen: number[] = [];
   let next: string | null = null;
   do {
-    const page = filterPage(rows, { limit: 2, cursor: next ? decodeCursor(next) : null, query: null, filter: { type: "expense" } });
+    const page: { rows: { id: string }[]; nextCursor: string | null } = filterPage(rows, { limit: 2, cursor: next ? decodeCursor(next) : null, query: null, filter: { type: "expense" } });
     seen.push(...page.rows.map((item) => Number(item.id.slice(0, 8))));
     next = page.nextCursor;
   } while (next);
