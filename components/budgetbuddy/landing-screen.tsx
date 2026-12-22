@@ -27,6 +27,7 @@ import {
 import Link from "next/link";
 import { localeOf } from "@/lib/i18n/localized";
 import { Logo } from "@/components/layout/logo";
+import { useAuthUser } from "@/components/providers/auth-provider";
 import { LanguageContext, LanguageSelect, useT } from "@/components/providers/language-provider";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -84,6 +85,9 @@ export function LandingScreen({ go }: { go: Navigate }) {
   const [scrolled, setScrolled] = useState(false);
   const t = useT();
   const { language } = useContext(LanguageContext);
+  // Known only in the browser: the server HTML, which search engines index, always says "Sign in".
+  const { user } = useAuthUser();
+  const account = user ? { href: "/dashboard", label: t("Go to dashboard") } : { href: "/sign-in", label: t("Sign in") };
   const money = (value: number) => new Intl.NumberFormat(localeOf(language), { style: "currency", currency: "TRY", currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }).format(value);
   const savedPercent = new Intl.NumberFormat(localeOf(language), { style: "percent", maximumFractionDigits: 1 }).format((EXAMPLE_INCOME - EXAMPLE_EXPENSES) / EXAMPLE_INCOME);
 
@@ -115,12 +119,12 @@ export function LandingScreen({ go }: { go: Navigate }) {
             <a href="#pricing" onClick={closeMenu}>{t("Pricing")}</a>
             <a href="#faq" onClick={closeMenu}>{t("FAQ")}</a>
             <div className="land-menu-actions">
-              <Button variant="outline" asChild><Link href="/sign-in" onClick={closeMenu}>{t("Sign in")}</Link></Button>
+              <Button variant="outline" asChild><Link href={account.href} onClick={closeMenu}>{account.label}</Link></Button>
               <Button asChild><Link href="/sign-up" onClick={closeMenu}>{t("Start for free")}</Link></Button>
             </div>
           </nav>
           <div className="land-actions">
-            <Link href="/sign-in" className="land-sign-in"><span data-text={t("Sign in")}>{t("Sign in")}</span></Link>
+            <Link href={account.href} className="land-sign-in"><span data-text={account.label}>{account.label}</span></Link>
           </div>
           <button
             type="button"

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { LanguageContext } from "@/components/providers/language-provider";
 import { ArrowRight, Check, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { BrandMark } from "@/components/brand/brand-mark";
@@ -54,6 +54,22 @@ export function AuthPage({ mode, redirectTo = "/dashboard", errorCode = "", stat
   const home = landingPath(language);
   const linkClass = "font-semibold text-[var(--c-t-4258d5)] underline underline-offset-2";
 
+  // The browser can bring this page back from memory exactly as it was left.
+  // Ask the server again, which sends a signed-in visitor to their account.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) window.location.reload(); };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
+  function submitting() {
+    setBusy(true);
+    // The form stays a native POST. Its history entry becomes the landing page,
+    // so Back from the account opens that instead of the used sign-in form.
+    // Without JavaScript the server redirect in app/sign-in/page.tsx covers Back.
+    if (mode === "sign-in") window.history.replaceState(window.history.state, "", home);
+  }
+
   async function google() {
     setBusy(true);
     setError("");
@@ -99,7 +115,7 @@ export function AuthPage({ mode, redirectTo = "/dashboard", errorCode = "", stat
         <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-12 sm:py-16">
           <div className="mb-8"><span className="text-xs font-extrabold tracking-[0.16em] text-[var(--c-t-5267df)]">{content.eyebrow}</span><h1 id="auth-title" className="mt-4 text-3xl font-bold leading-tight tracking-[-0.045em] sm:text-[2.45rem]">{content.title}</h1><p className="mt-3 text-base leading-7 text-[var(--c-t-69738c)]">{content.description}</p></div>
 
-          <form method="post" action="/auth/submit" onSubmit={() => setBusy(true)} className="space-y-5">
+          <form method="post" action="/auth/submit" onSubmit={submitting} className="space-y-5">
             <input type="hidden" name="mode" value={mode} />
             <input type="hidden" name="redirect" value={redirectTo} />
             <input type="hidden" name="language" value={language} />

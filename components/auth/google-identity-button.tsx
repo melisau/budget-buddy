@@ -64,7 +64,8 @@ export function GoogleIdentityButton({ redirectTo, mode, onUnavailable, onError 
             if (!credential) { callbacks.current.onError(failedText()); return; }
             const { error } = await getSupabaseBrowserClient().auth.signInWithIdToken({ provider: "google", token: credential, nonce: raw });
             if (error) { callbacks.current.onError(failedText()); return; }
-            window.location.assign(redirectTo);
+            // Replace, so Back does not return to the used sign-in page.
+            window.location.replace(redirectTo);
           },
         });
         container.current.replaceChildren();

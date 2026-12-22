@@ -28,10 +28,10 @@ export function TwoStepChallenge({ redirectTo }: { redirectTo: string }) {
       if (factors.error) throw factors.error;
       const factor = factors.data.totp[0];
       // No verified factor any more (turned off elsewhere): the server decides.
-      if (!factor) { window.location.assign(redirectTo); return; }
+      if (!factor) { window.location.replace(redirectTo); return; }
       const { error: verifyError } = await auth.mfa.challengeAndVerify({ factorId: factor.id, code });
       if (verifyError) throw verifyError;
-      window.location.assign(redirectTo);
+      window.location.replace(redirectTo);
     } catch (caught) {
       const errorCode = caught && typeof caught === "object" && "code" in caught ? String(caught.code) : "";
       setError(errorCode === "mfa_verification_failed" || errorCode === "mfa_challenge_expired"
