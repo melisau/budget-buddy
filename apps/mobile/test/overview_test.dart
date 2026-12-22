@@ -92,6 +92,9 @@ void main() {
     expect(find.text('%28'), findsOneWidget);
     expect(find.text('Migros Şişli'), findsOneWidget);
     expect(find.text('Konut'), findsOneWidget);
+    // The same arrows as in the transaction rows: in is down, out is up.
+    expect(find.byIcon(Icons.south_west), findsOneWidget);
+    expect(find.byIcon(Icons.north_east), findsOneWidget);
   });
 
   testWidgets('analytics: account picks its currency, table opens', (

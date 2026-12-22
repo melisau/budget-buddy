@@ -150,7 +150,7 @@ class FamilyShared extends ConsumerWidget {
           value: progress / 100,
           minHeight: 8,
           borderRadius: BorderRadius.circular(8),
-          color: progress >= 100 ? income : context.accent,
+          color: progress >= 100 ? context.income : context.accent,
           backgroundColor: context.soft,
         ),
       ],
@@ -183,7 +183,7 @@ class FamilyShared extends ConsumerWidget {
           '${isIncome ? '+' : '−'}${money(asNum(item['amount']), '${group['currency'] ?? 'TRY'}')}',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: isIncome ? income : context.expense,
+            color: isIncome ? context.income : context.expense,
           ),
         ),
       ],

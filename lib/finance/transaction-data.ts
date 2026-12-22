@@ -4,7 +4,7 @@ import { fetchAllRows } from "@/lib/supabase/query";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureDefaultAccount } from "@/lib/finance/default-account";
 import { ensureDefaultCategories } from "@/lib/finance/default-categories";
-import { encodeCursor, type PageQuery } from "@/lib/finance/transaction-page";
+import { encodeCursor, filterPage, type PageQuery } from "@/lib/finance/transaction-page";
 
 export type TransactionPayload = {
   type: "income" | "expense";
@@ -17,10 +17,10 @@ export type TransactionPayload = {
   familyGroupId?: string;
 };
 
-const transactionSelect = "id, type, amount, title, note, transaction_date, family_group_id, owner_user_id, created_by_user_id, receipt_path, receipt_content_type, transfer_group_id, account:accounts(id, name, currency), category:categories(id, name)";
+const transactionSelect = "id, type, amount, title, note, transaction_date, created_at, family_group_id, owner_user_id, created_by_user_id, receipt_path, receipt_content_type, transfer_group_id, account:accounts(id, name, currency), category:categories(id, name)";
 type Named = { id: string; name: string };
 type AccountRef = Named & { currency: string };
-type TransactionRow = { id: string; type: string; amount: number | string; title: string; note: string | null; transaction_date: string; family_group_id: string | null; owner_user_id: string | null; created_by_user_id: string | null; receipt_path: string | null; receipt_content_type: string | null; transfer_group_id: string | null; account: AccountRef | AccountRef[] | null; category: Named | Named[] | null };
+type TransactionRow = { id: string; type: string; amount: number | string; title: string; note: string | null; transaction_date: string; created_at: string; family_group_id: string | null; owner_user_id: string | null; created_by_user_id: string | null; receipt_path: string | null; receipt_content_type: string | null; transfer_group_id: string | null; account: AccountRef | AccountRef[] | null; category: Named | Named[] | null };
 
 async function assertPersonalReferences(user: AppUser, payload: TransactionPayload) {
   const supabase = getSupabaseServerClient();
@@ -73,8 +73,6 @@ export async function listTransactionData(user: AppUser) {
   };
 }
 
-type PageRow = TransactionRow & { created_at: string };
-
 function firstOf<T>(value: T | T[] | null) {
   return Array.isArray(value) ? value[0] ?? null : value;
 }
@@ -89,6 +87,16 @@ async function accountCurrencies(ids: (string | undefined)[]) {
 
 /** One page of visible transactions, newest first, with the form options. */
 export async function listTransactionPage(user: AppUser, page: PageQuery) {
+  if (page.filter) {
+    // The SQL page has no filters. This reads the full list, like the web's
+    // transactions page; move the filters into SQL if that gets slow.
+    const { transactions, accounts, categories } = await listTransactionData(user);
+    const { rows, nextCursor } = filterPage(
+      transactions.map((row) => ({ ...row, account: firstOf(row.account), category: firstOf(row.category) })),
+      page,
+    );
+    return { transactions: rows, nextCursor, accounts, categories };
+  }
   await ensureDefaultCategories(user.id);
   const supabase = getSupabaseServerClient();
   const [rowsResult, accountsResult, categoriesResult] = await Promise.all([
@@ -106,7 +114,7 @@ export async function listTransactionPage(user: AppUser, page: PageQuery) {
   const failed = rowsResult.error ?? accountsResult.error ?? categoriesResult.error;
   if (failed) throw new Error(`Unable to load transactions: ${failed.message}`);
 
-  const rows = (rowsResult.data ?? []) as PageRow[];
+  const rows = (rowsResult.data ?? []) as TransactionRow[];
   const hasMore = rows.length > page.limit;
   const transactions = rows.slice(0, page.limit);
   const last = transactions.at(-1);

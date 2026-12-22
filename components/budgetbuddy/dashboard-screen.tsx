@@ -8,8 +8,8 @@ import { useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { useFinanceDataVersion } from "@/lib/finance/data-events";
 
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, WalletCards } from "lucide-react";
-import { EventRepeat, Insights, NorthEast, PieChartOutline, SavingsOutlined, SouthEast, SouthWest, TrackChanges } from "@/components/brand/material-icons";
+import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, WalletCards } from "lucide-react";
+import { EventRepeat, Insights, NorthEast, PieChartOutline, SavingsOutlined, SouthWest, TrackChanges } from "@/components/brand/material-icons";
 import { FitText } from "@/components/budgetbuddy/fit-text";
 
 import { CashFlowChart } from "@/components/dashboard/cash-flow-chart";
@@ -162,8 +162,8 @@ export function DashboardScreen({ go }: { go: Navigate }) {
         <div className="dash-hero-top"><span>{t("Total balance")}</span>{viewControls}</div>
         <FitText className="dash-hero-balance">{money(data?.summary.balance ?? 0)}</FitText>
         <div>
-          <p><span><NorthEast />{t("Monthly income")}</span><FitText>{money(data?.summary.income ?? 0)}</FitText></p>
-          <p><span><SouthEast />{t("Monthly expenses")}</span><FitText>{money(data?.summary.expenses ?? 0)}</FitText></p>
+          <p><span><SouthWest />{t("Monthly income")}</span><FitText>{money(data?.summary.income ?? 0)}</FitText></p>
+          <p><span><NorthEast />{t("Monthly expenses")}</span><FitText>{money(data?.summary.expenses ?? 0)}</FitText></p>
           <p><span><SavingsOutlined />{t("Savings share")}</span><FitText>{savedShare}</FitText></p>
         </div>
       </section>
@@ -176,9 +176,9 @@ export function DashboardScreen({ go }: { go: Navigate }) {
 
         <Stat name={t("Total balance")} value={money(data?.summary.balance ?? 0)} icon={<WalletCards />} />
 
-        <Stat name={t("Monthly income")} value={money(data?.summary.income ?? 0)} icon={<ArrowUpRight />} />
+        <Stat name={t("Monthly income")} value={money(data?.summary.income ?? 0)} icon={<ArrowDownLeft />} />
 
-        <Stat name={t("Monthly expenses")} value={money(data?.summary.expenses ?? 0)} icon={<ArrowDownRight />} />
+        <Stat name={t("Monthly expenses")} value={money(data?.summary.expenses ?? 0)} icon={<ArrowUpRight />} />
 
         <Stat name={t("Savings rate")} value={`${(data?.summary.savingsRate ?? 0).toFixed(1)}%`} icon={<SavingsJarIcon />} />
 

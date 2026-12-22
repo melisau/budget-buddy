@@ -206,13 +206,13 @@ class RecurringScreen extends StatelessWidget {
             label: tx('Aylık gider', 'Monthly expenses', 'Monatliche Ausgaben'),
             value: money(summary.expense, currency),
             note: active(summary.expenseCount),
-            color: summary.expense > 0 ? expense : null,
+            color: summary.expense > 0 ? context.expense : null,
           ),
           (
             label: tx('Aylık gelir', 'Monthly income', 'Monatl. Einnahmen'),
             value: money(summary.income, currency),
             note: active(summary.incomeCount),
-            color: summary.income > 0 ? income : null,
+            color: summary.income > 0 ? context.income : null,
           ),
           (
             label: tx('Sıradaki ödeme', 'Next payment', 'Nächste Zahlung'),
@@ -387,7 +387,7 @@ class RecurringScreen extends StatelessWidget {
                       _categoryIcons[category] ??
                           (isIncome ? Icons.south_west : Icons.repeat),
                       size: 21,
-                      color: isIncome ? income : context.muted,
+                      color: isIncome ? context.income : context.muted,
                     ),
             ),
           ),

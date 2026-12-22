@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { LandingScreen } from "@/components/budgetbuddy/landing-screen";
-import { VIEW_PATHS } from "@/components/budgetbuddy/view-paths";
-import type { View } from "@/components/budgetbuddy/view-types";
 import { hasSavedLanguage, LanguageContext, readLanguage, setLanguage as setGlobalLanguage, type Language } from "@/components/providers/language-provider";
 import { LANDING_LANGUAGE_COOKIE, landingPath } from "@/lib/seo/i18n";
 
@@ -15,7 +13,6 @@ import { LANDING_LANGUAGE_COOKIE, landingPath } from "@/lib/seo/i18n";
  */
 export function LandingPage({ language }: { language: Language }) {
   const router = useRouter();
-  const go = useCallback((view: View) => router.push(VIEW_PATHS[view]), [router]);
   const switchLanguage = useCallback((next: Language) => {
     setGlobalLanguage(next);
     // A language picked by hand wins over the browser's: "/" stops redirecting.
@@ -37,5 +34,5 @@ export function LandingPage({ language }: { language: Language }) {
   }, [language]);
 
   const value = useMemo(() => ({ language, setLanguage: switchLanguage }), [language, switchLanguage]);
-  return <LanguageContext.Provider value={value}><LandingScreen go={go} /></LanguageContext.Provider>;
+  return <LanguageContext.Provider value={value}><LandingScreen /></LanguageContext.Provider>;
 }

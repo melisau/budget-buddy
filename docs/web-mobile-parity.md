@@ -16,10 +16,12 @@ mobilde de yapıldıysa satırı güncelle, yapılmadıysa farkı ve Linear kayd
 | Ana sayfa telefonda: koyu bakiye kartında aylık gelir, gider ve tasarruf; altında Bütçeler, Hedefler, Ödemeler, Analiz kısayolları; kategori çubukları | Var (telefon genişliğinde) | Var | Web'de hesap/para birimi filtresi ve grafikteki ay seçici yalnızca webde var |
 | Telefonda üst çubuk: sayfa başlığı (Diğer sayfalarında geri oku), logo yok | Var (telefon genişliğinde) | Var | Bildirim zili ve dil seçici yalnızca webde, başlığın sağında |
 | Telefonda alt menü: Material simgeler, seçili sayfada hap, ortada Ekle | Var (telefon genişliğinde) | Var | |
-| Telefonda sayfanın ana "ekle" düğmesi sağ altta yüzen düğme (Hesap, Hedef, Bütçe ekle, Yeni liste, Grup oluştur) | Var (telefon genişliğinde) | Var | |
-| Aile Grubu: grup kartı (üyeler, Üye davet et), sonra ortak alışveriş listesi | Var (telefon genişliğinde) | Var | Webde ayrıca aile bakiyesi, harcamalar ve etkinlik kartları var |
+| Telefonda sayfanın ana "ekle" düğmesi sağ altta yüzen düğme (Hesap, Hedef, Bütçe ekle, Yeni liste; Aile Grubu'nda grup yokken Grup oluştur) | Var (telefon genişliğinde) | Var | |
+| Aile Grubu: grup kartı (üyeler, Üye davet et, Grubu yönet), sonra ortak alışveriş listesi. Grup oluşturma, silme, ayrılma ve devir "Grubu yönet" altında | Var (telefon genişliğinde) | Var | Yüzen düğme webde "Aile işlemi ekle", mobilde "Ürün ekle"; izleyicide düğme yok. Webde ayrıca aile bakiyesi, harcamalar ve etkinlik kartları var |
 | Düzenli Ödemeler: + Abonelik / + Fatura / kira / + Gelir kutuları | Var (telefon genişliğinde) | Var | "Nasıl çalışır?" yalnızca webde |
-| İşlemler: her işlem ayrı kartta, yuvarlak ok simgesi, "Kategori · tarih" | Var (telefon genişliğinde) | Var | Filtreler ve CSV araçları yalnızca webde |
+| İşlemler: her işlem ayrı kartta, yuvarlak ok simgesi | Var (telefon genişliğinde) | Var | Alt satır webde "Kategori · tarih"; mobilde liste gün başlıklarıyla bölünür ve alt satır "Kategori · hesap". CSV araçları yalnızca webde |
+| İşlemler filtreleri: tür, hesap, kategori, başlangıç ve bitiş tarihi | Var | Var | Web tam listeyi tarayıcıda süzer; mobil `GET /api/transactions?limit=…&type=&account=&category=&from=&to=` kullanır. Bu alanları bilmeyen eski sunucu onları yok sayar, bu yüzden önce web yayına alınır |
+| Gelir ve gider okları: gelir ↙ (hesaba giren), gider ↗ (hesaptan çıkan) | Var | Var | Analiz'deki değişim yüzdesinin oku yön gösterir, bu kuralın dışında |
 | AI Asistan: ilk soru öncesi örnek sorular | Var (telefon genişliğinde) | Var | Konuşma geçmişi yalnızca webde |
 | Profil simgesi: aynı simgeler (kedi, köpek, çiçek, güneş, dağ), marka renginde zemin, ad ve soyadın baş harfleri | Var | Var | Material Icons'ta köpek olmadığı için köpek, iki tarafta da Material Design Icons'ın "dog" çizimiyle aynı yoldan çiziliyor |
 

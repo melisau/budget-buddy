@@ -142,7 +142,9 @@ class CategoryRulesScreen extends StatelessWidget {
             child: ListTile(
               leading: Icon(
                 Icons.rule,
-                color: r['type'] == 'income' ? income : context.expense,
+                color: r['type'] == 'income'
+                    ? context.income
+                    : context.expense,
               ),
               title: Text(
                 '“${r['keyword']}”',

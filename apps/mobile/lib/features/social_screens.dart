@@ -62,17 +62,22 @@ class FamilyScreen extends StatelessWidget {
   Widget build(BuildContext context) => ApiPage(
     title: t('Aile Grubu'),
     path: _path,
-    addLabel: t('Grup oluştur'),
     refreshAlso: [_invitationsPath],
-    onAdd: (context, ref, _) => showFormSheet(
-      context,
-      title: t('Aile grubu oluştur'),
-      fields: [FieldSpec('name', t('Grup adı'))],
-      onSubmit: (v) async {
-        await ref.read(apiProvider).post(_path, {...v, 'currency': 'TRY'});
-        ref.invalidate(pageProvider(_path));
-      },
-    ),
+    addFor: (context, ref, d) {
+      final groups = rows(d['groups']);
+      if (groups.isEmpty) {
+        return (
+          label: t('Grup oluştur'),
+          onPressed: () => _create(context, ref),
+        );
+      }
+      final writable = groups.where((g) => g['role'] != 'viewer').toList();
+      if (writable.isEmpty) return null;
+      return (
+        label: t('Ürün ekle'),
+        onPressed: () => _addItem(context, ref, writable),
+      );
+    },
     builder: (context, ref, d) {
       final groups = rows(d['groups']);
       if (groups.isEmpty) {
@@ -116,40 +121,22 @@ class FamilyScreen extends StatelessWidget {
                   ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                  child: g['role'] == 'owner'
-                      ? Wrap(
-                          spacing: 4,
-                          children: [
-                            TextButton.icon(
-                              onPressed: () =>
-                                  _invite(context, ref, '${g['id']}'),
-                              icon: const Icon(Icons.person_add_alt_1_outlined),
-                              label: Text(t('Üye davet et')),
-                            ),
-                            if (transferCandidates(g).isNotEmpty)
-                              TextButton.icon(
-                                onPressed: () => _transfer(context, ref, g),
-                                icon: const Icon(Icons.swap_horiz),
-                                label: Text(t('Yöneticiliği devret')),
-                              ),
-                            TextButton.icon(
-                              onPressed: () => _deleteGroup(context, ref, g),
-                              style: TextButton.styleFrom(
-                                foregroundColor: context.expense,
-                              ),
-                              icon: const Icon(Icons.delete_outline),
-                              label: Text(t('Grubu sil')),
-                            ),
-                          ],
-                        )
-                      : TextButton.icon(
-                          onPressed: () => _leave(context, ref, g),
-                          style: TextButton.styleFrom(
-                            foregroundColor: context.expense,
-                          ),
-                          icon: const Icon(Icons.logout),
-                          label: Text(t('Gruptan ayrıl')),
+                  child: Wrap(
+                    spacing: 4,
+                    children: [
+                      if (g['role'] == 'owner')
+                        TextButton.icon(
+                          onPressed: () => _invite(context, ref, '${g['id']}'),
+                          icon: const Icon(Icons.person_add_alt_1_outlined),
+                          label: Text(t('Üye davet et')),
                         ),
+                      TextButton.icon(
+                        onPressed: () => _manage(context, ref, g),
+                        icon: const Icon(Icons.settings_outlined),
+                        label: Text(_manageLabel),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -163,6 +150,124 @@ class FamilyScreen extends StatelessWidget {
       ];
     },
   );
+
+  static String get _manageLabel =>
+      tx('Grubu yönet', 'Manage group', 'Gruppe verwalten');
+
+  static Future<void> _create(BuildContext context, WidgetRef ref) =>
+      showFormSheet(
+        context,
+        title: t('Aile grubu oluştur'),
+        fields: [FieldSpec('name', t('Grup adı'))],
+        onSubmit: (v) async {
+          await ref.read(apiProvider).post(_path, {...v, 'currency': 'TRY'});
+          ref.invalidate(pageProvider(_path));
+        },
+      );
+
+  /// Adds to the shared shopping list; asks which one when there are several.
+  static Future<void> _addItem(
+    BuildContext context,
+    WidgetRef ref,
+    List<Map<String, dynamic>> groups,
+  ) => showFormSheet(
+    context,
+    title: t('Ürün ekle'),
+    fields: [
+      if (groups.length > 1)
+        FieldSpec(
+          'group',
+          tx('Grup', 'Group', 'Gruppe'),
+          kind: FieldKind.choice,
+          initial: '${groups.first['id']}',
+          options: (_) => {for (final g in groups) '${g['id']}': '${g['name']}'},
+        ),
+      FieldSpec('name', t('Ürün')),
+      FieldSpec('quantity', t('Miktar'), required: false),
+    ],
+    onSubmit: (v) async {
+      final path = 'family/${v['group'] ?? groups.first['id']}/shopping';
+      await ref.read(apiProvider).post(path, {
+        'name': v['name'],
+        'quantity': v['quantity'] ?? '',
+      });
+      ref.invalidate(pageProvider(path));
+    },
+  );
+
+  /// The rare group actions, away from the everyday ones.
+  static Future<void> _manage(
+    BuildContext context,
+    WidgetRef ref,
+    Map<String, dynamic> g,
+  ) async {
+    final owner = g['role'] == 'owner';
+    final danger = context.expense;
+    final action = await showModalBottomSheet<VoidCallback>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheet) {
+        Widget tile(
+          IconData icon,
+          String label,
+          VoidCallback action, {
+          Color? color,
+        }) => ListTile(
+          leading: Icon(icon, color: color),
+          title: Text(label, style: TextStyle(color: color)),
+          onTap: () => Navigator.pop(sheet, action),
+        );
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  title: Text(
+                    _manageLabel,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: context.ink,
+                    ),
+                  ),
+                  subtitle: Text('${g['name']}'),
+                ),
+                if (owner && transferCandidates(g).isNotEmpty)
+                  tile(
+                    Icons.swap_horiz,
+                    t('Yöneticiliği devret'),
+                    () => _transfer(context, ref, g),
+                  ),
+                tile(
+                  Icons.group_add_outlined,
+                  t('Grup oluştur'),
+                  () => _create(context, ref),
+                ),
+                if (owner)
+                  tile(
+                    Icons.delete_outline,
+                    t('Grubu sil'),
+                    () => _deleteGroup(context, ref, g),
+                    color: danger,
+                  )
+                else
+                  tile(
+                    Icons.logout,
+                    t('Gruptan ayrıl'),
+                    () => _leave(context, ref, g),
+                    color: danger,
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (context.mounted) action?.call();
+  }
 
   static String _memberState(Map<String, dynamic> m) {
     final role =
@@ -513,21 +618,9 @@ class _Shopping extends ConsumerWidget {
                 ? IconButton(
                     tooltip: t('Ürün ekle'),
                     icon: Icon(Icons.add_circle_outline, color: context.accent),
-                    onPressed: () => showFormSheet(
-                      context,
-                      title: t('Ürün ekle'),
-                      fields: [
-                        FieldSpec('name', t('Ürün')),
-                        FieldSpec('quantity', t('Miktar'), required: false),
-                      ],
-                      onSubmit: (v) async {
-                        await ref.read(apiProvider).post(path, {
-                          ...v,
-                          'quantity': v['quantity'] ?? '',
-                        });
-                        ref.invalidate(pageProvider(path));
-                      },
-                    ),
+                    onPressed: () => FamilyScreen._addItem(context, ref, [
+                      {'id': groupId},
+                    ]),
                   )
                 : null,
           ),
