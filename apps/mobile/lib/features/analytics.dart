@@ -474,14 +474,14 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             spacing: 12,
             children: [
               card(
-                Icons.north_east,
+                Icons.south_west,
                 context.income,
                 t('Gelir'),
                 cash(o['income']),
                 delta('income', true),
               ),
               card(
-                Icons.south_east,
+                Icons.north_east,
                 context.expense,
                 t('Gider'),
                 cash(o['expense']),
@@ -699,7 +699,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         const SizedBox(height: 12),
         _legend(context, [
           for (final k in keys)
-            (names[k]!, k == 'income' ? income : context.expense),
+            (names[k]!, k == 'income' ? context.income : context.expense),
         ]),
         const SizedBox(height: 12),
         LayoutBuilder(
@@ -717,7 +717,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                           for (final (i, p) in points.indexed)
                             FlSpot(i.toDouble(), asNum(p[k]).toDouble()),
                         ],
-                        color: k == 'income' ? income : context.expense,
+                        color: k == 'income' ? context.income : context.expense,
                         barWidth: 2.5,
                         dotData: FlDotData(show: points.length <= 12),
                       ),
@@ -949,7 +949,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     return Text(
       '${value > 0 ? '+' : ''}${_percent(value)}',
       style: TextStyle(
-        color: value > 0 ? expense : context.income,
+        color: value > 0 ? context.expense : context.income,
         fontSize: 12,
         fontWeight: FontWeight.w700,
       ),

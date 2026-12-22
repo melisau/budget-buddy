@@ -34,11 +34,17 @@ final transactionsProvider = FutureProvider.autoDispose(
       ref.watch(apiProvider).get('transactions?limit=$transactionPageSize'),
 );
 
-String transactionPagePath({String? cursor, String query = ''}) {
+/// [filter] holds only the chosen ones of type, account, category, from and to.
+String transactionPagePath({
+  String? cursor,
+  String query = '',
+  Map<String, String> filter = const {},
+}) {
   final params = {
     'limit': '$transactionPageSize',
     'cursor': ?cursor,
     if (query.isNotEmpty) 'q': query,
+    ...filter,
   };
   return 'transactions?${Uri(queryParameters: params).query}';
 }

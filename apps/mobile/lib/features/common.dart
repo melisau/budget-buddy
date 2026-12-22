@@ -29,6 +29,7 @@ class ApiPage extends ConsumerWidget {
     required this.builder,
     this.onAdd,
     this.addLabel,
+    this.addFor,
     this.refreshAlso = const [],
   });
 
@@ -41,18 +42,37 @@ class ApiPage extends ConsumerWidget {
   final void Function(BuildContext, WidgetRef, Map<String, dynamic>)? onAdd;
   final String? addLabel;
 
+  /// Used instead of [onAdd] and [addLabel] when the button depends on the
+  /// data; null hides the button.
+  final ({String label, VoidCallback onPressed})? Function(
+    BuildContext,
+    WidgetRef,
+    Map<String, dynamic>,
+  )?
+  addFor;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(pageProvider(path));
+    final add = !data.hasValue
+        ? null
+        : addFor != null
+        ? addFor!(context, ref, data.requireValue)
+        : onAdd == null
+        ? null
+        : (
+            label: addLabel ?? t('Ekle'),
+            onPressed: () => onAdd!(context, ref, data.requireValue),
+          );
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      floatingActionButton: onAdd != null && data.hasValue
+      floatingActionButton: add != null
           ? FloatingActionButton.extended(
               backgroundColor: brand,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
-              label: Text(addLabel ?? t('Ekle')),
-              onPressed: () => onAdd!(context, ref, data.requireValue),
+              label: Text(add.label),
+              onPressed: add.onPressed,
             )
           : null,
       body: RefreshIndicator(
@@ -259,6 +279,7 @@ Future<void> showFormSheet(
   required String title,
   required List<FieldSpec> fields,
   required Future<void> Function(Map<String, dynamic> values) onSubmit,
+  String? submitLabel,
 }) => showModalBottomSheet(
   context: context,
   isScrollControlled: true,
@@ -266,15 +287,16 @@ Future<void> showFormSheet(
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
   ),
-  builder: (_) => _FormSheet(title, fields, onSubmit),
+  builder: (_) => _FormSheet(title, fields, onSubmit, submitLabel),
 );
 
 class _FormSheet extends StatefulWidget {
-  const _FormSheet(this.title, this.fields, this.onSubmit);
+  const _FormSheet(this.title, this.fields, this.onSubmit, this.submitLabel);
 
   final String title;
   final List<FieldSpec> fields;
   final Future<void> Function(Map<String, dynamic>) onSubmit;
+  final String? submitLabel;
 
   @override
   State<_FormSheet> createState() => _FormSheetState();
@@ -514,7 +536,10 @@ class _FormSheetState extends State<_FormSheet> {
           const SizedBox(height: 12),
           FilledButton(
             onPressed: _busy ? null : _save,
-            child: Text(_busy ? t('Kaydediliyor…') : t('Kaydet')),
+            child: Text(
+              widget.submitLabel ??
+                  (_busy ? t('Kaydediliyor…') : t('Kaydet')),
+            ),
           ),
         ],
       ),

@@ -1,4 +1,5 @@
 import 'package:budgetbuddy/core/theme.dart';
+import 'package:budgetbuddy/core/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,6 +42,42 @@ void main() {
         );
       }
       expect(contrast(context.muted, context.soft), greaterThanOrEqualTo(4.5));
+    });
+
+    testWidgets('a transaction row is readable in ${brightness.name}', (
+      tester,
+    ) async {
+      for (final isIncome in [true, false]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(brightness),
+            home: Card(
+              child: TransactionTile(
+                title: 'x',
+                subtitle: 'y',
+                amount: 5,
+                isIncome: isIncome,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final surface = tester.element(find.byType(TransactionTile)).surface;
+        final amount = tester.widget<Text>(find.textContaining('5,00'));
+        expect(
+          contrast(amount.style!.color!, surface),
+          greaterThanOrEqualTo(4.5),
+        );
+        final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
+        final icon = tester.widget<Icon>(find.byType(Icon));
+        expect(
+          contrast(
+            icon.color!,
+            Color.alphaBlend(avatar.backgroundColor!, surface),
+          ),
+          greaterThanOrEqualTo(3),
+        );
+      }
     });
   }
 }

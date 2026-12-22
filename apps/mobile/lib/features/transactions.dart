@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../core/api.dart';
 import '../core/config.dart';
@@ -10,7 +11,8 @@ import '../core/receipt_parser.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'category_chips.dart';
-import 'common.dart' show runAction;
+import 'common.dart'
+    show FieldKind, FieldSpec, rows, runAction, showFormSheet;
 import 'data.dart';
 import 'receipt_scan.dart';
 import '../core/i18n.dart' as i18n;
@@ -24,13 +26,17 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   String _query = '';
+
+  /// The chosen filters, as [transactionPagePath] sends them.
+  Map<String, String> _filter = const {};
+  bool get _narrowed => _query.isNotEmpty || _filter.isNotEmpty;
   Timer? _debounce;
   int _generation = 0;
   bool _loadingMore = false;
   bool _searching = false;
   String? _pageError;
 
-  /// Pages after the first, or every page of a search.
+  /// Pages after the first, or every page of a search or filter.
   final List<Map<String, dynamic>> _more = [];
   String? _cursor;
   bool _ownCursor = false;
@@ -59,9 +65,100 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         _query = query;
         _reset();
       });
-      if (query.isNotEmpty) _load(first: true);
+      if (_narrowed) _load(first: true);
     });
   }
+
+  void _setFilter(Map<String, String> filter) {
+    setState(() {
+      _filter = filter;
+      _reset();
+    });
+    if (_narrowed) _load(first: true);
+  }
+
+  /// The same choices as the Filters sheet on the web.
+  void _openFilters(Map<String, dynamic> data) => showFormSheet(
+    context,
+    title: i18n.tx(
+      'İşlemleri filtrele',
+      'Filter transactions',
+      'Transaktionen filtern',
+    ),
+    submitLabel: i18n.tx(
+      'Sonuçları göster',
+      'Show results',
+      'Ergebnisse anzeigen',
+    ),
+    fields: [
+      FieldSpec(
+        'type',
+        i18n.t('Tür'),
+        kind: FieldKind.choice,
+        required: false,
+        initial: _filter['type'] ?? '',
+        options: (_) => {
+          '': i18n.tx('Tüm türler', 'All types', 'Alle Arten'),
+          'expense': i18n.t('Gider'),
+          'income': i18n.t('Gelir'),
+        },
+      ),
+      FieldSpec(
+        'account',
+        i18n.t('Hesap'),
+        kind: FieldKind.choice,
+        required: false,
+        initial: _filter['account'] ?? '',
+        options: (_) => {
+          '': i18n.tx('Tüm hesaplar', 'All accounts', 'Alle Konten'),
+          for (final a in rows(data['accounts'])) '${a['id']}': '${a['name']}',
+        },
+      ),
+      FieldSpec(
+        'category',
+        i18n.t('Kategori'),
+        kind: FieldKind.choice,
+        required: false,
+        initial: _filter['category'] ?? '',
+        options: (_) => {
+          '': i18n.tx('Tüm kategoriler', 'All categories', 'Alle Kategorien'),
+          for (final c in rows(data['categories']))
+            '${c['id']}': categoryLabel('${c['name']}'),
+        },
+      ),
+      FieldSpec(
+        'from',
+        i18n.tx('Başlangıç tarihi', 'From date', 'Von'),
+        kind: FieldKind.date,
+        required: false,
+        initial: _filter['from'],
+      ),
+      FieldSpec(
+        'to',
+        i18n.tx('Bitiş tarihi', 'To date', 'Bis'),
+        kind: FieldKind.date,
+        required: false,
+        initial: _filter['to'],
+      ),
+    ],
+    onSubmit: (v) async {
+      final filter = {
+        for (final e in v.entries)
+          if ('${e.value ?? ''}'.isNotEmpty) e.key: '${e.value}',
+      };
+      final from = filter['from'], to = filter['to'];
+      if (from != null && to != null && from.compareTo(to) > 0) {
+        throw ApiException(
+          i18n.tx(
+            'Bitiş tarihi başlangıçtan önce olamaz.',
+            'The end date cannot be before the start date.',
+            'Das Enddatum darf nicht vor dem Startdatum liegen.',
+          ),
+        );
+      }
+      if (mounted) _setFilter(filter);
+    },
+  );
 
   Future<void> _load({bool first = false}) async {
     if (_loadingMore) return;
@@ -75,7 +172,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       final page = await ref
           .read(apiProvider)
           .get(
-            transactionPagePath(cursor: first ? null : _cursor, query: _query),
+            transactionPagePath(
+              cursor: first ? null : _cursor,
+              query: _query,
+              filter: _filter,
+            ),
           );
       if (!mounted || generation != _generation) return;
       setState(() {
@@ -102,7 +203,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen(transactionsProvider, (_, next) {
-      if (!next.isLoading) setState(_reset);
+      if (next.isLoading) return;
+      setState(_reset);
+      // The provider only holds the unfiltered list.
+      if (_narrowed) _load(first: true);
     });
     final data = ref.watch(transactionsProvider);
     return Scaffold(
@@ -111,15 +215,61 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: TextField(
-              onChanged: _onSearch,
-              decoration: InputDecoration(
-                hintText: i18n.t('İşlemlerde ara'),
-                prefixIcon: Icon(Icons.search),
-                isDense: true,
-              ),
+            child: Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: TextField(
+                    onChanged: _onSearch,
+                    decoration: InputDecoration(
+                      hintText: i18n.t('İşlemlerde ara'),
+                      prefixIcon: Icon(Icons.search),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                Badge.count(
+                  count: _filter.length,
+                  isLabelVisible: _filter.isNotEmpty,
+                  child: IconButton.filledTonal(
+                    tooltip: i18n.tx('Filtreler', 'Filters', 'Filter'),
+                    icon: const Icon(Icons.tune),
+                    onPressed: data.hasValue
+                        ? () => _openFilters(data.requireValue)
+                        : null,
+                  ),
+                ),
+              ],
             ),
           ),
+          if (_filter.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      i18n.tx(
+                        '${_filter.length} filtre etkin',
+                        '${_filter.length} active filters',
+                        '${_filter.length} aktive Filter',
+                      ),
+                      style: TextStyle(color: context.muted),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => _setFilter(const {}),
+                    child: Text(
+                      i18n.tx(
+                        'Filtreleri temizle',
+                        'Clear filters',
+                        'Filter zurücksetzen',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => ref.refresh(transactionsProvider.future),
@@ -175,13 +325,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 
   Widget _list(Map<String, dynamic> data) {
-    final searching = _query.isNotEmpty;
     final items = [
-      if (!searching)
+      if (!_narrowed)
         ...(data['transactions'] as List).cast<Map<String, dynamic>>(),
       ..._more,
     ];
-    final cursor = searching || _ownCursor
+    final cursor = _narrowed || _ownCursor
         ? _cursor
         : data['nextCursor'] as String?;
     if (_searching) return const LoadingList();
@@ -232,11 +381,15 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             );
           }
           final t = items[i];
-          return Card(
+          final day = '${t['transactionDate']}';
+          final hasAccount = '${t['accountId'] ?? ''}'.isNotEmpty;
+          final card = Card(
             child: TransactionTile(
               title: transferTitle('${t['title']}'),
-              subtitle:
-                  '${categoryLabel('${t['category']}')} · ${shortDate('${t['transactionDate']}')}',
+              subtitle: [
+                categoryLabel('${t['category']}'),
+                if (hasAccount) '${t['accountName']}',
+              ].join(' · '),
               amount: t['amount'] as num,
               isIncome: t['type'] == 'income',
               currency: '${t['currency'] ?? 'TRY'}',
@@ -245,10 +398,48 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   : showEditTransaction(context, t),
             ),
           );
+          if (i > 0 && '${items[i - 1]['transactionDate']}' == day) return card;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(4, i == 0 ? 4 : 12, 4, 8),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    dayHeading(day, DateTime.now()),
+                    style: TextStyle(
+                      color: context.muted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              card,
+            ],
+          );
         },
       ),
     );
   }
+}
+
+/// "Bugün", "Dün", "12 Aralık", with the year for other years.
+String dayHeading(String iso, DateTime now) {
+  final date = DateTime.tryParse(iso);
+  if (date == null) return iso;
+  final days = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime.utc(date.year, date.month, date.day)).inDays;
+  if (days == 0) return i18n.tx('Bugün', 'Today', 'Heute');
+  if (days == 1) return i18n.tx('Dün', 'Yesterday', 'Gestern');
+  final locale = i18n.I18n.locale;
+  return (date.year == now.year
+          ? DateFormat.MMMMd(locale)
+          : DateFormat.yMMMMd(locale))
+      .format(date);
 }
 
 /// [type] and [accountId] preset the new entry, e.g. "Para ekle" on an

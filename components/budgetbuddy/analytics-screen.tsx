@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, PiggyBank, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, PiggyBank, Wallet } from "lucide-react";
 import { useFinanceDataVersion } from "@/lib/finance/data-events";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
 import { CategoryBars, ChartLegend, FlowChart, PaceChart, WeekdayBars, type FlowShow } from "@/components/budgetbuddy/analytics-charts";
@@ -130,8 +130,8 @@ export function AnalyticsScreen() {
     {error && <p className="form-error" role="alert">{error}</p>}
     {!overview ? (loading ? <div className="panel" role="status" aria-live="polite">{t("Loading analytics…")}</div> : null) : <div className={`analytics-v2 ${loading ? "loading" : ""}`} aria-busy={loading}>
       <div className="analytics-kpis">
-        <article className="panel"><span><ArrowUpRight className="income" aria-hidden="true" />{t("Income")}</span><strong>{money(overview.income)}</strong>{delta(incomeChange, true)}</article>
-        <article className="panel"><span><ArrowDownRight className="expense" aria-hidden="true" />{t("Expenses")}</span><strong>{money(overview.expense)}</strong>{delta(expenseChange, false)}</article>
+        <article className="panel"><span><ArrowDownLeft className="income" aria-hidden="true" />{t("Income")}</span><strong>{money(overview.income)}</strong>{delta(incomeChange, true)}</article>
+        <article className="panel"><span><ArrowUpRight className="expense" aria-hidden="true" />{t("Expenses")}</span><strong>{money(overview.expense)}</strong>{delta(expenseChange, false)}</article>
         <article className="panel"><span><Wallet aria-hidden="true" />{t("Left over")}</span><strong>{money(overview.net)}</strong><small>{fill(t("{value} spent per day"), { value: money(overview.dailyExpense) })}</small></article>
         <article className="panel"><span><PiggyBank aria-hidden="true" />{t("Savings rate")}</span><strong>{overview.savingsRate === null ? "—" : percent(overview.savingsRate, 1)}</strong><small>{overview.savingsRate === null ? t("Add income to calculate your savings rate.") : (t("Share of income you did not spend"))}</small></article>
       </div>

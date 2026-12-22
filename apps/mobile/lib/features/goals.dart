@@ -142,7 +142,7 @@ class GoalsScreen extends ConsumerWidget {
     if (saved <= 0) return null;
     final enough = saved >= monthly;
     final has = money(saved), needs = money(monthly);
-    final color = enough ? income : PlanBadge.soon(context);
+    final color = enough ? context.income : PlanBadge.soon(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -263,7 +263,7 @@ class GoalsScreen extends ConsumerWidget {
                 IconTile(
                   child: Icon(
                     complete ? Icons.check_circle_outline : Icons.track_changes,
-                    color: complete ? income : context.accent,
+                    color: complete ? context.income : context.accent,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -321,7 +321,7 @@ class GoalsScreen extends ConsumerWidget {
               value: ratio,
               minHeight: 8,
               borderRadius: BorderRadius.circular(8),
-              color: complete ? income : context.accent,
+              color: complete ? context.income : context.accent,
               backgroundColor: context.soft,
               semanticsLabel: '${goal['name']}',
             ),

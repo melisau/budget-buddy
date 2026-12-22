@@ -7,7 +7,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import {
-  ArrowDownRight,
+  ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
   Bot,
@@ -31,7 +31,6 @@ import { useAuthUser } from "@/components/providers/auth-provider";
 import { LanguageContext, LanguageSelect, useT } from "@/components/providers/language-provider";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import type { Navigate } from "@/components/budgetbuddy/view-types";
 import { BILLING_ENABLED } from "@/lib/billing/launch";
 import { LANDING_FAQ } from "@/lib/seo/landing-faq";
 
@@ -79,7 +78,7 @@ const howSteps = [
 
 const faqs = LANDING_FAQ.map((item) => item.en);
 
-export function LandingScreen({ go }: { go: Navigate }) {
+export function LandingScreen() {
   const [menu, setMenu] = useState(false);
   const [compact, setCompact] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -147,7 +146,7 @@ export function LandingScreen({ go }: { go: Navigate }) {
             <p>{t("Track income, expenses and budgets in one place, then let BudgetBuddy turn your financial data into simple, useful insights.")}</p>
             <div className="hero-btns">
               <Button size="lg" asChild><Link href="/sign-up">{t("Start for free")} <ArrowRight /></Link></Button>
-              <Button size="lg" variant="outline" onClick={() => go("dashboard")}><Play /> {t("See how it works")}</Button>
+              <Button size="lg" variant="outline" asChild><a href="#how"><Play /> {t("See how it works")}</a></Button>
             </div>
             <div className="trust">
               <span><Check />{t("No credit card")}</span>
@@ -166,8 +165,8 @@ export function LandingScreen({ go }: { go: Navigate }) {
               </ResponsiveContainer>
             </div>
             <div className="mini-stats">
-              <span><i className="green"><ArrowUpRight /></i>{t("Income")}<b>{money(EXAMPLE_INCOME)}</b></span>
-              <span><i className="coral"><ArrowDownRight /></i>{t("Expenses")}<b>{money(EXAMPLE_EXPENSES)}</b></span>
+              <span><i className="green"><ArrowDownLeft /></i>{t("Income")}<b>{money(EXAMPLE_INCOME)}</b></span>
+              <span><i className="coral"><ArrowUpRight /></i>{t("Expenses")}<b>{money(EXAMPLE_EXPENSES)}</b></span>
               <span><i><PiggyBank /></i>{t("Saved")}<b>{savedPercent}</b></span>
             </div>
             <div className="float-tip"><Sparkles /><span><b>{t("You are on track")}</b><small>{t("You saved {amount} this month.").replace("{amount}", money(EXAMPLE_INCOME - EXAMPLE_EXPENSES))}</small></span></div>

@@ -66,7 +66,7 @@ class TransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isIncome ? income : brand;
+    final color = isIncome ? context.income : context.accent;
     return ListTile(
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -89,7 +89,7 @@ class TransactionTile extends StatelessWidget {
         '${isIncome ? '+' : '−'}${money(amount, currency)}',
         style: TextStyle(
           fontWeight: FontWeight.w800,
-          color: isIncome ? income : context.expense,
+          color: isIncome ? context.income : context.expense,
         ),
       ),
     );

@@ -222,12 +222,12 @@ class _Balance extends StatelessWidget {
             spacing: 12,
             children: [
               part(
-                Icons.north_east,
+                Icons.south_west,
                 t('Aylık gelir'),
                 money(asNum(summary['income']), currency),
               ),
               part(
-                Icons.south_east,
+                Icons.north_east,
                 t('Aylık gider'),
                 money(asNum(summary['expenses']), currency),
               ),

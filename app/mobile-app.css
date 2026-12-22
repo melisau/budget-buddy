@@ -100,12 +100,14 @@
  */
 .family-group-card,
 .mobile-fab-only,
+.family-create-action,
 .recurring-tiles,
 .transactions-page .transaction-arrow-icon,
 .assistant-intro { display:none; }
 
 @media (max-width:820px), (hover:none) and (pointer:coarse) {
-  .page-fab.mobile-fab-only { display:inline-flex; }
+  .page-fab.mobile-fab-only,
+  .family-create-action[data-slot="button"] { display:inline-flex; }
 
   /* Page headings that repeat the title in the top bar. */
   .transactions-page .transactions-heading > div,
@@ -137,7 +139,6 @@
   .family-member-line small { color:var(--c-t-5f6982); font-size:.8125rem; }
   .family-group-actions { display:flex; flex-wrap:wrap; gap:4px; padding:0 8px; }
   .family-text-action[data-slot="button"] { min-height:44px; padding:0 12px; gap:8px; color:var(--c-t-4258d5); font-weight:600; }
-  .family-text-action[data-slot="button"].danger { color:var(--c-t-d45050); }
   .family-text-action svg { width:20px; height:20px; }
 
   /* Düzenli Ödemeler: three add tiles, the first in the brand color. */
