@@ -19,8 +19,8 @@ export type ZoomChart = {
   series: ZoomSeries[];
   /** Entries per point, as thin bars against an axis of their own. */
   counts?: { name: string; values: number[] };
-  /** Set when one huge amount may compress the axis: the note that says so. */
-  compressedNote?: string;
+  /** Whether one huge amount may compress the axis (see lib/finance/chart-scale.ts). */
+  compress?: boolean;
   /** The amounts of one point. */
   details: (index: number) => { name: string; value: string; color?: string }[];
   compact: (value: number) => string;
@@ -43,11 +43,12 @@ export function ZoomableChart({ chart, legend, children }: { chart: ZoomChart; l
   const t = useT();
   const [open, setOpen] = useState(false);
   const pinch = useRef(0);
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <>
       <div className="chart-top">
         {legend}
-        <button type="button" className="chart-enlarge" aria-label={`${t("Enlarge chart")}: ${chart.title}`} title={t("Enlarge chart")} onClick={() => setOpen(true)}><Maximize2 aria-hidden="true" /></button>
+        <button ref={button} type="button" className="chart-enlarge" aria-label={`${t("Enlarge chart")}: ${chart.title}`} title={t("Enlarge chart")} onClick={() => setOpen(true)}><Maximize2 aria-hidden="true" /></button>
       </div>
       <div
         className="chart-zoomable"
@@ -67,10 +68,13 @@ export function ZoomableChart({ chart, legend, children }: { chart: ZoomChart; l
           showCloseButton={false}
           className="chart-zoom"
           onOpenAutoFocus={(event) => {
-            // The chart itself, so the arrow keys work at once.
             event.preventDefault();
-            (event.currentTarget as HTMLElement).querySelector<HTMLElement>(".chart-zoom-surface")?.focus({ preventScroll: true });
+            const dialog = event.currentTarget as HTMLElement;
+            // The chart itself, so the arrow keys work at once; on a phone that would only draw a ring around it.
+            const target = window.matchMedia("(pointer: coarse)").matches ? dialog : dialog.querySelector<HTMLElement>(".chart-zoom-surface");
+            target?.focus({ preventScroll: true });
           }}
+          onCloseAutoFocus={(event) => { event.preventDefault(); button.current?.focus({ preventScroll: true }); }}
         >
           <ZoomView key={chart.points.length} chart={chart} />
         </DialogContent>
@@ -79,12 +83,10 @@ export function ZoomableChart({ chart, legend, children }: { chart: ZoomChart; l
   );
 }
 
-/** The latest point with an amount, so the view opens on real numbers. */
-function firstSelection(chart: ZoomChart): number {
-  for (let index = chart.points.length - 1; index >= 0; index--) {
-    if (chart.series.some((series) => (series.values[index] ?? 0) > 0)) return index;
-  }
-  return 0;
+/** The latest point with an amount, so the view opens on real numbers; one that every line reaches, if there is any. */
+function firstSelection({ points, series }: ZoomChart): number {
+  const filled = points.map((_, index) => index).filter((index) => series.some((item) => (item.values[index] ?? 0) > 0));
+  return filled.findLast((index) => series.every((item) => typeof item.values[index] === "number")) ?? filled.at(-1) ?? 0;
 }
 
 function ZoomView({ chart }: { chart: ZoomChart }) {
@@ -194,11 +196,11 @@ function ZoomView({ chart }: { chart: ZoomChart }) {
   const { first, last } = visibleRange(view, count);
   const amounts = series.flatMap((item) => item.values.slice(first, last + 1)).filter((value) => value !== null);
   const top = Math.max(0, ...amounts);
-  const compressed = chart.compressedNote !== undefined && shouldCompress(amounts);
+  const compressed = Boolean(chart.compress) && shouldCompress(amounts);
   const linear = linearTicks(top);
   const axis = compressed ? compressedTicks(top) : { top: linear.top, ticks: linear.ticks.map((value) => ({ value, at: value })) };
   const maxCount = Math.max(1, ...(counts?.values.slice(first, last + 1) ?? []));
-  const step = labelStep(view, (width - LEFT - right) / 64);
+  const step = labelStep(view, (width - LEFT - right) / 56);
   const ticks = points.map((_, index) => index).filter((index) => index % step === 0 && index >= first && index <= last);
   const rows = points.map((_, index) => ({
     index, count: counts?.values[index] ?? 0,
@@ -242,7 +244,7 @@ function ZoomView({ chart }: { chart: ZoomChart }) {
             <defs>
               {series.map((item, at) => <linearGradient key={item.name} id={`${id}-${at}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style={{ stopColor: item.color, stopOpacity: 0.3 }} /><stop offset="100%" style={{ stopColor: item.color, stopOpacity: 0.02 }} /></linearGradient>)}
             </defs>
-            <CartesianGrid yAxisId="amount" vertical={false} strokeDasharray="3 4" strokeOpacity={0.6} />
+            <CartesianGrid yAxisId="amount" vertical={false} stroke="var(--c-s-dfe3ed)" strokeDasharray="3 4" />
             <XAxis type="number" dataKey="index" height={BOTTOM} domain={[view.from, view.to]} allowDataOverflow ticks={ticks} interval={0} tickFormatter={(index: number) => points[index]?.label ?? ""} tickLine={false} tickMargin={8} />
             <YAxis yAxisId="amount" width={LEFT} domain={[0, axis.top]} allowDataOverflow ticks={axis.ticks.map((tick) => tick.at)} interval={0} tickFormatter={(at: number) => chart.compact(axis.ticks.find((tick) => tick.at === at)?.value ?? 0)} tickLine={false} axisLine={false} />
             {/* Bars stay in the bottom third, under the lines. */}
@@ -252,12 +254,12 @@ function ZoomView({ chart }: { chart: ZoomChart }) {
               ? <Area key={item.name} yAxisId="amount" type="linear" dataKey={`s${at}`} stroke={item.color} strokeWidth={2.5} fill={`url(#${id}-${at})`} dot={dots ? { r: 3.5, fill: item.color, fillOpacity: 1, strokeWidth: 0 } : false} isAnimationActive={false} />
               : <Line key={item.name} yAxisId="amount" type="linear" dataKey={`s${at}`} stroke={item.color} strokeWidth={item.dashed ? 2 : 2.5} strokeDasharray={item.dashed ? "5 5" : undefined} dot={dots && !item.dashed ? { r: 3.5, fill: item.color, strokeWidth: 0 } : false} isAnimationActive={false} />)}
             {selected >= first && selected <= last && <ReferenceLine yAxisId="amount" x={selected} stroke="var(--c-t-66708b)" strokeDasharray="3 3" />}
-            {selected >= first && selected <= last && series.map((item, at) => { const value = item.values[selected]; return value === null || value === undefined ? null : <ReferenceDot key={item.name} yAxisId="amount" x={selected} y={scaled(value, compressed)} r={5} fill={item.color} stroke="var(--c-s-ffffff)" strokeWidth={2} />; })}
+            {selected >= first && selected <= last && series.map((item) => { const value = item.values[selected]; return value === null || value === undefined ? null : <ReferenceDot key={item.name} yAxisId="amount" x={selected} y={scaled(value, compressed)} r={5} fill={item.color} stroke="var(--c-s-ffffff)" strokeWidth={2} />; })}
           </ComposedChart>
         </ResponsiveContainer>
       </div>
       <footer>
-        <p>{compressed ? chart.compressedNote : <><span className="for-touch">{t("Spread two fingers to zoom, drag to move, tap to see the amounts.")}</span><span className="for-mouse">{t("Turn the wheel to zoom, drag to move, point to see the amounts.")}</span></>}</p>
+        <p><span className="for-touch">{t("Spread two fingers to zoom, drag to move, tap to see the amounts.")}</span><span className="for-mouse">{t("Turn the wheel to zoom, drag to move, point to see the amounts.")}</span>{compressed && ` ${t("The scale is compressed so small amounts stay visible.")}`}</p>
         <div role="group" aria-label={t("Zoom")}>
           <button type="button" className="chart-zoom-button" aria-label={t("Zoom out")} disabled={!isZoomed(view, count)} onClick={() => zoom(1 / ZOOM_STEP)}><Minus aria-hidden="true" /></button>
           <button type="button" className="chart-zoom-button" aria-label={t("Zoom in")} disabled={!canZoomIn(view, count)} onClick={() => zoom(ZOOM_STEP)}><Plus aria-hidden="true" /></button>

@@ -150,11 +150,7 @@ void main() {
   });
 
   testWidgets('it fits a phone on its side and dark mode', (tester) async {
-    await pump(
-      tester,
-      size: const Size(800, 360),
-      brightness: Brightness.dark,
-    );
+    await pump(tester, size: const Size(800, 360), brightness: Brightness.dark);
     await open(tester);
     expect(inZoom(find.byType(LineChart)), findsOneWidget);
     expect(tester.takeException(), isNull);

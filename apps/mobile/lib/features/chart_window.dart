@@ -96,10 +96,13 @@ int labelStep(ChartWindow window, double room) => const [
   final rough = maxValue / 4;
   final power = pow(10, (log(rough) / ln10).floor()).toDouble();
   final step =
-      const [1.0, 2.0, 2.5, 5.0, 10.0].firstWhere(
-        (size) => size * power >= rough,
-        orElse: () => 10,
-      ) *
+      const [
+        1.0,
+        2.0,
+        2.5,
+        5.0,
+        10.0,
+      ].firstWhere((size) => size * power >= rough, orElse: () => 10) *
       power;
   return (top: (maxValue / step).ceil() * step, step: step);
 }

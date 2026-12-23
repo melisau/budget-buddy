@@ -1197,4 +1197,5 @@ export const de: Record<string, string> = {
   "Day {value}": "Tag {value}",
   "Spread two fingers to zoom, drag to move, tap to see the amounts.": "Zum Zoomen zwei Finger spreizen, zum Verschieben ziehen, für Beträge tippen.",
   "Turn the wheel to zoom, drag to move, point to see the amounts.": "Zum Zoomen das Mausrad drehen, zum Verschieben ziehen, für Beträge darauf zeigen.",
+  "The scale is compressed so small amounts stay visible.": "Die Skala ist gestaucht, damit kleine Beträge sichtbar bleiben.",
 };

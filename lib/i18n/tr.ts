@@ -1196,4 +1196,5 @@ export const tr: Record<string, string> = {
   "Day {value}": "{value}. gün",
   "Spread two fingers to zoom, drag to move, tap to see the amounts.": "Yakınlaştırmak için iki parmağını aç, gezinmek için kaydır, tutar için dokun.",
   "Turn the wheel to zoom, drag to move, point to see the amounts.": "Yakınlaştırmak için tekerleği çevir, gezinmek için sürükle, tutar için üzerine gel.",
+  "The scale is compressed so small amounts stay visible.": "Küçük tutarlar görünsün diye ölçek sıkıştırıldı.",
 };

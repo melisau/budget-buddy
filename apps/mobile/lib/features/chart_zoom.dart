@@ -38,7 +38,7 @@ class ZoomChart {
     required this.series,
     required this.details,
     this.counts,
-    this.compressedNote,
+    this.compress = false,
   });
 
   final String title;
@@ -54,8 +54,8 @@ class ZoomChart {
   /// Entries per point, as thin bars against an axis of their own.
   final List<int>? counts;
 
-  /// Set when one huge amount may compress the axis: the note that says so.
-  final String? compressedNote;
+  /// Whether one huge amount may compress the axis (see chart_scale.dart).
+  final bool compress;
 }
 
 void openChartZoom(BuildContext context, ZoomChart chart) =>
@@ -155,12 +155,16 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
   late ChartWindow _startWindow;
   double _anchor = 0.5;
 
-  /// The latest point with an amount, so the view opens on real numbers.
+  /// The latest point with an amount, so the view opens on real numbers;
+  /// one that every line reaches, if there is any.
   int _firstSelection() {
-    for (var i = _count - 1; i >= 0; i--) {
-      if (_chart.series.any((s) => (s.values[i] ?? 0) > 0)) return i;
-    }
-    return 0;
+    bool some(int i) => _chart.series.any((s) => (s.values[i] ?? 0) > 0);
+    bool all(int i) => _chart.series.every((s) => s.values[i] != null);
+    final filled = [
+      for (var i = 0; i < _count; i++)
+        if (some(i)) i,
+    ];
+    return filled.where(all).lastOrNull ?? filled.lastOrNull ?? 0;
   }
 
   void _select(int index) => setState(() {
@@ -240,7 +244,9 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
   );
 
   Widget _details(BuildContext context, {bool beside = false}) {
-    final details = _count == 0 ? const <ZoomDetail>[] : _chart.details(_selected);
+    final details = _count == 0
+        ? const <ZoomDetail>[]
+        : _chart.details(_selected);
     final day = Row(
       children: [
         IconButton(
@@ -344,13 +350,19 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
   }
 
   Widget _hint(BuildContext context) => Text(
-    _compressed
-        ? _chart.compressedNote!
-        : tx(
-            'Yakınlaştırmak için iki parmağını aç, gezinmek için kaydır, tutar için dokun.',
-            'Spread two fingers to zoom, drag to move, tap to see the amounts.',
-            'Zum Zoomen zwei Finger spreizen, zum Verschieben ziehen, für Beträge tippen.',
-          ),
+    [
+      tx(
+        'Yakınlaştırmak için iki parmağını aç, gezinmek için kaydır, tutar için dokun.',
+        'Spread two fingers to zoom, drag to move, tap to see the amounts.',
+        'Zum Zoomen zwei Finger spreizen, zum Verschieben ziehen, für Beträge tippen.',
+      ),
+      if (_compressed)
+        tx(
+          'Küçük tutarlar görünsün diye ölçek sıkıştırıldı.',
+          'The scale is compressed so small amounts stay visible.',
+          'Die Skala ist gestaucht, damit kleine Beträge sichtbar bleiben.',
+        ),
+    ].join(' '),
     textAlign: TextAlign.center,
     style: TextStyle(color: context.muted, fontSize: 13),
   );
@@ -389,8 +401,7 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
     ];
   }
 
-  bool get _compressed =>
-      _chart.compressedNote != null && shouldCompress(_visibleAmounts);
+  bool get _compressed => _chart.compress && shouldCompress(_visibleAmounts);
 
   Widget _plot(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
@@ -415,9 +426,8 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
         child: ExcludeSemantics(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTapUp: (details) => _select(
-              indexAt(_window, _count, ratio(details.localPosition)),
-            ),
+            onTapUp: (details) =>
+                _select(indexAt(_window, _count, ratio(details.localPosition))),
             onScaleStart: (details) {
               _startWindow = _window;
               _anchor = ratio(details.localFocalPoint);
@@ -448,7 +458,7 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
     final compressed = _compressed;
     final log = compressed ? compressedTicks(top) : null;
     final linear = linearTicks(top);
-    final step = labelStep(_window, width / 64);
+    final step = labelStep(_window, width / 56);
     final dots = _window.to - _window.from <= 12;
     final maxCount = counts == null
         ? 1
@@ -526,7 +536,9 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
                       reservedSize: _left,
                       interval: log == null ? linear.step : 1,
                       getTitlesWidget: (value, _) {
-                        if (log == null) return Text(compact(value), style: muted);
+                        if (log == null) {
+                          return Text(compact(value), style: muted);
+                        }
                         final tick = log.ticks
                             .where((tick) => tick.at == value)
                             .firstOrNull;
@@ -616,8 +628,10 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
                       alignment: const Alignment(-1, 1 / 3),
                       child: Text('$maxCount', style: muted),
                     ),
-                    Align(
-                      alignment: Alignment.bottomLeft,
+                    // Centered on the line, like the amounts on the left.
+                    Positioned(
+                      left: 0,
+                      bottom: -8,
                       child: Text('0', style: muted),
                     ),
                   ],
@@ -652,8 +666,7 @@ class _CountBars extends CustomPainter {
     final paint = Paint()..color = color;
     for (final (i, count) in counts.indexed) {
       if (count <= 0) continue;
-      final x =
-          (i - window.from) / (window.to - window.from) * size.width;
+      final x = (i - window.from) / (window.to - window.from) * size.width;
       final height = count / top * size.height;
       canvas.drawRect(
         Rect.fromLTWH(x - width / 2, size.height - height, width, height),

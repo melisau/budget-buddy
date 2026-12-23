@@ -567,27 +567,37 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     BuildContext context,
     List<(String, Color)> items,
     ZoomChart zoom,
-  ) => Row(children: [Expanded(child: Wrap(
-    spacing: 16,
+  ) => Row(
     children: [
-      for (final (name, color) in items)
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
+      Expanded(
+        child: Wrap(
+          spacing: 16,
           children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(3),
+            for (final (name, color) in items)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  Text(
+                    name,
+                    style: TextStyle(color: context.muted, fontSize: 13),
+                  ),
+                ],
               ),
-            ),
-            Text(name, style: TextStyle(color: context.muted, fontSize: 13)),
           ],
         ),
+      ),
+      ChartZoomButton(zoom),
     ],
-  )), ChartZoomButton(zoom)]);
+  );
 
   String _label(Map<String, dynamic> p, String granularity, int count) {
     final start = DateTime.parse('${p['start']}');
@@ -719,34 +729,30 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       ],
       details: details,
     );
-    return _section(
-      context,
-      title,
-      note,
-      [
-        SegmentedButton<String>(
-          showSelectedIcon: false,
-          style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          segments: [
+    return _section(context, title, note, [
+      SegmentedButton<String>(
+        showSelectedIcon: false,
+        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        segments: [
+          ButtonSegment(
+            value: 'all',
+            label: FittedBox(child: Text(tx('Tümü', 'All', 'Alle'))),
+          ),
+          for (final k in const ['expense', 'income'])
             ButtonSegment(
-              value: 'all',
-              label: FittedBox(child: Text(tx('Tümü', 'All', 'Alle'))),
+              value: k,
+              label: FittedBox(child: Text(names[k]!)),
             ),
-            for (final k in const ['expense', 'income'])
-              ButtonSegment(
-                value: k,
-                label: FittedBox(child: Text(names[k]!)),
-              ),
-          ],
-          selected: {_show},
-          onSelectionChanged: (v) => setState(() => _show = v.first),
-        ),
-        const SizedBox(height: 12),
-        _legend(context, [
-          for (final k in keys) (names[k]!, colors[k]!),
-        ], zoom),
-        const SizedBox(height: 4),
-        ChartPinch(zoom, child: LayoutBuilder(
+        ],
+        selected: {_show},
+        onSelectionChanged: (v) => setState(() => _show = v.first),
+      ),
+      const SizedBox(height: 12),
+      _legend(context, [for (final k in keys) (names[k]!, colors[k]!)], zoom),
+      const SizedBox(height: 4),
+      ChartPinch(
+        zoom,
+        child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SizedBox(
@@ -805,7 +811,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                   ? null
                                   : LineTooltipItem(
                                       [
-                                        _title(points[s.spotIndex], granularity),
+                                        _title(
+                                          points[s.spotIndex],
+                                          granularity,
+                                        ),
                                         for (final row in details(s.spotIndex))
                                           '${row.name}: ${row.value}',
                                       ].join('\n'),
@@ -827,79 +836,79 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               ),
             ),
           ),
-        )),
-        Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: Text(
-              tx(
-                'Tablo olarak göster',
-                'Show as a table',
-                'Als Tabelle anzeigen',
-              ),
-              style: TextStyle(
-                color: context.accent,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            children: [
-              for (final p in points)
-                if (asNum(p['income']) != 0 || asNum(p['expense']) != 0)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      spacing: 12,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _title(p, granularity),
-                            style: TextStyle(color: context.ink, fontSize: 13),
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            if (asNum(p['income']) != 0)
-                              Text(
-                                '+${cash(p['income'])}',
-                                style: TextStyle(
-                                  color: context.income,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            if (asNum(p['expense']) != 0)
-                              Text(
-                                '−${cash(p['expense'])}',
-                                style: TextStyle(
-                                  color: context.expense,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-            ],
-          ),
         ),
-        if (highest != null) ...[
-          const SizedBox(height: 4),
-          Text(
+      ),
+      Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text(
             tx(
-              'En çok harcadığın gün ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
-              'Highest spending on ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
-              'Höchste Ausgaben am ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
+              'Tablo olarak göster',
+              'Show as a table',
+              'Als Tabelle anzeigen',
             ),
-            style: TextStyle(color: context.muted, fontSize: 14),
+            style: TextStyle(
+              color: context.accent,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ],
+          children: [
+            for (final p in points)
+              if (asNum(p['income']) != 0 || asNum(p['expense']) != 0)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    spacing: 12,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _title(p, granularity),
+                          style: TextStyle(color: context.ink, fontSize: 13),
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          if (asNum(p['income']) != 0)
+                            Text(
+                              '+${cash(p['income'])}',
+                              style: TextStyle(
+                                color: context.income,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          if (asNum(p['expense']) != 0)
+                            Text(
+                              '−${cash(p['expense'])}',
+                              style: TextStyle(
+                                color: context.expense,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
+      if (highest != null) ...[
+        const SizedBox(height: 4),
+        Text(
+          tx(
+            'En çok harcadığın gün ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
+            'Highest spending on ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
+            'Höchste Ausgaben am ${shortDate('${highest['date']}')}: ${cash(highest['amount'])}',
+          ),
+          style: TextStyle(color: context.muted, fontSize: 14),
+        ),
       ],
-    );
+    ]);
   }
 
   Widget _categories(
@@ -1085,17 +1094,15 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ];
       },
     );
-    return _section(
-      context,
-      title,
-      note,
-      [
-        _legend(context, [
-          (names[0], context.accent),
-          (names[1], context.muted),
-        ], zoom),
-        const SizedBox(height: 4),
-        ChartPinch(zoom, child: SizedBox(
+    return _section(context, title, note, [
+      _legend(context, [
+        (names[0], context.accent),
+        (names[1], context.muted),
+      ], zoom),
+      const SizedBox(height: 4),
+      ChartPinch(
+        zoom,
+        child: SizedBox(
           height: 200,
           child: StickyTouch(
             builder: (context, selected, onTouch) {
@@ -1153,26 +1160,26 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               );
             },
           ),
-        )),
-        if (gap != null && gap.round() != 0) ...[
-          const SizedBox(height: 12),
-          Text(
-            gap > 0
-                ? tx(
-                    'Önceki dönemin aynı noktasına göre ${cash(gap)} fazla harcadın.',
-                    '${cash(gap)} more than at the same point before.',
-                    '${cash(gap)} mehr als zum gleichen Zeitpunkt zuvor.',
-                  )
-                : tx(
-                    'Önceki dönemin aynı noktasına göre ${cash(-gap)} az harcadın.',
-                    '${cash(-gap)} less than at the same point before.',
-                    '${cash(-gap)} weniger als zum gleichen Zeitpunkt zuvor.',
-                  ),
-            style: TextStyle(color: context.muted, fontSize: 14),
-          ),
-        ],
+        ),
+      ),
+      if (gap != null && gap.round() != 0) ...[
+        const SizedBox(height: 12),
+        Text(
+          gap > 0
+              ? tx(
+                  'Önceki dönemin aynı noktasına göre ${cash(gap)} fazla harcadın.',
+                  '${cash(gap)} more than at the same point before.',
+                  '${cash(gap)} mehr als zum gleichen Zeitpunkt zuvor.',
+                )
+              : tx(
+                  'Önceki dönemin aynı noktasına göre ${cash(-gap)} az harcadın.',
+                  '${cash(-gap)} less than at the same point before.',
+                  '${cash(-gap)} weniger als zum gleichen Zeitpunkt zuvor.',
+                ),
+          style: TextStyle(color: context.muted, fontSize: 14),
+        ),
       ],
-    );
+    ]);
   }
 
   Widget _weekdays(BuildContext context, List<Map<String, dynamic>> days) {

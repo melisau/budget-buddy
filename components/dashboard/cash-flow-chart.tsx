@@ -59,7 +59,7 @@ export function CashFlowChart({ data, locale, money, names, ariaLabel }: Props) 
     ...(showCount ? [{ name: names.count, value: String(point.count ?? 0) }] : []),
   ];
   const zoom: ZoomChart = {
-    title: names.title, note: names.note, compressedNote: names.compressed,
+    title: names.title, note: names.note, compress: true,
     points: data.map((item) => ({ label: item.short, title: item.title })),
     series: [
       { name: names.income, color: INCOME, values: data.map((item) => item.income), area: true },
