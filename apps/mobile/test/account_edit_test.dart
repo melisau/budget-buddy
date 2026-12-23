@@ -87,6 +87,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the total is shown per currency, balances on the right', (
+    tester,
+  ) async {
+    await open(tester, second: true);
+    expect(find.text('Toplam bakiye'), findsOneWidget);
+    // Once in the total, once on the account.
+    expect(find.textContaining('500,50'), findsNWidgets(2));
+    expect(find.textContaining('2 aktif hesapta'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a debt may be below zero, an empty field is refused', (
     tester,
   ) async {

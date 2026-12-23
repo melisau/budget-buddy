@@ -8,6 +8,13 @@ const brand = Color(0xFF4258D5);
 const income = Color(0xFF1F7D64);
 const expense = Color(0xFFC23B3B);
 
+/// The dark card behind the total balance, the same in both themes.
+const heroGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF1A2747), Color(0xFF3954AC)],
+);
+
 // Reachable inside the extension, where the getters hide the constants.
 const _income = income;
 const _expense = expense;

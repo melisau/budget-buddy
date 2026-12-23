@@ -1,7 +1,7 @@
 "use client";
 import { transferTitle } from "@/lib/finance/transfer-title";
 
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { notifyFinanceDataChanged, useFinanceDataVersion } from "@/lib/finance/data-events";
 import { ArrowDownLeft, ArrowUpRight, BriefcaseBusiness, Check, CreditCard, Download, FileSpreadsheet, GraduationCap, MoreHorizontal, MoreVertical, Pencil, ReceiptText, Search, ShoppingCart, SlidersHorizontal, Trash2, Upload, Wand2, X } from "lucide-react";
 import { toast } from "@/lib/toast";
@@ -22,6 +22,8 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { StoredTransaction, TransactionOption, TransactionType } from "@/types/finance";
 import { formatCurrency } from "@/lib/finance/currency";
+import { dayHeading } from "@/lib/finance/day-heading";
+import { todayInIstanbul } from "@/lib/notifications/rules";
 import { CategoryRulesDialog } from "@/components/budgetbuddy/category-rules-dialog";
 import { parseTransactionCsv, type CsvParseResult } from "@/lib/finance/csv-import";
 import { localeOf, localized, fill } from "@/lib/i18n/localized";
@@ -137,11 +139,11 @@ export function TransactionsScreen() {
     {isLoading && <div className="panel empty-state" role="status" aria-live="polite"><p>{t("Loading transactions…")}</p></div>}
     {!isLoading && !loadError && filteredTransactions.length ? <article className="panel tx-table" role="table" aria-label={t("Transactions")}>
       <header role="row"><span role="columnheader">{t("Transaction")}</span><span role="columnheader">{t("Category")}</span><span role="columnheader">{t("Date")}</span><span role="columnheader">{t("Account")}</span><span role="columnheader">{t("Amount")}</span><span role="columnheader">{t("Actions")}</span></header>
-      {filteredTransactions.map((transaction) => <div className="tx-row" role="row" key={transaction.id}>
-        <b role="cell" className="transaction-title"><TransactionIcon transaction={transaction} /><i className={`transaction-arrow-icon ${transaction.type}`} aria-hidden="true">{transaction.type === "income" ? <SouthWest /> : <NorthEast />}</i><span>{transferTitle(transaction.title, language)}</span></b><span role="cell" className="transaction-category" data-date={formatTransactionDate(transaction.transactionDate, language)}>{t(transaction.category)}</span><span role="cell" className="transaction-date">{formatTransactionDate(transaction.transactionDate, language)}</span><span role="cell" className="transaction-account">{t(transaction.accountName)}</span>
+      {filteredTransactions.map((transaction, index) => <Fragment key={transaction.id}>{transaction.transactionDate !== filteredTransactions[index - 1]?.transactionDate && <div className="transaction-day" role="row"><span role="cell">{dayHeading(transaction.transactionDate, todayInIstanbul(), language)}</span></div>}<div className="tx-row" role="row">
+        <b role="cell" className="transaction-title"><TransactionIcon transaction={transaction} /><i className={`transaction-arrow-icon ${transaction.type}`} aria-hidden="true">{transaction.type === "income" ? <SouthWest /> : <NorthEast />}</i><span>{transferTitle(transaction.title, language)}</span></b><span role="cell" className="transaction-category" data-account={transaction.accountId ? ` · ${t(transaction.accountName)}` : ""}>{t(transaction.category)}</span><span role="cell" className="transaction-date">{formatTransactionDate(transaction.transactionDate, language)}</span><span role="cell" className="transaction-account">{t(transaction.accountName)}</span>
         <strong role="cell" className={transaction.type === "income" ? "pos" : "neg"}>{transaction.type === "income" ? "+" : "−"}{formatCurrency(transaction.amount, transaction.currency, language)}</strong>
         <div role="cell" className="transaction-row-actions"><TransactionActions transaction={transaction} /></div>
-      </div>)}
+      </div></Fragment>)}
     </article> : !isLoading && !loadError && <Empty className="panel empty-state"><EmptyHeader><EmptyMedia variant="icon"><Search /></EmptyMedia><EmptyTitle>{hasFilters ? t("No matching transactions") : t("No transactions yet")}</EmptyTitle><EmptyDescription>{hasFilters ? t("Try a different search, or add your first income or expense.") : t("Add your first income or expense to start tracking your money.")}</EmptyDescription></EmptyHeader><EmptyContent><AddTransaction /></EmptyContent></Empty>}
   </section>;
 }

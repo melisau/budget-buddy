@@ -19,7 +19,8 @@ mobilde de yapıldıysa satırı güncelle, yapılmadıysa farkı ve Linear kayd
 | Telefonda sayfanın ana "ekle" düğmesi sağ altta yüzen düğme (Hesap, Hedef, Bütçe ekle, Yeni liste; Aile Grubu'nda grup yokken Grup oluştur) | Var (telefon genişliğinde) | Var | |
 | Aile Grubu: grup kartı (üyeler, Üye davet et, Grubu yönet), sonra ortak alışveriş listesi. Grup oluşturma, silme, ayrılma ve devir "Grubu yönet" altında | Var (telefon genişliğinde) | Var | Yüzen düğme webde "Aile işlemi ekle", mobilde "Ürün ekle"; izleyicide düğme yok. Webde ayrıca aile bakiyesi, harcamalar ve etkinlik kartları var |
 | Düzenli Ödemeler: + Abonelik / + Fatura / kira / + Gelir kutuları | Var (telefon genişliğinde) | Var | "Nasıl çalışır?" yalnızca webde |
-| İşlemler: her işlem ayrı kartta, yuvarlak ok simgesi | Var (telefon genişliğinde) | Var | Alt satır webde "Kategori · tarih"; mobilde liste gün başlıklarıyla bölünür ve alt satır "Kategori · hesap". CSV araçları yalnızca webde |
+| İşlemler: her işlem ayrı kartta, yuvarlak ok simgesi | Var (telefon genişliğinde) | Var | Liste gün başlıklarıyla bölünür, alt satır "Kategori · hesap". CSV araçları yalnızca webde |
+| Hesaplar: koyu toplam bakiye kartı, her hesapta türüne göre simge, sağda kalın bakiye, "⋮" menüsünde Para ekle, Bakiyeyi düzelt, Düzenle, Arşivle (onayla) | Var | Var | Bilgisayarda Para ekle ve Bakiyeyi düzelt kartın üstünde de durur |
 | İşlemler filtreleri: tür, hesap, kategori, başlangıç ve bitiş tarihi | Var | Var | Web tam listeyi tarayıcıda süzer; mobil `GET /api/transactions?limit=…&type=&account=&category=&from=&to=` kullanır. Bu alanları bilmeyen eski sunucu onları yok sayar, bu yüzden önce web yayına alınır |
 | Gelir ve gider okları: gelir ↙ (hesaba giren), gider ↗ (hesaptan çıkan) | Var | Var | Analiz'deki değişim yüzdesinin oku yön gösterir, bu kuralın dışında |
 | AI Asistan: ilk soru öncesi örnek sorular | Var (telefon genişliğinde) | Var | Konuşma geçmişi yalnızca webde |
