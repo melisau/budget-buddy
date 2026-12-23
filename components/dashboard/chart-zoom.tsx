@@ -31,6 +31,20 @@ const LEFT = 56, RIGHT = 12, COUNT_AXIS = 36, BOTTOM = 30;
 /** Less movement than this is a tap. */
 const TAP = 6;
 
+/**
+ * A phone held upright shows the enlarged chart on its side, as the mobile app
+ * does. Browsers cannot turn the screen, so app/globals.css turns the dialog
+ * under the same condition, and "along the chart" is then down the screen.
+ */
+const turned = () => window.matchMedia("(max-width: 767px) and (orientation: portrait)").matches;
+const along = (point: { clientX: number; clientY: number }) => turned() ? point.clientY : point.clientX;
+const across = (point: { clientX: number; clientY: number }) => turned() ? point.clientX : point.clientY;
+/** Where the chart starts on the screen and how long it is. */
+const extent = (element: HTMLElement) => {
+  const box = element.getBoundingClientRect();
+  return turned() ? { start: box.top, length: box.height } : { start: box.left, length: box.width };
+};
+
 /** How far apart two fingers are. */
 const distance = (touches: { clientX: number; clientY: number }[]) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
 
@@ -105,10 +119,11 @@ function ZoomView({ chart }: { chart: ZoomChart }) {
   const showCounts = counts?.values.some((value) => value > 0) ?? false;
   const right = showCounts ? COUNT_AXIS : RIGHT;
 
-  /** Where `clientX` is between the edges of the plot: 0 to 1. */
-  const ratioAt = (clientX: number) => {
-    const box = surface.current?.getBoundingClientRect();
-    return box ? (clientX - box.left - LEFT) / Math.max(1, box.width - LEFT - right) : 0;
+  /** Where a place along the chart is between the edges of the plot: 0 to 1. */
+  const ratioAt = (at: number) => {
+    if (!surface.current) return 0;
+    const { start, length } = extent(surface.current);
+    return (at - start - LEFT) / Math.max(1, length - LEFT - right);
   };
 
   useEffect(() => {
@@ -119,14 +134,14 @@ function ZoomView({ chart }: { chart: ZoomChart }) {
     // React listens to the wheel passively, which could not stop the page behind from moving.
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      const box = element.getBoundingClientRect();
-      const plot = Math.max(1, box.width - LEFT - right);
+      const { start, length } = extent(element);
+      const plot = Math.max(1, length - LEFT - right);
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
         setView((previous) => moveWindow(previous, count, { anchor: 0, focal: -(event.deltaX * unit) / plot }));
         return;
       }
-      const anchor = Math.min(1, Math.max(0, (event.clientX - box.left - LEFT) / plot));
+      const anchor = Math.min(1, Math.max(0, (along(event) - start - LEFT) / plot));
       // A trackpad pinch arrives as a wheel with ctrl and much smaller steps.
       const scale = Math.exp(-event.deltaY * unit * (event.ctrlKey ? 0.01 : 0.002));
       setView((previous) => moveWindow(previous, count, { scale, anchor }));
@@ -150,8 +165,8 @@ function ZoomView({ chart }: { chart: ZoomChart }) {
   const begin = (moved: boolean) => {
     const held = [...pointers.current.values()];
     if (!held.length) { gesture.current = null; return; }
-    const x = held.reduce((sum, point) => sum + point.clientX, 0) / held.length;
-    gesture.current = { view, anchor: ratioAt(x), size: held.length > 1 ? distance(held) : 0, x, y: held[0].clientY, moved };
+    const x = held.reduce((sum, point) => sum + along(point), 0) / held.length;
+    gesture.current = { view, anchor: ratioAt(x), size: held.length > 1 ? distance(held) : 0, x, y: across(held[0]), moved };
   };
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -161,22 +176,22 @@ function ZoomView({ chart }: { chart: ZoomChart }) {
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!pointers.current.has(event.pointerId)) {
-      if (event.pointerType === "mouse") setSelected(indexAt(view, count, ratioAt(event.clientX)));
+      if (event.pointerType === "mouse") setSelected(indexAt(view, count, ratioAt(along(event))));
       return;
     }
     pointers.current.set(event.pointerId, event);
     const start = gesture.current;
     if (!start) return;
     const held = [...pointers.current.values()];
-    const x = held.reduce((sum, point) => sum + point.clientX, 0) / held.length;
-    if (!start.moved && Math.hypot(x - start.x, event.clientY - start.y) < TAP) return;
+    const x = held.reduce((sum, point) => sum + along(point), 0) / held.length;
+    if (!start.moved && Math.hypot(x - start.x, across(event) - start.y) < TAP) return;
     start.moved = true;
     const scale = held.length > 1 && start.size > 0 ? distance(held) / start.size : 1;
     setView(moveWindow(start.view, count, { scale, anchor: start.anchor, focal: ratioAt(x) }));
   };
   const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     if (!pointers.current.delete(event.pointerId)) return;
-    if (event.type === "pointerup" && gesture.current && !gesture.current.moved) setSelected(indexAt(view, count, ratioAt(event.clientX)));
+    if (event.type === "pointerup" && gesture.current && !gesture.current.moved) setSelected(indexAt(view, count, ratioAt(along(event))));
     begin(true);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../core/i18n.dart';
@@ -58,13 +59,28 @@ class ZoomChart {
   final bool compress;
 }
 
-void openChartZoom(BuildContext context, ZoomChart chart) =>
-    Navigator.of(context, rootNavigator: true).push(
+/// Opens [chart] full screen. A phone turns on its side for it, so a whole
+/// month has room, and back to how it was once the chart closes.
+Future<void> openChartZoom(BuildContext context, ZoomChart chart) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final phone = MediaQuery.sizeOf(context).shortestSide < 600;
+  if (phone) {
+    SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+  try {
+    await navigator.push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
         builder: (_) => ChartZoomScreen(chart),
       ),
     );
+  } finally {
+    if (phone) SystemChrome.setPreferredOrientations(const []);
+  }
+}
 
 /// The button in a chart's corner that opens it full screen.
 class ChartZoomButton extends StatelessWidget {
@@ -183,12 +199,33 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
     );
   });
 
+  /// A phone on its side: the amounts beside the day, and the zoom buttons in
+  /// the bar, so the chart gets the height.
+  bool get _short => MediaQuery.sizeOf(context).height < 500;
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: context.surface,
     appBar: AppBar(
       backgroundColor: context.surface,
-      title: Text(_chart.title),
+      title: _short
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_chart.title, style: const TextStyle(fontSize: 18)),
+                Text(
+                  _compressed ? _compressedNote : _chart.note,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.muted,
+                    fontSize: TypeScale.caption,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            )
+          : Text(_chart.title),
+      actions: _short ? [_controls(context), const SizedBox(width: 8)] : null,
       leading: IconButton(
         tooltip: t('Kapat'),
         icon: const Icon(Icons.close),
@@ -199,10 +236,8 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
       top: false,
       child: LayoutBuilder(
         builder: (context, box) {
-          // A phone on its side: the amounts beside the day, and no hint.
-          final short = box.maxHeight < 420;
           const padding = EdgeInsets.fromLTRB(16, 0, 16, 12);
-          if (short) {
+          if (_short) {
             return SingleChildScrollView(
               padding: padding,
               child: Column(
@@ -210,10 +245,9 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
                 children: [
                   _details(context, beside: true),
                   SizedBox(
-                    height: max(160, box.maxHeight - 148),
+                    height: max(160, box.maxHeight - 76),
                     child: _plot(context),
                   ),
-                  _controls(context),
                 ],
               ),
             );
@@ -349,6 +383,12 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
     );
   }
 
+  String get _compressedNote => tx(
+    'Küçük tutarlar görünsün diye ölçek sıkıştırıldı.',
+    'The scale is compressed so small amounts stay visible.',
+    'Die Skala ist gestaucht, damit kleine Beträge sichtbar bleiben.',
+  );
+
   Widget _hint(BuildContext context) => Text(
     [
       tx(
@@ -356,12 +396,7 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
         'Spread two fingers to zoom, drag to move, tap to see the amounts.',
         'Zum Zoomen zwei Finger spreizen, zum Verschieben ziehen, für Beträge tippen.',
       ),
-      if (_compressed)
-        tx(
-          'Küçük tutarlar görünsün diye ölçek sıkıştırıldı.',
-          'The scale is compressed so small amounts stay visible.',
-          'Die Skala ist gestaucht, damit kleine Beträge sichtbar bleiben.',
-        ),
+      if (_compressed) _compressedNote,
     ].join(' '),
     textAlign: TextAlign.center,
     style: TextStyle(color: context.muted, fontSize: 13),
@@ -370,6 +405,7 @@ class _ChartZoomScreenState extends State<ChartZoomScreen> {
   Widget _controls(BuildContext context) {
     final zoomed = isZoomed(_window, _count);
     return Row(
+      mainAxisSize: _short ? MainAxisSize.min : MainAxisSize.max,
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: 8,
       children: [

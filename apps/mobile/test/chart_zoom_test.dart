@@ -3,6 +3,7 @@ import 'package:budgetbuddy/features/chart_zoom.dart';
 import 'package:budgetbuddy/features/overview.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -146,6 +147,57 @@ void main() {
     await b.up();
     await tester.pumpAndSettle();
     expect(find.byType(ChartZoomScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a phone turns on its side for it, a tablet does not', (
+    tester,
+  ) async {
+    final asked = <List<Object?>>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemChrome.setPreferredOrientations') {
+          asked.add(call.arguments as List<Object?>);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pump(tester);
+    await open(tester);
+    expect(asked, [
+      ['DeviceOrientation.landscapeLeft', 'DeviceOrientation.landscapeRight'],
+    ]);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(asked.last, isEmpty);
+
+    asked.clear();
+    await pump(tester, size: const Size(800, 1200));
+    await open(tester);
+    expect(asked, isEmpty);
+  });
+
+  testWidgets('on its side the zoom buttons sit in the bar', (tester) async {
+    await pump(tester, size: const Size(640, 360));
+    await open(tester);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.add),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getSize(inZoom(find.byType(LineChart))).height,
+      greaterThan(200),
+    );
     expect(tester.takeException(), isNull);
   });
 

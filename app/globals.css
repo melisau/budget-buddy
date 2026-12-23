@@ -980,17 +980,20 @@ p.empty-state { min-height: 0; padding: 16px 0; }
 .chart-zoom footer .wide { width: auto; padding: 0 16px; color: var(--c-t-4258d5); font-size: .875rem; font-weight: 600; }
 .chart-zoom .for-touch { display: none; }
 @media (pointer: coarse) { .chart-zoom .for-touch { display: inline; } .chart-zoom .for-mouse { display: none; } }
-@media (max-width: 767px) and (orientation: portrait) { .chart-zoom footer { flex-direction: column; align-items: stretch; } .chart-zoom footer > div { justify-content: center; } }
-@media (max-width: 560px) { .chart-zoom-details dl:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 768px) and (min-height: 600px) {
   .chart-zoom[data-slot="dialog-content"] { inset: 32px; width: auto; max-width: 1280px; height: auto; margin-inline: auto; padding: 20px 24px; border-radius: 24px; }
   .chart-zoom-details { grid-template-columns: minmax(260px, auto) minmax(0, 1fr); align-items: center; padding: 8px; }
 }
-/* A phone on its side: the amounts beside the day, and no hint. */
-@media (max-height: 480px) {
+/* A phone held upright: the view lies on its side, so a whole month has room. chart-zoom.tsx reads touches the same way. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .chart-zoom[data-slot="dialog-content"] { inset: 0 auto auto 100%; width: 100dvh; height: 100vw; padding: max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-top)); rotate: 90deg; transform-origin: 0 0; }
+}
+/* A phone on its side: the amounts beside the day, and the zoom buttons beside the title. */
+@media (max-height: 480px), (max-width: 767px) and (orientation: portrait) {
   .chart-zoom[data-slot="dialog-content"] { gap: 4px; }
-  .chart-zoom header p, .chart-zoom footer p { display: none; }
-  .chart-zoom footer { justify-content: flex-end; }
+  .chart-zoom header p, .chart-zoom footer :is(.for-touch, .for-mouse) { display: none; }
+  .chart-zoom footer { position: absolute; top: max(12px, env(safe-area-inset-top)); right: calc(max(16px, env(safe-area-inset-right)) + 44px); left: 180px; justify-content: flex-end; }
+  .chart-zoom footer p { font-size: .75rem; text-align: right; }
   .chart-zoom-details { grid-template-columns: minmax(220px, auto) minmax(0, 1fr); align-items: center; padding: 0 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .chart-zoom[data-slot="dialog-content"] { animation: none; } .chart-enlarge, .chart-zoom-button { transition: none; } }

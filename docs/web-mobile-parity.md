@@ -8,7 +8,7 @@ mobilde de yapıldıysa satırı güncelle, yapılmadıysa farkı ve Linear kayd
 | --- | --- | --- | --- |
 | Ana sayfa nakit akışı grafiği: fiyat ekseni, haftada bir tarih | Var | Var (MB-45) | |
 | Nakit akışı: dolgulu alan, günlük işlem sayısı çubukları (sağ eksen), tek büyük gün diğerlerini ezince sıkıştırılmış (log) tutar ekseni | Var | Var | Ölçek kuralı iki yerde aynı: `lib/finance/chart-scale.ts`, `apps/mobile/lib/features/chart_scale.dart`. `dailyFlow[].count` yeni alan |
-| Grafikleri büyütme (Nakit akışı, Gelir ve gider, Harcama hızı): köşedeki düğme ya da grafikte iki parmağı açmak tam ekran açar; yakınlaştırma, kaydırma, seçilen noktanın tutarları ve neti | Var | Var | Webde çift tıklama, fare tekerleği ve ok tuşları da çalışır. Kurallar iki yerde aynı: `lib/finance/chart-zoom.ts`, `apps/mobile/lib/features/chart_window.dart` |
+| Grafikleri büyütme (Nakit akışı, Gelir ve gider, Harcama hızı): köşedeki düğme ya da grafikte iki parmağı açmak tam ekran açar; yakınlaştırma, kaydırma, seçilen noktanın tutarları ve neti | Var | Var | Telefonda ikisi de yan açılır: uygulama ekranı döndürür, web pencereyi yan çizer. Webde çift tıklama, fare tekerleği ve ok tuşları da çalışır. Kurallar iki yerde aynı: `lib/finance/chart-zoom.ts`, `apps/mobile/lib/features/chart_window.dart` |
 | Ödeme hatırlatması: "Ödedim / Bu sefer ödemedim" ödeme gününden itibaren | Var (MB-44) | Var (MB-44) | |
 | Geçmiş başlangıç tarihli ödeme: "Başlangıçtan beri ödendi" kutusu | Var (MB-43) | Var (MB-43) | |
 | Yeni sürüm uyarısı | Yok (gerek yok) | Var (MB-46) | `lib/mobile/app-version.ts` |
