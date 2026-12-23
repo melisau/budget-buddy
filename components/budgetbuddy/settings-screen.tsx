@@ -24,6 +24,8 @@ import { toast } from "@/lib/toast";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
 
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/use-confirm";
+import { Input } from "@/components/ui/input";
 
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -32,9 +34,17 @@ import { SubscriptionCard } from "@/components/billing/subscription-card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { fill } from "@/lib/i18n/localized";
 
+/** Same word when only letter case differs, also for Turkish ı and i (sameTyped in the mobile app). */
+function sameWord(typed: string, word: string) {
+  const fold = (text: string) => text.trim().replace(/[İIı]/g, "i").toLowerCase();
+  return fold(typed) === fold(word);
+}
+
 export function SettingsScreen() {
 
   const t = useT();
+  const [confirm, confirmDialog] = useConfirm();
+  const [deleteWord, setDeleteWord] = useState("");
 
   const { language, setLanguage } = useContext(LanguageContext);
   const { theme, setTheme } = useTheme();
@@ -81,13 +91,13 @@ export function SettingsScreen() {
 
   useEffect(() => { const timeout = window.setTimeout(() => void loadPreferences(), 0); return () => window.clearTimeout(timeout); }, [loadPreferences]);
 
-  const saveCurrency = async (value: string) => { if (value === currency || !window.confirm(fill(t("Change your main currency to {value}? Budgets, goals and recurring payments are not converted; the same numbers appear in {value}. Your accounts and transactions do not change."), { value }))) return; const previous = currency; setCurrency(value); setSavingCurrency(true); try { const response = await fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currency: value }) }); if (!response.ok) throw new Error(); toast.success(t("Currency updated.")); } catch { setCurrency(previous); toast.error(t("Unable to update account preferences.")); } finally { setSavingCurrency(false); } };
+  const saveCurrency = async (value: string) => { if (value === currency || !await confirm(fill(t("Change your main currency to {value}? Budgets, goals and recurring payments are not converted; the same numbers appear in {value}. Your accounts and transactions do not change."), { value }), t("Change currency"), false)) return; const previous = currency; setCurrency(value); setSavingCurrency(true); try { const response = await fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currency: value }) }); if (!response.ok) throw new Error(); toast.success(t("Currency updated.")); } catch { setCurrency(previous); toast.error(t("Unable to update account preferences.")); } finally { setSavingCurrency(false); } };
 
   const exportData = async () => { setExporting(true); try { const response = await fetch("/api/transactions/export?scope=all"); if (!response.ok) throw new Error(); const url = URL.createObjectURL(await response.blob()); const link = document.createElement("a"); link.href = url; link.download = "budgetbuddy-transactions.csv"; link.click(); link.remove(); URL.revokeObjectURL(url); } catch { toast.error(t("Unable to export data.")); } finally { setExporting(false); } };
 
   const deleteAccount = async () => { setDeleting(true); try { const response = await fetch("/api/account", { method: "DELETE" }); if (!response.ok) throw new Error(); await getSupabaseBrowserClient().auth.signOut({ scope: "local" }); window.location.replace("/"); } catch { toast.error(t("Unable to delete the account.")); setDeleting(false); } };
 
-  return <section className="settings-page" aria-labelledby="settings-heading">
+  return <section className="settings-page" aria-labelledby="settings-heading">{confirmDialog}
 
     <header className="settings-page-heading"><h2 id="settings-heading">{t("Settings")}</h2><p>{t("Your account and preferences, in one place.")}</p></header>
 
@@ -123,7 +133,7 @@ export function SettingsScreen() {
 
           <button type="button" className="settings-option-row" disabled={exporting} onClick={() => void exportData()}><SettingsIcon icon={Download} /><span className="settings-option-text"><b>{exporting ? (t("Downloading…")) : t("Export data")}</b><small>{t("Download your transactions as CSV")}</small></span><ChevronRight aria-hidden="true" /></button>
 
-          <AlertDialog><AlertDialogTrigger asChild><button type="button" className="settings-option-row settings-delete-row" disabled={deleting}><SettingsIcon icon={Trash2} /><span className="settings-option-text"><b>{t("Delete account")}</b><small>{t("Permanent account deletion")}</small></span><ChevronRight aria-hidden="true" /></button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{t("Delete account")}</AlertDialogTitle><AlertDialogDescription>{t("Deleting your account permanently removes your transactions, accounts, budgets, goals, receipts, conversations, and family memberships. This action cannot be undone.")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={deleting} onClick={() => void deleteAccount()}>{deleting ? "…" : t("Delete permanently")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+          <AlertDialog onOpenChange={() => setDeleteWord("")}><AlertDialogTrigger asChild><button type="button" className="settings-option-row settings-delete-row" disabled={deleting}><SettingsIcon icon={Trash2} /><span className="settings-option-text"><b>{t("Delete account")}</b><small>{t("Permanent account deletion")}</small></span><ChevronRight aria-hidden="true" /></button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{t("Delete account")}</AlertDialogTitle><AlertDialogDescription>{t("Deleting your account permanently removes your transactions, accounts, budgets, goals, receipts, conversations, and family memberships. This action cannot be undone.")}</AlertDialogDescription></AlertDialogHeader><label className="settings-delete-word">{t("Type DELETE to confirm")}<Input value={deleteWord} autoComplete="off" autoCapitalize="characters" onChange={(event) => setDeleteWord(event.target.value)} /></label><AlertDialogFooter><AlertDialogCancel>{t("Cancel")}</AlertDialogCancel><AlertDialogAction variant="destructive" disabled={deleting || !sameWord(deleteWord, t("DELETE"))} onClick={() => void deleteAccount()}>{deleting ? "…" : t("Delete permanently")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
 
         </div></section>
 

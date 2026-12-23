@@ -73,7 +73,7 @@ Widget _message(BuildContext context, String text, {bool error = false}) =>
       child: Text(
         text,
         style: TextStyle(
-          color: error ? expense : context.income,
+          color: error ? context.expense : context.income,
           fontWeight: FontWeight.w600,
         ),
       ),

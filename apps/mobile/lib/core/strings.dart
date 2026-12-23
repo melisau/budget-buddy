@@ -442,7 +442,7 @@ const Map<String, List<String>> strings = {
   'Yöneticiliği devret': ['Transfer ownership', 'Verwaltung übertragen'],
   'Grubu sil': ['Delete group', 'Gruppe löschen'],
   'Gruptan ayrıl': ['Leave group', 'Gruppe verlassen'],
-  'Sahip': ['Owner', 'Verwalter'],
+  'Yönetici': ['Owner', 'Verwalter'],
   'Yetki': ['Role', 'Rolle'],
   'Bu e-posta zaten davetli veya grupta.': [
     'This e-mail is already invited or in the group.',

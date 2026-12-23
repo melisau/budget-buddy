@@ -5,6 +5,7 @@ import { CakeSlice, CalendarDays, Check, CircleHelp, Copy, Ellipsis, ExternalLin
 import { toast } from "@/lib/toast";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/use-confirm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,7 @@ const selectClass = "h-9 rounded-md border border-[var(--c-s-dfe3ed)] bg-[var(--
 const todayLocal = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
 
 export function WishlistsScreen() {
+  const [confirm, confirmDialog] = useConfirm();
   const { language } = useContext(LanguageContext);
   const tr = language === "tr";
   const [groups, setGroups] = useState<Group[]>([]);
@@ -128,7 +130,7 @@ export function WishlistsScreen() {
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => setWishForm({ listId: list.id, itemId: item.id, name: item.name, note: item.note, productUrl: item.productUrl ?? "", price: item.price === null ? "" : String(item.price), priority: item.priority })}><Pencil />{localized("Edit")}</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => { if (window.confirm(localized("Delete this wish?"))) void send(`/api/wishlists/${list.id}`, "DELETE", { itemId: item.id }, localized("Wish removed.")); }}><Trash2 />{localized("Delete")}</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={async () => { if (await confirm(localized("Delete this wish?"), localized("Delete"))) void send(`/api/wishlists/${list.id}`, "DELETE", { itemId: item.id }, localized("Wish removed.")); }}><Trash2 />{localized("Delete")}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
           : item.reservedByMe ? <Button size="sm" variant="outline" disabled={busy} onClick={() => void send(`/api/wishlists/${list.id}`, "PATCH", { action: "release", itemId: item.id }, localized("Reservation released."))}>{localized("Release")}</Button>
@@ -163,7 +165,7 @@ export function WishlistsScreen() {
               return <DropdownMenuItem key={color ?? "none"} aria-label={name} title={name} className={`swatch ${color ? `tint-${color}` : ""} ${list.color === color ? "on" : ""}`} onSelect={() => void send(`/api/wishlists/${list.id}`, "PATCH", { action: "color", color }, localized("Color changed."))}>{list.color === color && <Check aria-hidden="true" />}</DropdownMenuItem>;
             })}</div>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => { if (window.confirm(localized("Delete this list and all wishes?"))) void send(`/api/wishlists/${list.id}`, "DELETE", {}, localized("List deleted.")); }}><Trash2 />{localized("Delete list")}</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={async () => { if (await confirm(localized("Delete this list and all wishes?"), localized("Delete list"))) void send(`/api/wishlists/${list.id}`, "DELETE", {}, localized("List deleted.")); }}><Trash2 />{localized("Delete list")}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>}
         <div className="wl-tags">
@@ -181,7 +183,7 @@ export function WishlistsScreen() {
     </article>;
   }
 
-  return <section className="wishlists-page wl-page">
+  return <section className="wishlists-page wl-page">{confirmDialog}
     <div className="wl-top">
       <button type="button" className="recurring-help-toggle" aria-expanded={showHelp} onClick={() => setHelp(!showHelp)}><CircleHelp aria-hidden="true" />{tr ? "Nasıl çalışır?" : localized("How it works")}</button>
       <Button className="page-fab" disabled={loading || loadError} onClick={newList}><Plus />{localized("New list")}</Button>
@@ -239,7 +241,7 @@ export function WishlistsScreen() {
           <Button type="button" onClick={() => void copyLink(shared.shareToken!)}><Copy />{localized("Copy link")}</Button>
           <Button type="button" variant="outline" asChild><a href={`https://wa.me/?text=${encodeURIComponent(`${shared.title}: ${shareUrl(shared.shareToken)}`)}`} target="_blank" rel="noopener noreferrer"><MessageCircle />WhatsApp</a></Button>
         </div>
-        <Button type="button" variant="ghost" disabled={busy} onClick={() => { if (window.confirm(localized("Turn off the share link? People with the link will no longer see the list."))) void send(`/api/wishlists/${shared.id}/share`, "DELETE", {}, localized("Sharing turned off.")); }}><Link2Off />{localized("Turn off sharing")}</Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={async () => { if (await confirm(localized("Turn off the share link? People with the link will no longer see the list."), localized("Turn off sharing"))) void send(`/api/wishlists/${shared.id}/share`, "DELETE", {}, localized("Sharing turned off.")); }}><Link2Off />{localized("Turn off sharing")}</Button>
       </div> : <Button type="button" disabled={busy} onClick={() => void send(`/api/wishlists/${shared.id}/share`, "POST", {}, localized("Share link created."))}><Link2 />{localized("Create link")}</Button>)}
     </DialogContent></Dialog>
   </section>;

@@ -272,7 +272,7 @@ class FamilyScreen extends StatelessWidget {
   static String _memberState(Map<String, dynamic> m) {
     final role =
         {
-          'owner': t('Sahip'),
+          'owner': t('Yönetici'),
           'member': t('Üye'),
           'viewer': t('İzleyici'),
         }[m['role']] ??
@@ -1614,7 +1614,7 @@ class _DeleteGroupDialogState extends State<_DeleteGroupDialog> {
           onPressed: ready ? () => Navigator.pop(context, true) : null,
           child: Text(
             t('Kalıcı olarak sil'),
-            style: TextStyle(color: ready ? expense : context.muted),
+            style: TextStyle(color: ready ? context.expense : context.muted),
           ),
         ),
       ],

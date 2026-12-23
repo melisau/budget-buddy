@@ -352,7 +352,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           onPressed: ready ? () => Navigator.pop(context, true) : null,
           child: Text(
             t('Kalıcı olarak sil'),
-            style: TextStyle(color: ready ? expense : context.muted),
+            style: TextStyle(color: ready ? context.expense : context.muted),
           ),
         ),
       ],
