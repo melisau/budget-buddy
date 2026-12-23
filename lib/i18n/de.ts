@@ -1174,4 +1174,10 @@ export const de: Record<string, string> = {
   "Account actions": "Kontoaktionen",
   "Archive “{account}”?": "„{account}“ archivieren?",
   "Its transactions are kept. The account is hidden from lists and forms; you can restore it any time.": "Die Transaktionen bleiben erhalten. Das Konto wird in Listen und Formularen ausgeblendet; du kannst es jederzeit wiederherstellen.",
+  "Money": "Geld",
+  "Planning": "Planung",
+  "App": "App",
+  "Change currency": "Währung ändern",
+  "DELETE": "LÖSCHEN",
+  "Type DELETE to confirm": "Zum Bestätigen LÖSCHEN eingeben",
 };

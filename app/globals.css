@@ -225,6 +225,7 @@
 .settings-page .settings-delete-row b, .settings-delete-row .settings-row-icon { color:var(--destructive); }
 .settings-delete-row .settings-row-icon { background:var(--c-s-fff0f1); }
 .settings-page .settings-signout { width:100%; height:44px; border:1px solid var(--input); border-radius:12px; box-shadow:none; background:transparent; }
+.settings-delete-word { display:grid; gap:8px; font-size:.8125rem; font-weight:600; }
 .settings-footer { margin:28px 0 0; text-align:center; color:var(--muted-foreground); font-size:.8125rem; }
 .settings-preferences-error { display:flex; align-items:center; gap:12px; color:var(--destructive); font-size:.8125rem; margin-top:12px; }
 .profile-editor { display:flex; flex-direction:column; gap:20px; }

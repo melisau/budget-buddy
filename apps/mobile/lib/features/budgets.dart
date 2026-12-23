@@ -368,7 +368,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
-                      color: left < 0 ? expense : context.ink,
+                      color: left < 0 ? context.expense : context.ink,
                     ),
                   ),
                   Padding(
@@ -494,7 +494,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   'All categories are within their limits',
                   'Alle Kategorien liegen im Limit',
                 ),
-          color: spent > limit ? expense : null,
+          color: spent > limit ? context.expense : null,
         ),
       ]),
       const Gap(),
@@ -557,7 +557,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
             child: Icon(
               _categoryIcons['${b['categoryName']}'] ?? Icons.category_outlined,
               size: 21,
-              color: status == 'exceeded' ? expense : context.accent,
+              color: status == 'exceeded' ? context.expense : context.accent,
             ),
           ),
           const SizedBox(width: 12),

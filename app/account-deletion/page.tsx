@@ -24,7 +24,7 @@ export default function AccountDeletionPage() {
       <ol>
         <li>BudgetBuddy&apos;ye giriş yap.</li>
         <li><strong>Ayarlar</strong> sayfasını aç.</li>
-        <li><strong>Hesabı sil</strong> → <strong>Kalıcı olarak sil</strong>&apos;e dokun.</li>
+        <li><strong>Hesabı sil</strong>&apos;e dokun, kutuya <strong>SİL</strong> yaz ve <strong>Kalıcı olarak sil</strong>&apos;e dokun.</li>
       </ol>
       <p>Hesabın ve verilerin anında silinir.</p>
 
@@ -59,7 +59,7 @@ export default function AccountDeletionPage() {
       <ol>
         <li>Sign in to BudgetBuddy.</li>
         <li>Open <strong>Settings</strong>.</li>
-        <li>Tap <strong>Delete account</strong> → <strong>Delete permanently</strong>.</li>
+        <li>Tap <strong>Delete account</strong>, type <strong>DELETE</strong> in the box and tap <strong>Delete permanently</strong>.</li>
       </ol>
       <p>Your account and data are deleted immediately.</p>
 

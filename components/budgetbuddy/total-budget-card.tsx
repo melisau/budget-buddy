@@ -6,6 +6,7 @@ import { toast } from "@/lib/toast";
 import { LanguageContext } from "@/components/providers/language-provider";
 import { AmountInput } from "@/components/ui/amount-input";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/use-confirm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { BudgetBar } from "@/components/budgetbuddy/budget-bar";
@@ -23,6 +24,7 @@ type Total = { available: boolean; limit: number | null; spent: number; income: 
  * budgets, with this month's total spending and income for context.
  */
 export function TotalBudgetCard({ month }: { month: string }) {
+  const [confirm, confirmDialog] = useConfirm();
   const { language } = useContext(LanguageContext);
   const tr = language === "tr";
   const version = useFinanceDataVersion();
@@ -62,7 +64,7 @@ export function TotalBudgetCard({ month }: { month: string }) {
     finally { setBusy(false); }
   };
   const remove = async () => {
-    if (!window.confirm(localized("Remove this month's overall budget? Category budgets stay."))) return;
+    if (!await confirm(localized("Remove this month's overall budget? Category budgets stay."), localized("Remove"))) return;
     setBusy(true);
     try {
       const response = await fetch("/api/budgets/total", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ month }) });
@@ -77,7 +79,7 @@ export function TotalBudgetCard({ month }: { month: string }) {
   const running = month === today.slice(0, 7);
   const left = (data.limit ?? 0) - data.spent;
 
-  return <article className="panel total-budget">
+  return <article className="panel total-budget">{confirmDialog}
     <div className="total-budget-head">
       <span className="total-budget-icon" aria-hidden="true"><Wallet /></span>
       <div className="min-w-0 flex-1">

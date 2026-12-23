@@ -7,6 +7,7 @@ import { AmountInput } from "@/components/ui/amount-input";
 import { FitText } from "@/components/budgetbuddy/fit-text";
 import { PaymentsOutlined, ReceiptLongOutlined, SubscriptionsOutlined } from "@/components/brand/material-icons";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/use-confirm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -57,6 +58,7 @@ function todayLocal() {
 }
 
 export function RecurringScreen() {
+  const [confirm, confirmDialog] = useConfirm();
   const { language } = useContext(LanguageContext);
   const tr = language === "tr";
   const [data, setData] = useState<Data | null>(null);
@@ -191,7 +193,7 @@ export function RecurringScreen() {
           <DropdownMenuItem onSelect={() => void send(`/api/recurring/${item.id}`, "PATCH", { active: !item.active }, item.active ? (localized("Paused.")) : (localized("Resumed.")))}>{item.active ? <Pause /> : <Play />}{item.active ? (localized("Pause")) : (localized("Resume"))}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => openEdit(item)}><Pencil />{localized("Edit")}</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => { if (window.confirm(localized("Delete this? Transactions it already created stay."))) void send(`/api/recurring/${item.id}`, "DELETE", undefined, localized("Deleted.")); }}><Trash2 />{localized("Delete")}</DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onSelect={async () => { if (await confirm(localized("Delete this? Transactions it already created stay."), localized("Delete"))) void send(`/api/recurring/${item.id}`, "DELETE", undefined, localized("Deleted.")); }}><Trash2 />{localized("Delete")}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </li>;
@@ -199,7 +201,7 @@ export function RecurringScreen() {
 
   const activeCount = (count: number) => fill(localized("{count} active"), { count });
 
-  return <section className="recurring-page">
+  return <section className="recurring-page">{confirmDialog}
     {/* Phones: the mobile app's three add tiles in place of the two buttons. */}
     <div className="recurring-tiles" role="group" aria-label={localized("Add")}>
       <button type="button" className="primary" disabled={!ready} aria-label={localized("Add subscription")} onClick={() => openNew(undefined, "subscription")}><SubscriptionsOutlined /><FitText>+ {localized("Subscription")}</FitText></button>

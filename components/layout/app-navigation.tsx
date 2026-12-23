@@ -11,7 +11,7 @@ import {NotificationBell} from "@/components/layout/notification-bell";
 import { SavingsJarIcon } from "@/components/budgetbuddy/savings-jar-icon";
 import { AddTransaction } from "@/components/budgetbuddy/shared";
 import { BILLING_ENABLED } from "@/lib/billing/launch";
-import { AddIcon, ArrowBack, AutoAwesomeFilled, AutoAwesomeOutlined, HomeFilled, HomeOutlined, MoreHoriz, ReceiptLongFilled, ReceiptLongOutlined } from "@/components/brand/material-icons";
+import { AccountBalanceOutlined, AddIcon, ArrowBack, AutoAwesomeFilled, AutoAwesomeOutlined, CardGiftcardOutlined, EventRepeat, Groups, HomeFilled, HomeOutlined, Insights, MoreHoriz, PieChartOutline, ReceiptLongFilled, ReceiptLongOutlined, SettingsOutlined, TrackChanges } from "@/components/brand/material-icons";
 
 export type AppView="dashboard"|"family"|"wishlists"|"transactions"|"recurring"|"budgets"|"accounts"|"goals"|"analytics"|"assistant"|"settings";
 type Navigate=(view:AppView|"landing")=>void;
@@ -55,6 +55,13 @@ export function AppSidebar({view,go,prefetch}:{view:AppView;go:Navigate;prefetch
 const MOBILE_TABS:AppView[]=["dashboard","transactions","assistant"];
 /** Page titles on phones, as the mobile app names them. */
 const MOBILE_TITLES:Partial<Record<AppView,string>>={budgets:"Budgets",goals:"Goals",analytics:"Analysis"};
+/** The More list, with the mobile app's headings, names and icons (more.dart). */
+const MORE_GROUPS=[
+ ["Money",[["accounts","Accounts",AccountBalanceOutlined],["recurring","Recurring",EventRepeat]]],
+ ["Planning",[["budgets","Budgets",PieChartOutline],["goals","Goals",TrackChanges],["analytics","Analysis",Insights]]],
+ ["Family",[["family","Family Group",Groups],["wishlists","Wishlists",CardGiftcardOutlined]]],
+ ["App",[["settings","Settings",SettingsOutlined]]],
+] as const;
 const OPEN_MORE_EVENT="budgetbuddy-open-more";
 
 export function AppHeader({view,quickAdd}:{view:AppView;quickAdd:ReactNode}){
@@ -79,13 +86,12 @@ export function MobileNavigation({view,go,prefetch}:{view:AppView;go:Navigate;pr
  const [moreOpen,setMoreOpen]=useState(false);
  // Material icons, as in the mobile app: outlined, and filled on the open page.
  const items=[["dashboard","Home",HomeOutlined,HomeFilled],["transactions","Transactions",ReceiptLongOutlined,ReceiptLongFilled],["add","Add",AddIcon,AddIcon],["assistant","AI Assistant",AutoAwesomeOutlined,AutoAwesomeFilled]] as const;
- const moreItems=APP_NAVIGATION.filter(([id])=>!MOBILE_TABS.includes(id));
  useEffect(()=>{
   const open=()=>setMoreOpen(true);
   window.addEventListener(OPEN_MORE_EVENT,open);
   return ()=>window.removeEventListener(OPEN_MORE_EVENT,open);
  },[]);
- const moreActive=moreItems.some(([id])=>id===navId(view));
+ const moreActive=!MOBILE_TABS.includes(view);
  const navigate=(destination:AppView)=>{
   setMoreOpen(false);
   go(destination);
@@ -96,7 +102,7 @@ export function MobileNavigation({view,go,prefetch}:{view:AppView;go:Navigate;pr
   <SheetTrigger asChild><button type="button" className={moreActive?"active":""} aria-expanded={moreOpen}><MoreHoriz aria-hidden="true"/>{t("More")}</button></SheetTrigger>
   <SheetContent side="bottom" className="mobile-more-sheet" showCloseButton={false}>
    <SheetHeader><SheetTitle>{t("More")}</SheetTitle><SheetDescription>{t("Manage your money with confidence.")}</SheetDescription></SheetHeader>
-   <div className="mobile-more-list">{moreItems.map(([id,label,Icon])=><button type="button" className={view===id?"active":""} aria-current={view===id?"page":undefined} onClick={()=>navigate(id)} onPointerEnter={()=>prefetch?.(id)} onFocus={()=>prefetch?.(id)} key={id}><Icon aria-hidden="true"/><span>{t(label)}</span><ChevronRight aria-hidden="true"/></button>)}</div>
+   <div className="mobile-more-list">{MORE_GROUPS.map(([title,items])=><section key={title} aria-label={t(title)}><h3>{t(title)}</h3><div>{items.map(([id,label,Icon])=><button type="button" className={view===id?"active":""} aria-current={view===id?"page":undefined} onClick={()=>navigate(id)} onPointerEnter={()=>prefetch?.(id)} onFocus={()=>prefetch?.(id)} key={id}><Icon aria-hidden="true"/><span>{t(label)}</span><ChevronRight aria-hidden="true"/></button>)}</div></section>)}</div>
    <SheetClose asChild><button type="button" className="mobile-more-close">{t("Close")}</button></SheetClose>
   </SheetContent>
  </Sheet></nav>;

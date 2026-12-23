@@ -166,7 +166,7 @@ class ProgressCard extends StatelessWidget {
               value: value.clamp(0, 1),
               minHeight: 8,
               borderRadius: BorderRadius.circular(8),
-              color: value >= 1 ? expense : brand,
+              color: value >= 1 ? context.expense : context.accent,
               backgroundColor: context.soft,
             ),
           ),
