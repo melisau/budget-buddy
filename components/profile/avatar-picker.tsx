@@ -4,7 +4,8 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Camera, Check } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { ProfileAvatar } from "./profile-avatar";
-import { avatarIcons, type AvatarIcon, type ProfileAvatarData } from "@/lib/profile/avatar";
+import { firstAvatarIcons, type AvatarIcon, type ProfileAvatarData } from "@/lib/profile/avatar";
+import { avatarIconLabels } from "@/lib/profile/avatar-icons";
 import { notifyFinanceDataChanged } from "@/lib/finance/data-events";
 import { LanguageContext } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
@@ -28,11 +29,11 @@ async function preparePhoto(file: File) {
 }
 
 export function useOwnAvatar() {
-  const [avatar, setAvatar] = useState<ProfileAvatarData | null>(null);
+  const [avatar, setAvatar] = useState<ProfileAvatarData & { icons?: AvatarIcon[] } | null>(null);
   const reload = useCallback(async () => {
     try {
       const response = await fetch("/api/account/avatar", { cache: "no-store" });
-      if (response.ok) setAvatar(await response.json() as ProfileAvatarData);
+      if (response.ok) setAvatar(await response.json() as ProfileAvatarData & { icons?: AvatarIcon[] });
     } catch { /* Keep initials when the profile picture is unavailable. */ }
   }, []);
   useEffect(() => {
@@ -44,12 +45,10 @@ export function useOwnAvatar() {
 }
 
 export function AvatarPicker({ name }: { name: string }) {
-  const { language } = useContext(LanguageContext);
-  const tr = language === "tr";
+  useContext(LanguageContext); // re-render when the language changes
   const avatar = useOwnAvatar();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const labels = tr ? ["Baş harfler", "Kedi", "Köpek", "Çiçek", "Güneş", "Dağ"] : ["Initials", "Cat", "Dog", "Flower", "Sun", "Mountain"];
 
   async function save(selection: AvatarIcon | File) {
     setBusy(true);
@@ -69,7 +68,7 @@ export function AvatarPicker({ name }: { name: string }) {
   return <div className="avatar-picker" aria-busy={busy}>
     <div className="avatar-picker-preview"><ProfileAvatar name={name} avatar={avatar} /><div><b>{localized("Your profile picture")}</b><p>{localized("Upload a photo or choose an icon.")}</p><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}><Camera data-icon="inline-start" />{localized("Upload photo")}</Button></div></div>
     <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={localized("Profile photo")} disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void save(file); }} />
-    <div className="avatar-icon-options" role="group" aria-label={localized("Default profile icons")}>{avatarIcons.map((icon, index) => <button type="button" key={icon} disabled={busy} aria-label={labels[index]} aria-pressed={avatar?.icon === icon && !avatar.url} onClick={() => void save(icon)}><ProfileAvatar name={name} avatar={{ icon, url: null }} />{avatar?.icon === icon && !avatar.url && <Check className="avatar-selected-check" aria-hidden="true" />}</button>)}</div>
+    <div className="avatar-icon-options" role="group" aria-label={localized("Default profile icons")}>{(avatar?.icons ?? firstAvatarIcons).map((icon) => <button type="button" key={icon} disabled={busy} aria-label={localized(avatarIconLabels[icon])} title={localized(avatarIconLabels[icon])} aria-pressed={avatar?.icon === icon && !avatar.url} onClick={() => void save(icon)}><ProfileAvatar name={name} avatar={{ icon, url: null }} />{avatar?.icon === icon && !avatar.url && <Check className="avatar-selected-check" aria-hidden="true" />}</button>)}</div>
     {busy && <small role="status">{localized("Saving…")}</small>}
   </div>;
 }

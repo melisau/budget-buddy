@@ -40,7 +40,11 @@ class BrandBadge extends StatelessWidget {
     if (fill != null || stroke != null) {
       return CustomPaint(
         size: Size.square(size),
-        painter: _MarkPainter(fill ?? stroke!, brand.color, stroke != null),
+        painter: SvgPathPainter(
+          fill ?? stroke!,
+          brand.color,
+          outline: stroke != null,
+        ),
       );
     }
     return Container(
@@ -62,8 +66,9 @@ class BrandBadge extends StatelessWidget {
   }
 }
 
-class _MarkPainter extends CustomPainter {
-  const _MarkPainter(this.data, this.color, this.outline);
+/// Draws the `d` of a 24 by 24 SVG path.
+class SvgPathPainter extends CustomPainter {
+  const SvgPathPainter(this.data, this.color, {this.outline = false});
 
   final String data;
   final Color color;
@@ -85,7 +90,7 @@ class _MarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MarkPainter old) =>
+  bool shouldRepaint(SvgPathPainter old) =>
       old.data != data || old.color != color;
 }
 

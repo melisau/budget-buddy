@@ -231,7 +231,7 @@
 .profile-editor > label { display:flex; flex-direction:column; gap:8px; font-size:.8125rem; font-weight:600; }
 .profile-avatar { display:inline-grid; place-items:center; overflow:hidden; flex:none; width:44px; height:44px; border-radius:50%; background:color-mix(in srgb, #4258d5 15%, transparent); color:var(--primary); font-weight:800; font-size:.875rem; }
 .profile-avatar img { width:100%; height:100%; object-fit:cover; }
-.profile-avatar svg { width:50%; height:50%; }
+.profile-avatar svg { width:58%; height:58%; }
 .settings-profile-summary .settings-avatar { width:64px; height:64px; font-size:1.375rem; }
 .family-page .family-member-row > .profile-avatar { width:42px; height:42px; }
 .avatar-picker { display:flex; flex-direction:column; gap:16px; padding-bottom:20px; border-bottom:1px solid var(--border); }
@@ -239,8 +239,9 @@
 .avatar-picker-preview > .profile-avatar { width:72px; height:72px; font-size:1.5rem; }
 .avatar-picker-preview b { font-size:.875rem; }
 .avatar-picker-preview p { margin:4px 0 12px; color:var(--muted-foreground); font-size:.8125rem; }
-.avatar-icon-options { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:8px; }
-.avatar-icon-options button { position:relative; display:grid; place-items:center; border:1px solid transparent; border-radius:12px; padding:8px; background:transparent; min-width:0; }
+.avatar-icon-options { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:4px; }
+.avatar-icon-options button { position:relative; display:grid; place-items:center; border:1px solid transparent; border-radius:12px; padding:6px 0; background:transparent; min-width:0; min-height:48px; }
+.avatar-icon-options button:hover { background:var(--secondary); }
 .avatar-icon-options button[aria-pressed=true] { border-color:var(--primary); background:var(--secondary); }
 .avatar-icon-options .profile-avatar { width:36px; height:36px; }
 .avatar-icon-options .avatar-selected-check { position:absolute; bottom:0; right:0; width:15px; height:15px; padding:2px; border-radius:50%; background:var(--primary); color:white; }

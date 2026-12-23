@@ -23,6 +23,6 @@ mobilde de yapıldıysa satırı güncelle, yapılmadıysa farkı ve Linear kayd
 | İşlemler filtreleri: tür, hesap, kategori, başlangıç ve bitiş tarihi | Var | Var | Web tam listeyi tarayıcıda süzer; mobil `GET /api/transactions?limit=…&type=&account=&category=&from=&to=` kullanır. Bu alanları bilmeyen eski sunucu onları yok sayar, bu yüzden önce web yayına alınır |
 | Gelir ve gider okları: gelir ↙ (hesaba giren), gider ↗ (hesaptan çıkan) | Var | Var | Analiz'deki değişim yüzdesinin oku yön gösterir, bu kuralın dışında |
 | AI Asistan: ilk soru öncesi örnek sorular | Var (telefon genişliğinde) | Var | Konuşma geçmişi yalnızca webde |
-| Profil simgesi: aynı simgeler (kedi, köpek, çiçek, güneş, dağ), marka renginde zemin, ad ve soyadın baş harfleri | Var | Var | Material Icons'ta köpek olmadığı için köpek, iki tarafta da Material Design Icons'ın "dog" çizimiyle aynı yoldan çiziliyor |
+| Profil simgesi: baş harfler ve aynı 23 simge, marka renginde zemin | Var | Var | İki taraf da aynı çizimleri kullanır (`lib/profile/avatar-icons.ts`, `apps/mobile/lib/features/avatar_icons.dart`; test eşit olduklarını denetler). İlk altı dışındakiler `0041` migration'ı uygulanınca görünür |
 
 MB-43, MB-44, MB-45 ve MB-47 satırları o PR'lar birleşince geçerli olur. Yeni bir fark bulduğunda en alta ekle. Fark kapandığında satırı silme, iki tarafı "Var" yap.

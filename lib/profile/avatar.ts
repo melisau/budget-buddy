@@ -1,5 +1,9 @@
-export const avatarIcons = ["initials", "cat", "dog", "flower", "sun", "mountain"] as const;
-export type AvatarIcon = typeof avatarIcons[number];
+import { avatarIconLabels } from "@/lib/profile/avatar-icons";
+
+export type AvatarIcon = keyof typeof avatarIconLabels;
+export const avatarIcons = Object.keys(avatarIconLabels) as AvatarIcon[];
+/** What every database accepts, also before migration 0041. */
+export const firstAvatarIcons: AvatarIcon[] = ["initials", "cat", "dog", "flower", "sun", "mountain"];
 export type ProfileAvatarData = { icon: AvatarIcon; url: string | null };
 export function isAvatarIcon(value: unknown): value is AvatarIcon {
   return typeof value === "string" && avatarIcons.includes(value as AvatarIcon);
