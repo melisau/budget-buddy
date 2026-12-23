@@ -20,6 +20,7 @@ mobilde de yapıldıysa satırı güncelle, yapılmadıysa farkı ve Linear kayd
 | Aile Grubu: grup kartı (üyeler, Üye davet et, Grubu yönet), sonra ortak alışveriş listesi. Grup oluşturma, silme, ayrılma ve devir "Grubu yönet" altında | Var (telefon genişliğinde) | Var | Yüzen düğme webde "Aile işlemi ekle", mobilde "Ürün ekle"; izleyicide düğme yok. Webde ayrıca aile bakiyesi, harcamalar ve etkinlik kartları var |
 | Düzenli Ödemeler: + Abonelik / + Fatura / kira / + Gelir kutuları | Var (telefon genişliğinde) | Var | "Nasıl çalışır?" yalnızca webde |
 | İşlemler: her işlem ayrı kartta, yuvarlak ok simgesi | Var (telefon genişliğinde) | Var | Liste gün başlıklarıyla bölünür, alt satır "Kategori · hesap". CSV araçları yalnızca webde |
+| AI Asistan: başlamış sohbette "Yeni konuşma", yanıt uygulama dilinde (Almanca dahil) | Var | Var | Eski konuşmaların listesi yalnızca webde |
 | Diğer menüsü: Para, Plan, Aile ve Uygulama başlıkları, aynı adlar ve Material simgeler | Var (telefon genişliğinde) | Var | Kategori Kuralları webde İşlemler'in araçlarında, Gelir Planı Hedefler'de, Bildirimler zilde |
 | Silme, gruptan ayrılma ve benzeri adımlar uygulamanın kendi penceresinde sorulur; hesap silmek için SİL yazılır | Var | Var | Webde `useConfirm` (`components/ui/use-confirm.tsx`) |
 | Hesaplar: koyu toplam bakiye kartı, her hesapta türüne göre simge, sağda kalın bakiye, "⋮" menüsünde Para ekle, Bakiyeyi düzelt, Düzenle, Arşivle (onayla) | Var | Var | Bilgisayarda Para ekle ve Bakiyeyi düzelt kartın üstünde de durur |

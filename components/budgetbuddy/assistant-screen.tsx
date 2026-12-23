@@ -209,6 +209,8 @@ export function AssistantScreen() {
     </aside>
     <section className={fresh ? "fresh" : ""}>
       <header><i><Sparkles /></i><span><h2>{t("Ask BudgetBuddy")}</h2><p>{t("Your personal finance explainer")}</p></span></header>
+      {/* Phones hide the side list, so a started chat gets its own way to begin again, as in the mobile app. */}
+      {!fresh && <button type="button" className="assistant-new" disabled={isSending} onClick={startConversation}><Plus />{t("New conversation")}</button>}
       {/* Phones, before the first question: the mobile app's start screen with example questions. */}
       {fresh && <div className="assistant-intro">
         <i aria-hidden="true"><AutoAwesomeFilled /></i>

@@ -35,7 +35,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { RequiredMark } from "@/components/ui/required-mark";
 import { FamilyUpcoming } from "@/components/budgetbuddy/family-upcoming";
 import { AddIcon, Groups, PersonAdd, PersonOutline } from "@/components/brand/material-icons";
-import { localized, fill } from "@/lib/i18n/localized";
+import { localized, localeOf, fill } from "@/lib/i18n/localized";
 
 type FamilyMember = { avatar?: ProfileAvatarData | null; id: string; userId: string | null; name: string; email: string | null; role: "owner" | "member" | "viewer"; invitationStatus: "pending" | "accepted" | "declined" };
 
@@ -53,7 +53,7 @@ export function FamilyScreen() {
   const [createOpen, setCreateOpen] = useState(false);
 
   const [manageOpen, setManageOpen] = useState(false);
-  useContext(LanguageContext); // re-render when the language changes
+  const { language } = useContext(LanguageContext);
 
 
 
@@ -163,7 +163,7 @@ export function FamilyScreen() {
 
     {invitations.length > 0 && <div className="panel family-invites"><b>{localized("Pending family invitations")}</b>{invitations.map((invite) => <div key={invite.id}><span>{invite.groupName} · {roleLabel(invite.role)}</span><Button size="sm" onClick={() => void respond(invite, true)}>{localized("Accept")}</Button><Button size="sm" variant="outline" onClick={() => void respond(invite, false)}>{localized("Decline")}</Button></div>)}</div>}
 
-    <div className="family-banner"><div><span><Users /></span><div><small>{localized("TOTAL FAMILY BALANCE")}</small><strong>{money(income - expenses)}</strong><p>{accepted.length} {localized("members")}</p>{otherCurrencies > 0 && <p>{fill(localized("{otherCurrencies} in another currency, not counted"), { otherCurrencies })}</p>}</div></div><div><b>{money(income)}<small>{localized("Total income")}</small></b><b>{money(expenses)}<small>{localized("Total expenses")}</small></b><b>{income ? `${Math.max(0, (income - expenses) / income * 100).toFixed(1)}%` : "—"}<small>{localized("Savings rate")}</small></b></div></div>
+    <div className="family-banner"><div><span><Users /></span><div><small>{localized("TOTAL FAMILY BALANCE")}</small><strong>{money(income - expenses)}</strong><p>{accepted.length} {localized("members")}</p>{otherCurrencies > 0 && <p>{fill(localized("{otherCurrencies} in another currency, not counted"), { otherCurrencies })}</p>}</div></div><div><b>{money(income)}<small>{localized("Total income")}</small></b><b>{money(expenses)}<small>{localized("Total expenses")}</small></b><b>{income ? new Intl.NumberFormat(localeOf(language), { style: "percent", maximumFractionDigits: 0 }).format(Math.max(0, (income - expenses) / income)) : "—"}<small>{localized("Savings rate")}</small></b></div></div>
 
     <FamilyCollaboration key={group.id} groupId={group.id} role={group.role} members={group.members} />
 

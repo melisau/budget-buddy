@@ -71,6 +71,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     ),
   ];
 
+  void _startOver() => setState(() {
+    _messages.clear();
+    _conversationId = null;
+    _input.clear();
+  });
+
   Future<void> _send([String? example]) async {
     final question = (example ?? _input.text).trim();
     if (question.length < 2 || _busy) return;
@@ -83,7 +89,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     try {
       final result = await ref.read(apiProvider).post('assistant', {
         'question': question,
-        'language': I18n.language.value == 'tr' ? 'tr' : 'en',
+        'language': I18n.language.value,
         'conversationId': ?_conversationId,
       });
       final session = result['session'] as Map<String, dynamic>?;
@@ -104,7 +110,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(t('AI Asistan'))),
+    appBar: AppBar(
+      title: Text(t('AI Asistan')),
+      actions: [
+        if (_messages.isNotEmpty)
+          TextButton.icon(
+            onPressed: _busy ? null : _startOver,
+            icon: const Icon(Icons.add),
+            label: Text(
+              tx('Yeni konuşma', 'New conversation', 'Neues Gespräch'),
+            ),
+          ),
+      ],
+    ),
     body: Column(
       children: [
         Expanded(
