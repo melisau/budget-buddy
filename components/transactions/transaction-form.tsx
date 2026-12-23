@@ -204,7 +204,7 @@ export function TransactionForm({ transaction, onSuccess, familyGroupId, initial
             aria-pressed={type === value}
             className={`${value} ${type === value ? "active" : ""}`}
             key={value}
-            onClick={() => { setType(value); fillTitle(""); setCategory(""); setPickedByRule(false); form.setValue("type", value, { shouldValidate: true }); form.setValue("category", "", { shouldValidate: true }); applyRuleAfterTypeChange(value); }}
+            onClick={() => { setType(value); fillTitle(""); setCategory(""); setPickedByRule(false); form.setValue("type", value, { shouldValidate: true }); form.setValue("category", "", { shouldValidate: false }); form.clearErrors("category"); applyRuleAfterTypeChange(value); }}
             type="button"
           >
             <i>{value === "expense" ? <Minus /> : <Plus />}</i>

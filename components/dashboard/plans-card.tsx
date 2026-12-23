@@ -3,8 +3,10 @@
 import { useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "@/lib/finance/currency";
+import { localeOf } from "@/lib/i18n/localized";
 import { useFinanceDataVersion } from "@/lib/finance/data-events";
 import type { Currency } from "@/types/finance";
 
@@ -55,6 +57,7 @@ export function PlansCard({ month }: { month: string }) {
 
   const choose = (next: Tab) => { setTab(next); try { window.localStorage.setItem(TAB_KEY, next); } catch { /* ignore */ } };
   const money = (value: number, currency: Currency) => formatCurrency(value, currency, language);
+  const share = (value: number) => new Intl.NumberFormat(localeOf(language), { style: "percent", maximumFractionDigits: 0 }).format(value / 100);
   const loaded = tab === "budgets" ? budgets : goals;
 
   return <article className="panel dashboard-plans">
@@ -64,14 +67,14 @@ export function PlansCard({ month }: { month: string }) {
         {(["budgets", "goals"] as const).map((id) => <button type="button" role="tab" key={id} aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => choose(id)}>{id === "budgets" ? (t("Budgets")) : (t("Goals"))}</button>)}
       </div>
     </div>
-    {failed ? <p className="empty-state">{t("Unable to load.")}</p>
-      : !loaded ? <p className="empty-state" role="status">{t("Loading…")}</p>
+    {failed ? <p className="plans-note">{t("Unable to load.")}</p>
+      : !loaded ? <p className="plans-note" role="status">{t("Loading…")}</p>
       : tab === "budgets" ? (budgets!.items.length
         ? budgets!.items.slice(0, 4).map((budget) => <div className="plans-row" key={budget.id}><div><b>{t(budget.categoryName)}</b><span>{money(budget.spent, budgets!.currency)} / {money(budget.limit, budgets!.currency)}</span></div><Progress value={Math.min(100, budget.usage)} className={budget.status} /></div>)
-        : <p className="empty-state">{t("No budgets this month.")} <Link href="/budgets">{t("Create a budget")}</Link></p>)
+        : <div className="plans-empty"><p>{t("No budgets this month.")}</p><Button asChild variant="outline"><Link href="/budgets">{t("Create a budget")}</Link></Button></div>)
       : (goals!.items.length
-        ? goals!.items.slice(0, 4).map((goal) => { const percent = goal.target_amount > 0 ? Math.min(100, Math.round((Number(goal.current_amount) / Number(goal.target_amount)) * 100)) : 0; return <div className="plans-row" key={goal.id}><div><b>{goal.name}</b><span>{money(Number(goal.current_amount), goals!.currency)} / {money(Number(goal.target_amount), goals!.currency)} · %{percent}</span></div><Progress value={percent} /></div>; })
-        : <p className="empty-state">{t("No goals yet.")} <Link href="/goals">{t("Create a goal")}</Link></p>)}
-    {loaded && <Link className="plans-more" href={tab === "budgets" ? "/budgets" : "/goals"}>{t("View all")}</Link>}
+        ? goals!.items.slice(0, 4).map((goal) => { const percent = goal.target_amount > 0 ? Math.min(100, Math.round((Number(goal.current_amount) / Number(goal.target_amount)) * 100)) : 0; return <div className="plans-row" key={goal.id}><div><b>{goal.name}</b><span>{money(Number(goal.current_amount), goals!.currency)} / {money(Number(goal.target_amount), goals!.currency)} · {share(percent)}</span></div><Progress value={percent} /></div>; })
+        : <div className="plans-empty"><p>{t("No goals yet.")}</p><Button asChild variant="outline"><Link href="/goals">{t("Create a goal")}</Link></Button></div>)}
+    {Boolean(loaded?.items.length) && <Link className="plans-more" href={tab === "budgets" ? "/budgets" : "/goals"}>{t("View all")}</Link>}
   </article>;
 }

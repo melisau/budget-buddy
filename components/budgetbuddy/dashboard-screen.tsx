@@ -138,6 +138,7 @@ export function DashboardScreen({ go }: { go: Navigate }) {
   const pickMonth = (next: string) => { setLoading(true); setView({ ...view, month: next }); };
   // Like the app: no rate while there is no income to save from.
   const savedShare = (data?.summary.income ?? 0) > 0 ? new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format((data?.summary.savingsRate ?? 0) / 100) : "—";
+  const recentDate = (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
   const expenseTotal = data?.summary.expenses ?? 0;
 
   const viewControls = <DashboardViewControls view={{ ...view, currency: shownCurrency }} onChange={(next) => { if (next.month !== month || next.scope !== scope || next.accountId !== accountId || next.currency !== shownCurrency) { setLoading(true); setView(next); } }} filters={data?.filters} months={months} />;
@@ -180,7 +181,7 @@ export function DashboardScreen({ go }: { go: Navigate }) {
 
         <Stat name={t("Monthly expenses")} value={money(data?.summary.expenses ?? 0)} icon={<ArrowUpRight />} />
 
-        <Stat name={t("Savings rate")} value={`${(data?.summary.savingsRate ?? 0).toFixed(1)}%`} icon={<SavingsJarIcon />} />
+        <Stat name={t("Savings rate")} value={savedShare} icon={<SavingsJarIcon />} />
 
       </div>
 
@@ -190,7 +191,7 @@ export function DashboardScreen({ go }: { go: Navigate }) {
 
         <article className="panel dashboard-categories"><div className="panel-head"><div><h3><span className="desktop-text">{t("Spending by category")}</span><span className="mobile-text">{t("Where it went this month")}</span></h3><p><span className="desktop-text">{monthLabel}</span><span className="mobile-text">{t("Top spending categories")}</span></p></div></div><div className="live-list">{data?.categories.length ? data.categories.map((item, index) => <div key={item.name}><i style={{ background: ["#5267df", "#249779", "#f18470", "#d7a33c"][index % 4] }} />{t(item.name)}<span className="category-share" aria-hidden="true"><span style={{ width: `${expenseTotal > 0 ? Math.min(100, (item.value / expenseTotal) * 100) : 0}%` }} /></span><b>{money(item.value)}</b></div>) : <p>{t("No expenses this month.")}</p>}</div></article>
 
-        <article className="panel dashboard-recent"><div className="panel-head"><div><h3>{t("Recent transactions")}</h3><p>{monthLabel}</p></div><button type="button" onClick={() => go("transactions")}>{t("View all")}</button></div><div className="live-list">{data?.recent.length ? data.recent.map((item) => { const category = Array.isArray(item.category) ? item.category[0] : item.category; return <div key={item.id}><i className={`tx-icon ${item.type}`} aria-hidden="true">{item.type === "income" ? <SouthWest /> : <NorthEast />}</i><span><b>{transferTitle(item.title, language)}</b><small>{t(category?.name ?? "Uncategorized")} · {item.transaction_date}</small></span><b className={item.type === "income" ? "pos" : "neg"}>{item.type === "income" ? "+" : "−"}{money(item.amount)}</b></div>; }) : <p>{t("No transactions match these filters.")}</p>}</div></article>
+        <article className="panel dashboard-recent"><div className="panel-head"><div><h3>{t("Recent transactions")}</h3><p>{monthLabel}</p></div><button type="button" onClick={() => go("transactions")}>{t("View all")}</button></div><div className="live-list">{data?.recent.length ? data.recent.map((item) => { const category = Array.isArray(item.category) ? item.category[0] : item.category; return <div key={item.id}><i className={`tx-icon ${item.type}`} aria-hidden="true">{item.type === "income" ? <SouthWest /> : <NorthEast />}</i><span><b>{transferTitle(item.title, language)}</b><small>{t(category?.name ?? "Uncategorized")} · {recentDate(item.transaction_date)}</small></span><b className={item.type === "income" ? "pos" : "neg"}>{item.type === "income" ? "+" : "−"}{money(item.amount)}</b></div>; }) : <p>{t("No transactions match these filters.")}</p>}</div></article>
 
       </div>
 
