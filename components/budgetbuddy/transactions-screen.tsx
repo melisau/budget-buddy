@@ -25,7 +25,7 @@ import { formatCurrency } from "@/lib/finance/currency";
 import { dayHeading } from "@/lib/finance/day-heading";
 import { todayInIstanbul } from "@/lib/notifications/rules";
 import { CategoryRulesDialog } from "@/components/budgetbuddy/category-rules-dialog";
-import { parseTransactionCsv, type CsvParseResult } from "@/lib/finance/csv-import";
+import { parseTransactionCsv, skippedRows, type CsvParseResult } from "@/lib/finance/csv-import";
 import { localeOf, localized, fill } from "@/lib/i18n/localized";
 
 type TransactionData = {
@@ -237,6 +237,7 @@ function CsvImport({ open, onOpenChange }: { open: boolean; onOpenChange: (open:
   const [isImporting, setIsImporting] = useState(false);
   const mappingRows = language === "tr"
     ? ["Tarih → İşlem tarihi", "Açıklama → Satıcı / Açıklama", "Tutar → İşlem tutarı", "Tür → Gider / Gelir", "Kategori → Kategori", "Hesap → Hesap adı"]
+    : language === "de" ? ["Datum → Transaktionsdatum", "Beschreibung → Händler / Beschreibung", "Betrag → Transaktionsbetrag", "Typ → Ausgabe / Einnahme", "Kategorie → Kategorie", "Konto → Kontoname"]
     : ["Date → Transaction Date", "Description → Merchant / Description", "Amount → Transaction Amount", "Type → Debit / Credit", "Category → Category", "Account → Account Name"];
 
   async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -262,14 +263,12 @@ function CsvImport({ open, onOpenChange }: { open: boolean; onOpenChange: (open:
     }
   }
 
-  function resetDialog(open: boolean) {
-    if (!open) {
-      setStep(1);
-      setFileName(undefined);
-      setParseResult(undefined);
-      setFileError(undefined);
-      if (fileInput.current) fileInput.current.value = "";
-    }
+  function chooseAgain() {
+    setStep(1);
+    setFileName(undefined);
+    setParseResult(undefined);
+    setFileError(undefined);
+    if (fileInput.current) fileInput.current.value = "";
   }
 
   async function saveImport() {
@@ -284,12 +283,27 @@ function CsvImport({ open, onOpenChange }: { open: boolean; onOpenChange: (open:
     } catch (error) { setFileError(apiErrorText(error instanceof Error && error.message ? error.message : "Unable to import CSV.")); } finally { setIsImporting(false); }
   }
 
-  return <Dialog open={open} onOpenChange={(nextOpen) => { resetDialog(nextOpen); onOpenChange(nextOpen); }}>
+  const ready = parseResult?.transactions.length ?? 0;
+  const skipped = skippedRows(parseResult?.issues ?? []);
+
+  return <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) chooseAgain(); onOpenChange(nextOpen); }}>
     <DialogContent><DialogHeader><DialogTitle>{t("Import transactions")}</DialogTitle><DialogDescription>{t("Nothing is added until you review and approve it.")}</DialogDescription></DialogHeader>
       <div className="steps">{["Upload", "Map columns", "Review"].map((label, index) => <span className={step > index ? "on" : ""} key={label}><b>{step > index + 1 ? <Check /> : index + 1}</b>{t(label)}</span>)}</div>
       {step === 1 && <div className="drop"><Upload /><h3>{t("Drop your CSV here")}</h3><p>{t("date, description and amount required")}</p><Input ref={fileInput} type="file" accept=".csv,text/csv" onChange={handleFileChange} aria-label={t("Choose CSV")} />{fileError && <p role="alert" className="text-destructive">{fileError}</p>}</div>}
-      {step === 2 && parseResult && <div className="mapping"><div className="flex items-center gap-2"><FileSpreadsheet /><p>{fileName} · {parseResult.delimiter === ";" ? "semicolon" : "comma"} separated</p></div>{mappingRows.map((row) => <p key={row}>{row}<Check /></p>)}<Button onClick={() => setStep(3)}>{t("Continue to review")}</Button></div>}
-      {step === 3 && parseResult && <div className="review"><Check /><h3>{parseResult.transactions.length} {t("rows ready")}</h3><p>{parseResult.issues.length ? `${parseResult.issues.length} ${t("rows need attention before import.")}` : t("All rows passed validation.")}</p>{parseResult.issues.length ? <p className="text-destructive">{t("Fix invalid rows in the CSV and upload it again.")} {`${t("Row")} ${parseResult.issues[0].rowNumber}: ${apiErrorText(parseResult.issues[0].message)}`}</p> : <Button disabled={isImporting} onClick={() => void saveImport()}>{isImporting ? (t("Importing…")) : (language === "tr" ? "İşlemleri aktar" : localized("Import transactions"))}</Button>}{fileError && <p className="text-destructive" role="alert">{fileError}</p>}</div>}
+      {step === 2 && parseResult && <div className="mapping"><div className="flex items-center gap-2"><FileSpreadsheet /><p>{fileName} · {parseResult.delimiter === ";" ? t("Separated by semicolons") : t("Separated by commas")}</p></div>{mappingRows.map((row) => <p key={row}>{row}<Check /></p>)}<Button onClick={() => setStep(3)}>{t("Continue to review")}</Button></div>}
+      {step === 3 && parseResult && <div className="review">
+        {ready > 0 && <Check />}
+        <h3>{ready} {t("rows ready")}</h3>
+        {/* One bad row does not hold back the others: it is listed here and left out. */}
+        {skipped.length === 0 ? <p>{t("All rows passed validation.")}</p> : <>
+          <p>{fill(t("{count} rows cannot be read and will be skipped:"), { count: skipped.length })}</p>
+          <ul className="csv-skipped" tabIndex={0} aria-label={t("Skipped rows")}>{skipped.map(({ rowNumber, messages }) => <li key={rowNumber}><b>{t("Row")} {rowNumber}</b>{messages.map((message) => apiErrorText(message)).join(" ")}</li>)}</ul>
+          <p>{ready > 0 ? t("You can fix these rows and upload the same file again. Rows that are already added are not added twice.") : t("Fix the rows in the file and upload it again.")}</p>
+        </>}
+        {ready > 0 && <Button disabled={isImporting} onClick={() => void saveImport()}>{isImporting ? t("Importing…") : skipped.length ? fill(t("Import {ready}, skip {skipped}"), { ready, skipped: skipped.length }) : (language === "tr" ? "İşlemleri aktar" : localized("Import transactions"))}</Button>}
+        {skipped.length > 0 && <Button variant="outline" disabled={isImporting} onClick={chooseAgain}>{t("Choose another file")}</Button>}
+        {fileError && <p className="text-destructive" role="alert">{fileError}</p>}
+      </div>}
     </DialogContent>
   </Dialog>;
 }

@@ -350,7 +350,6 @@ body {
   }
   .mobile-header-brand b { color:var(--c-t-5267df); }
   .mobile-header-brand img { width:30px; height:30px; border-radius:8px; }
-  .work > header > .language-select { flex:0 0 66px; margin-right:0; }
 }
 
 /* Language selector:size to its content so "TR"/"EN" is never clipped.
