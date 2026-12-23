@@ -22,7 +22,7 @@ ChartWindow fullWindow(int count) => (from: -0.5, to: max(count, 1) - 0.5);
 
 ChartWindow _placed(double from, double size, int count) {
   final full = fullWindow(count);
-  final start = from.clamp(full.from, max(full.from, full.to - size));
+  final start = min(max(from, full.from), max(full.from, full.to - size));
   return (from: start, to: start + size);
 }
 
@@ -69,8 +69,8 @@ int indexAt(ChartWindow window, int count, double ratio) =>
 
 /// The first and last point inside the window.
 ({int first, int last}) visibleRange(ChartWindow window, int count) {
-  final last = window.to.floor().clamp(0, max(count - 1, 0));
-  return (first: window.from.ceil().clamp(0, last), last: last);
+  final last = min(max(window.to.floor(), 0), max(count - 1, 0));
+  return (first: min(max(window.from.ceil(), 0), last), last: last);
 }
 
 bool isZoomed(ChartWindow window, int count) =>
