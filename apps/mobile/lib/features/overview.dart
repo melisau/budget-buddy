@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'app_version.dart';
 import 'chart_scale.dart';
+import 'chart_zoom.dart';
 import 'common.dart';
 import 'data.dart';
 import 'plan_math.dart';
@@ -321,15 +322,16 @@ class _FlowSectionState extends State<_FlowSection> {
   Widget build(BuildContext context) {
     final days = widget.days;
     final daily = _daily && days != null;
+    final note = daily
+        ? tx(
+            'Bu ay, gün gün',
+            'This month, day by day',
+            'Diesen Monat, Tag für Tag',
+          )
+        : tx('Son 6 ay', 'Last 6 months', 'Letzte 6 Monate');
     return _Section(
       title: t('Nakit akışı'),
-      note: daily
-          ? tx(
-              'Bu ay, gün gün',
-              'This month, day by day',
-              'Diesen Monat, Tag für Tag',
-            )
-          : tx('Son 6 ay', 'Last 6 months', 'Letzte 6 Monate'),
+      note: note,
       action: days == null
           ? null
           : SegmentedButton<bool>(
@@ -355,6 +357,7 @@ class _FlowSectionState extends State<_FlowSection> {
         daily ? days : widget.months,
         currency: widget.currency,
         daily: daily,
+        note: note,
       ),
     );
   }
@@ -478,6 +481,7 @@ class CashFlowChart extends StatelessWidget {
     super.key,
     this.currency = 'TRY',
     this.daily = false,
+    this.note = '',
   });
 
   /// Months (`month`), or with [daily] the days of one month (`date`, and
@@ -485,6 +489,9 @@ class CashFlowChart extends StatelessWidget {
   final List<Map<String, dynamic>> flow;
   final String currency;
   final bool daily;
+
+  /// What the chart covers, shown under its title while enlarged.
+  final String note;
 
   String _label(int i) => daily
       ? weekTickLabel('${flow[i]['date']}')
@@ -535,6 +542,54 @@ class CashFlowChart extends StatelessWidget {
     Widget axisName(String text, Color color) =>
         Text(text, style: TextStyle(fontSize: 11, color: color));
 
+    List<ZoomDetail> details(int i) {
+      final inflow = asNum(flow[i]['income']), out = asNum(flow[i]['expense']);
+      return [
+        (name: names[0], value: money(inflow, currency), color: context.income),
+        (name: names[1], value: money(out, currency), color: context.expense),
+        (name: tx('Net', 'Net', 'Netto'), value: money(inflow - out, currency), color: null),
+        if (showCount) (name: names[2], value: '${counts[i]}', color: null),
+      ];
+    }
+
+    String zoomDate(int i, String day, String month) => daily
+        ? DateFormat(
+            day,
+            I18n.locale,
+          ).format(DateTime.parse('${flow[i]['date']}'))
+        : DateFormat(
+            month,
+            I18n.locale,
+          ).format(DateTime.parse('${flow[i]['month']}-01'));
+    final compressedNote = tx(
+      'Küçük tutarlar da görünsün diye ölçek sıkıştırıldı. Tam tutarı görmek için bir güne dokun.',
+      'The scale is compressed so small amounts stay visible. Tap a day to see the exact amount.',
+      'Die Skala ist gestaucht, damit auch kleine Beträge sichtbar bleiben. Tippe auf einen Tag, um den genauen Betrag zu sehen.',
+    );
+    final zoom = ZoomChart(
+      title: t('Nakit akışı'),
+      note: note,
+      points: [
+        for (var i = 0; i < flow.length; i++)
+          (
+            label: zoomDate(i, 'd MMM', 'MMM'),
+            title: zoomDate(i, 'd MMMM', 'MMMM yyyy'),
+          ),
+      ],
+      series: [
+        for (final (n, key, color) in [
+          (names[0], 'income', context.income),
+          (names[1], 'expense', context.expense),
+        ])
+          ZoomSeries(n, color, [
+            for (final f in flow) asNum(f[key]),
+          ], area: true),
+      ],
+      counts: showCount ? counts : null,
+      compressedNote: compressedNote,
+      details: details,
+    );
+
     final rightNameSize = showCount ? _nameSize : 0.0;
     final rightWidth = showCount ? _countWidth : 0.0;
 
@@ -542,7 +597,8 @@ class CashFlowChart extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
       children: [
-        Wrap(
+        Row(children: [
+         Expanded(child: Wrap(
           spacing: 16,
           runSpacing: 4,
           children: [
@@ -573,8 +629,10 @@ class CashFlowChart extends StatelessWidget {
                 ],
               ),
           ],
-        ),
-        SizedBox(
+        )),
+        ChartZoomButton(zoom),
+        ]),
+        ChartPinch(zoom, child: SizedBox(
           height: 180,
           child: Stack(
             children: [
@@ -804,10 +862,10 @@ class CashFlowChart extends StatelessWidget {
                                     : LineTooltipItem(
                                         [
                                           _title(s.spotIndex),
-                                          '${names[0]}: ${money(asNum(flow[s.spotIndex]['income']), currency)}',
-                                          '${names[1]}: ${money(asNum(flow[s.spotIndex]['expense']), currency)}',
-                                          if (showCount)
-                                            '${names[2]}: ${counts[s.spotIndex]}',
+                                          for (final row in details(
+                                            s.spotIndex,
+                                          ))
+                                            '${row.name}: ${row.value}',
                                         ].join('\n'),
                                         const TextStyle(
                                           color: Colors.white,
@@ -828,16 +886,8 @@ class CashFlowChart extends StatelessWidget {
               ),
             ],
           ),
-        ),
-        if (compressed)
-          Text(
-            tx(
-              'Küçük tutarlar da görünsün diye ölçek sıkıştırıldı. Tam tutarı görmek için bir güne dokun.',
-              'The scale is compressed so small amounts stay visible. Tap a day to see the exact amount.',
-              'Die Skala ist gestaucht, damit auch kleine Beträge sichtbar bleiben. Tippe auf einen Tag, um den genauen Betrag zu sehen.',
-            ),
-            style: muted,
-          ),
+        )),
+        if (compressed) Text(compressedNote, style: muted),
       ],
     );
   }

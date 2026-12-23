@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
+import 'chart_zoom.dart';
 import 'common.dart';
 import 'sticky_touch.dart';
 import 'plan_math.dart';
@@ -561,7 +562,12 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     ),
   );
 
-  Widget _legend(BuildContext context, List<(String, Color)> items) => Wrap(
+  /// The names of a chart's lines, and the button that enlarges it.
+  Widget _legend(
+    BuildContext context,
+    List<(String, Color)> items,
+    ZoomChart zoom,
+  ) => Row(children: [Expanded(child: Wrap(
     spacing: 16,
     children: [
       for (final (name, color) in items)
@@ -581,7 +587,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           ],
         ),
     ],
-  );
+  )), ChartZoomButton(zoom)]);
 
   String _label(Map<String, dynamic> p, String granularity, int count) {
     final start = DateTime.parse('${p['start']}');
@@ -670,14 +676,53 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         : 46.0;
     final highest = o['highest'] as Map?;
     final names = {'income': t('Gelir'), 'expense': t('Gider')};
+    final colors = {'income': context.income, 'expense': context.expense};
+    final title = tx(
+      'Gelir ve gider',
+      'Income and expenses',
+      'Einnahmen und Ausgaben',
+    );
+    final note = granularity == 'day'
+        ? tx('Gün gün', 'Day by day', 'Tag für Tag')
+        : granularity == 'week'
+        ? t('Haftalık')
+        : t('Aylık');
+    List<ZoomDetail> details(int i) => [
+      for (final k in const ['income', 'expense'])
+        (name: names[k]!, value: cash(points[i][k]), color: colors[k]),
+      (
+        name: tx('Net', 'Net', 'Netto'),
+        value: cash(asNum(points[i]['income']) - asNum(points[i]['expense'])),
+        color: null,
+      ),
+    ];
+    final zoom = ZoomChart(
+      title: title,
+      note: note,
+      points: [
+        for (final p in points)
+          (
+            label: granularity == 'day'
+                ? DateFormat(
+                    'd MMM',
+                    I18n.locale,
+                  ).format(DateTime.parse('${p['start']}'))
+                : _label(p, granularity, points.length),
+            title: _title(p, granularity),
+          ),
+      ],
+      series: [
+        for (final k in keys)
+          ZoomSeries(names[k]!, colors[k]!, [
+            for (final p in points) asNum(p[k]),
+          ]),
+      ],
+      details: details,
+    );
     return _section(
       context,
-      tx('Gelir ve gider', 'Income and expenses', 'Einnahmen und Ausgaben'),
-      granularity == 'day'
-          ? tx('Gün gün', 'Day by day', 'Tag für Tag')
-          : granularity == 'week'
-          ? t('Haftalık')
-          : t('Aylık'),
+      title,
+      note,
       [
         SegmentedButton<String>(
           showSelectedIcon: false,
@@ -698,11 +743,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ),
         const SizedBox(height: 12),
         _legend(context, [
-          for (final k in keys)
-            (names[k]!, k == 'income' ? context.income : context.expense),
-        ]),
-        const SizedBox(height: 12),
-        LayoutBuilder(
+          for (final k in keys) (names[k]!, colors[k]!),
+        ], zoom),
+        const SizedBox(height: 4),
+        ChartPinch(zoom, child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SizedBox(
@@ -760,7 +804,11 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                               n > 0
                                   ? null
                                   : LineTooltipItem(
-                                      '${_title(points[s.spotIndex], granularity)}\n${names['income']}: ${cash(points[s.spotIndex]['income'])}\n${names['expense']}: ${cash(points[s.spotIndex]['expense'])}',
+                                      [
+                                        _title(points[s.spotIndex], granularity),
+                                        for (final row in details(s.spotIndex))
+                                          '${row.name}: ${row.value}',
+                                      ].join('\n'),
                                       const TextStyle(
                                         color: Colors.white,
                                         fontSize: 12,
@@ -779,7 +827,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               ),
             ),
           ),
-        ),
+        )),
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
@@ -989,21 +1037,65 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         gap = current.last.y - asNum(pace[at]['previous']);
       }
     }
+    final title = tx('Harcama hızı', 'Spending pace', 'Ausgabentempo');
+    final note = tx(
+      'Dönem boyunca biriken gider',
+      'Expenses adding up over the period',
+      'Ausgaben im Verlauf des Zeitraums',
+    );
+    num? at(int i, String key) =>
+        pace[i][key] == null ? null : asNum(pace[i][key]);
+    String shown(num? value) => value == null ? '—' : cash(value);
+    final zoom = ZoomChart(
+      title: title,
+      note: note,
+      points: [
+        for (var i = 0; i < pace.length; i++)
+          if (granularity == 'month' && i < points.length)
+            (
+              label: _label(points[i], granularity, points.length),
+              title: _title(points[i], granularity),
+            )
+          else
+            (
+              label: '${i + 1}',
+              title: granularity == 'week'
+                  ? tx('${i + 1}. hafta', 'Week ${i + 1}', 'Woche ${i + 1}')
+                  : tx('${i + 1}. gün', 'Day ${i + 1}', 'Tag ${i + 1}'),
+            ),
+      ],
+      series: [
+        ZoomSeries(names[0], context.accent, [
+          for (var i = 0; i < pace.length; i++) at(i, 'current'),
+        ]),
+        ZoomSeries(names[1], context.muted, [
+          for (var i = 0; i < pace.length; i++) at(i, 'previous'),
+        ], dashed: true),
+      ],
+      details: (i) {
+        final now = at(i, 'current'), before = at(i, 'previous');
+        return [
+          (name: names[0], value: shown(now), color: context.accent),
+          (name: names[1], value: shown(before), color: context.muted),
+          (
+            name: tx('Fark', 'Difference', 'Differenz'),
+            value: shown(now == null || before == null ? null : now - before),
+            color: null,
+          ),
+        ];
+      },
+    );
     return _section(
       context,
-      tx('Harcama hızı', 'Spending pace', 'Ausgabentempo'),
-      tx(
-        'Dönem boyunca biriken gider',
-        'Expenses adding up over the period',
-        'Ausgaben im Verlauf des Zeitraums',
-      ),
+      title,
+      note,
       [
         _legend(context, [
           (names[0], context.accent),
           (names[1], context.muted),
-        ]),
-        const SizedBox(height: 12),
-        SizedBox(
+        ], zoom),
+        const SizedBox(height: 4),
+        ChartPinch(zoom, child: SizedBox(
           height: 200,
           child: StickyTouch(
             builder: (context, selected, onTouch) {
@@ -1061,7 +1153,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               );
             },
           ),
-        ),
+        )),
         if (gap != null && gap.round() != 0) ...[
           const SizedBox(height: 12),
           Text(

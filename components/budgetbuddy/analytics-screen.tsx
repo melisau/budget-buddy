@@ -5,6 +5,7 @@ import { ArrowDownLeft, ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight,
 import { useFinanceDataVersion } from "@/lib/finance/data-events";
 import { LanguageContext, useT } from "@/components/providers/language-provider";
 import { CategoryBars, ChartLegend, FlowChart, PaceChart, WeekdayBars, type FlowShow } from "@/components/budgetbuddy/analytics-charts";
+import { ZoomableChart, type ZoomChart } from "@/components/dashboard/chart-zoom";
 import { formatCurrency } from "@/lib/finance/currency";
 import type { AnalyticsOverview } from "@/lib/finance/analytics-overview";
 import type { Series } from "@/lib/finance/analytics-series";
@@ -95,6 +96,37 @@ export function AnalyticsScreen() {
   const lastPace = [...pace].reverse().find((entry) => entry.current !== null);
   const paceGap = lastPace && lastPace.previous !== null && lastPace.current !== null ? lastPace.current - lastPace.previous : null;
 
+  // The same two charts, enlarged.
+  const flowZoom: ZoomChart = {
+    title: t("Income vs expense"), note: `${rangeText}, ${granularityText}`, compact,
+    points: points.map((point) => ({ label: granularity === "day" ? dayText(point.start) : point.label, title: point.title })),
+    series: [
+      ...(show !== "expense" ? [{ name: names.income, color: "var(--chart-income)", values: points.map((point) => point.income) }] : []),
+      ...(show !== "income" ? [{ name: names.expense, color: "var(--chart-expense)", values: points.map((point) => point.expense) }] : []),
+    ],
+    details: (index) => [
+      { name: names.income, value: money(points[index].income), color: "var(--chart-income)" },
+      { name: names.expense, value: money(points[index].expense), color: "var(--chart-expense)" },
+      { name: names.net, value: money(points[index].income - points[index].expense) },
+    ],
+  };
+  const paceZoom: ZoomChart = {
+    title: t("Spending pace"), note: t("Expenses adding up over the period"), compact,
+    points: pace.map((entry) => ({ label: entry.label, title: granularity === "day" ? fill(t("Day {value}"), { value: entry.label }) : entry.label })),
+    series: [
+      { name: paceNames.current, color: "var(--chart-current)", values: pace.map((entry) => entry.current) },
+      { name: paceNames.previous, color: "var(--chart-previous)", values: pace.map((entry) => entry.previous), dashed: true },
+    ],
+    details: (index) => {
+      const { current, previous } = pace[index];
+      return [
+        { name: paceNames.current, value: current === null ? "—" : money(current), color: "var(--chart-current)" },
+        { name: paceNames.previous, value: previous === null ? "—" : money(previous), color: "var(--chart-previous)" },
+        { name: t("Difference"), value: current === null || previous === null ? "—" : money(current - previous) },
+      ];
+    },
+  };
+
   const categories = overview?.categories ?? [];
   const visible = allCategories ? categories : categories.slice(0, CATEGORY_LIMIT);
   const rest = allCategories ? [] : categories.slice(CATEGORY_LIMIT);
@@ -139,8 +171,9 @@ export function AnalyticsScreen() {
       {empty ? <div className="panel empty-accounts"><Wallet /><h3>{t("No transactions in this period")}</h3><p>{t("Choose another month or period.")}</p></div> : <>
         <article className="panel analytics-wide">
           <div className="chart-head"><div><h3>{t("Income vs expense")}</h3><p>{rangeText}, {granularityText}</p></div><div className="segmented small" role="group" aria-label={t("Show in the chart")}>{([["all", t("All")], ["expense", names.expense], ["income", names.income]] as const).map(([value, label]) => <button type="button" key={value} aria-pressed={show === value} onClick={() => setShow(value)}>{label}</button>)}</div></div>
-          <ChartLegend items={[...(show !== "expense" ? [{ name: names.income, color: "var(--chart-income)" }] : []), ...(show !== "income" ? [{ name: names.expense, color: "var(--chart-expense)" }] : [])]} />
+          <ZoomableChart chart={flowZoom} legend={<ChartLegend items={flowZoom.series} />}>
           <div className={`chart-scroll ${granularity}`} tabIndex={0} role="img" aria-label={fill(t("Income and expense chart, {rangeText}"), { rangeText })}><div className="chart-canvas tall"><FlowChart points={points} money={money} compact={compact} names={names} daily={granularity === "day"} show={show} /></div></div>
+          </ZoomableChart>
           {overview.highest && <p className="chart-note">{tr ? <>En çok harcadığın gün <b>{dayText(overview.highest.date, true)}</b>: {money(overview.highest.amount)}</> : <>{germanOr("Höchste Ausgaben am", "Highest spending on")} <b>{dayText(overview.highest.date, true)}</b>: {money(overview.highest.amount)}</>}</p>}
           <details className="chart-table"><summary>{t("Show as a table")}</summary><div><table><thead><tr><th>{t("Date")}</th><th>{names.income}</th><th>{names.expense}</th><th>{names.net}</th></tr></thead><tbody>{points.filter((point) => point.income || point.expense).map((point) => <tr key={point.start}><td>{point.title}</td><td>{money(point.income)}</td><td>{money(point.expense)}</td><td>{money(point.income - point.expense)}</td></tr>)}</tbody></table></div></details>
         </article>
@@ -153,8 +186,10 @@ export function AnalyticsScreen() {
 
         <div className="analytics-stack">
         <article className="panel">
-          <div className="chart-head"><div><h3>{t("Spending pace")}</h3><p>{t("Expenses adding up over the period")}</p></div><ChartLegend items={[{ name: paceNames.current, color: "var(--chart-current)" }, { name: paceNames.previous, color: "var(--chart-previous)", dashed: true }]} /></div>
+          <div className="chart-head"><div><h3>{t("Spending pace")}</h3><p>{t("Expenses adding up over the period")}</p></div></div>
+          <ZoomableChart chart={paceZoom} legend={<ChartLegend items={paceZoom.series} />}>
           <div className="chart-canvas" role="img" aria-label={t("Cumulative expenses chart")}><PaceChart points={pace} money={money} compact={compact} names={paceNames} /></div>
+          </ZoomableChart>
           {paceGap !== null && Math.round(paceGap) !== 0 && <p className="chart-note">{paceGap > 0
             ? (tr ? <>Önceki dönemin aynı noktasına göre <b>{money(paceGap)} fazla</b> harcadın.</> : <>{germanOr("Im Vergleich zum gleichen Zeitpunkt hast du", "Compared with the same point before, you spent")} <b>{germanOr(`${money(paceGap)} mehr ausgegeben`, `${money(paceGap)} more`)}</b>.</>)
             : (tr ? <>Önceki dönemin aynı noktasına göre <b>{money(-paceGap)} az</b> harcadın.</> : <>{germanOr("Im Vergleich zum gleichen Zeitpunkt hast du", "Compared with the same point before, you spent")} <b>{germanOr(`${money(-paceGap)} weniger ausgegeben`, `${money(-paceGap)} less`)}</b>.</>)}</p>}

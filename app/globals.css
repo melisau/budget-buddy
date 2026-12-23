@@ -938,3 +938,57 @@ p.empty-state { min-height: 0; padding: 16px 0; }
 /* CSV import: every row that is left out, with the reason; long lists scroll inside the window. */
 .csv-skipped { display: grid; gap: 8px; max-height: 200px; margin: 0; overflow-y: auto; padding: 12px; border: 1px solid var(--c-s-e2e5ee); border-radius: 12px; list-style: none; font-size: .875rem; text-align: left; }
 .csv-skipped b { margin-right: 8px; }
+
+/* Enlarged charts (components/dashboard/chart-zoom.tsx): the button beside the legend and the full-screen view. */
+.chart-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.chart-top .chart-legend, .dashboard-cashflow .chart-top .cashflow-legend { margin: 0; }
+.chart-enlarge, .chart-zoom-button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--c-t-66708b); transition: background-color .15s ease; }
+.chart-enlarge { margin-right: -8px; }
+.chart-enlarge svg { width: 18px; height: 18px; }
+.chart-zoom-button svg { width: 20px; height: 20px; }
+:is(.chart-enlarge, .chart-zoom-button):hover:not(:disabled) { background: var(--c-s-f5f7fb); color: var(--c-t-17213c); }
+:is(.chart-enlarge, .chart-zoom-button, .chart-zoom-surface):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.chart-zoom-button:disabled { opacity: .4; cursor: default; }
+/* Scrolling still works over the chart; two fingers open the enlarged view instead of zooming the page. */
+.chart-zoomable { min-width: 0; touch-action: pan-x pan-y; }
+.chart-zoom[data-slot="dialog-content"] { inset: 0; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: none; height: 100dvh; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); translate: none; border: 0; border-radius: 0; background: var(--c-s-ffffff); color: var(--c-t-17213c); overflow-y: auto; }
+.chart-zoom > * { flex: none; }
+.chart-zoom header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.chart-zoom header > div { display: grid; gap: 4px; min-width: 0; padding-top: 4px; }
+.chart-zoom header h2 { margin: 0; font-size: 1.125rem; font-weight: 700; }
+.chart-zoom header p { margin: 0; color: var(--c-t-66708b); font-size: .875rem; }
+.chart-zoom header .chart-zoom-button { margin-right: -8px; }
+.chart-zoom-details { display: grid; gap: 4px; padding: 4px 4px 12px; border-radius: 16px; background: var(--c-s-f5f7fb); }
+.chart-zoom-details > div { display: flex; align-items: center; justify-content: space-between; }
+.chart-zoom-details > div b { font-size: .9375rem; font-weight: 650; text-align: center; }
+.chart-zoom-details dl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0 8px; }
+.chart-zoom-details dl > div { display: grid; gap: 4px; justify-items: center; min-width: 0; }
+.chart-zoom-details dt { display: flex; align-items: center; gap: 6px; max-width: 100%; color: var(--c-t-66708b); font-size: .8125rem; white-space: nowrap; }
+.chart-zoom-details dt i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.chart-zoom-details dd { width: 100%; min-width: 0; margin: 0; font-size: 1rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.chart-zoom .chart-zoom-surface { flex: 1 1 200px; min-height: 160px; border-radius: 12px; font-size: .75rem; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+.chart-zoom-surface.zoomed { cursor: grab; }
+.chart-zoom-surface.zoomed:active { cursor: grabbing; }
+.chart-zoom-surface > * { pointer-events: none; }
+.chart-zoom-surface .recharts-cartesian-axis-tick-value { fill: var(--c-t-66708b); }
+.chart-zoom footer { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.chart-zoom footer p { margin: 0; color: var(--c-t-66708b); font-size: .8125rem; }
+.chart-zoom footer > div { display: flex; flex: none; gap: 8px; }
+.chart-zoom footer .chart-zoom-button { border: 1px solid var(--c-s-dfe3ed); }
+.chart-zoom footer .wide { width: auto; padding: 0 16px; color: var(--c-t-4258d5); font-size: .875rem; font-weight: 600; }
+.chart-zoom .for-touch { display: none; }
+@media (pointer: coarse) { .chart-zoom .for-touch { display: inline; } .chart-zoom .for-mouse { display: none; } }
+@media (max-width: 767px) and (orientation: portrait) { .chart-zoom footer { flex-direction: column; align-items: stretch; } .chart-zoom footer > div { justify-content: center; } }
+@media (max-width: 560px) { .chart-zoom-details dl:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 768px) and (min-height: 600px) {
+  .chart-zoom[data-slot="dialog-content"] { inset: 32px; width: auto; max-width: 1280px; height: auto; margin-inline: auto; padding: 20px 24px; border-radius: 24px; }
+  .chart-zoom-details { grid-template-columns: minmax(260px, auto) minmax(0, 1fr); align-items: center; padding: 8px; }
+}
+/* A phone on its side: the amounts beside the day, and no hint. */
+@media (max-height: 480px) {
+  .chart-zoom[data-slot="dialog-content"] { gap: 4px; }
+  .chart-zoom header p, .chart-zoom footer p { display: none; }
+  .chart-zoom footer { justify-content: flex-end; }
+  .chart-zoom-details { grid-template-columns: minmax(220px, auto) minmax(0, 1fr); align-items: center; padding: 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .chart-zoom[data-slot="dialog-content"] { animation: none; } .chart-enlarge, .chart-zoom-button { transition: none; } }

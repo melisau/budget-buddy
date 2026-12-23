@@ -10,7 +10,8 @@ const initial = { width: 320, height: 220 };
 type Format = (value: number) => string;
 type Row = { name: string; value: string; color?: string };
 
-function Tip({ title, rows }: { title: string; rows: Row[] }) {
+/** The box beside the pointer on every chart. */
+export function ChartTip({ title, rows }: { title: string; rows: Row[] }) {
   return <div className="chart-tip"><b>{title}</b>{rows.map((row) => <span key={row.name}>{row.color && <i style={{ background: row.color }} />}{row.name}<strong>{row.value}</strong></span>)}</div>;
 }
 
@@ -33,7 +34,7 @@ export function FlowChart({ points, money, compact, names, daily, show }: { poin
       <Tooltip cursor={{ stroke: "var(--c-t-66708b)", strokeDasharray: "3 3" }} content={({ active, payload }) => {
         const point = payload?.[0]?.payload as FlowPoint | undefined;
         if (!active || !point) return null;
-        return <Tip title={point.title} rows={[{ name: names.income, value: money(point.income), color: INCOME }, { name: names.expense, value: money(point.expense), color: EXPENSE }, { name: names.net, value: money(point.income - point.expense) }]} />;
+        return <ChartTip title={point.title} rows={[{ name: names.income, value: money(point.income), color: INCOME }, { name: names.expense, value: money(point.expense), color: EXPENSE }, { name: names.net, value: money(point.income - point.expense) }]} />;
       }} />
       <Line hide={show === "expense"} dataKey="income" name={names.income} stroke={INCOME} strokeWidth={2.5} dot={dot(INCOME)} activeDot={activeDot} isAnimationActive={false} />
       <Line hide={show === "income"} dataKey="expense" name={names.expense} stroke={EXPENSE} strokeWidth={2.5} dot={dot(EXPENSE)} activeDot={activeDot} isAnimationActive={false} />
@@ -55,7 +56,7 @@ export function PaceChart({ points, money, compact, names }: { points: PacePoint
         const rows: Row[] = [];
         if (point.current !== null) rows.push({ name: names.current, value: money(point.current), color: CURRENT });
         if (point.previous !== null) rows.push({ name: names.previous, value: money(point.previous), color: PREVIOUS });
-        return <Tip title={point.label} rows={rows} />;
+        return <ChartTip title={point.label} rows={rows} />;
       }} />
       <Line dataKey="previous" name={names.previous} stroke={PREVIOUS} strokeWidth={2} strokeDasharray="5 5" dot={false} isAnimationActive={false} />
       <Line dataKey="current" name={names.current} stroke={CURRENT} strokeWidth={2.5} dot={points.length <= 6 ? { r: 4, fill: CURRENT, stroke: "var(--c-s-ffffff)", strokeWidth: 2 } : false} activeDot={{ r: 5, stroke: "var(--c-s-ffffff)", strokeWidth: 2 }} isAnimationActive={false} />
