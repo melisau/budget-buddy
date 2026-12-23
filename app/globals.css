@@ -961,11 +961,13 @@ p.empty-state { min-height: 0; padding: 16px 0; }
 .chart-zoom-details { display: grid; gap: 4px; padding: 4px 4px 12px; border-radius: 16px; background: var(--c-s-f5f7fb); }
 .chart-zoom-details > div { display: flex; align-items: center; justify-content: space-between; }
 .chart-zoom-details > div b { font-size: .9375rem; font-weight: 650; text-align: center; }
-.chart-zoom-details dl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0 8px; }
-.chart-zoom-details dl > div { display: grid; gap: 4px; justify-items: center; min-width: 0; }
-.chart-zoom-details dt { display: flex; align-items: center; gap: 6px; max-width: 100%; color: var(--c-t-66708b); font-size: .8125rem; white-space: nowrap; }
+.chart-zoom-details dl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0; }
+.chart-zoom-details dl > div { display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: 4px; justify-items: center; min-width: 0; }
+.chart-zoom-details dt { display: flex; align-items: center; gap: 6px; max-width: 100%; color: var(--c-t-66708b); font-size: .8125rem; line-height: 1.25; }
 .chart-zoom-details dt i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
 .chart-zoom-details dd { width: 100%; min-width: 0; margin: 0; font-size: 1rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+/* FitText measures its own box, so it has to be a block on one line. */
+.chart-zoom-details .fit-text { display: block; overflow: hidden; white-space: nowrap; }
 .chart-zoom .chart-zoom-surface { flex: 1 1 200px; min-height: 160px; border-radius: 12px; font-size: .75rem; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
 .chart-zoom-surface.zoomed { cursor: grab; }
 .chart-zoom-surface.zoomed:active { cursor: grabbing; }
