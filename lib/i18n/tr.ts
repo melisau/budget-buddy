@@ -1169,4 +1169,8 @@ export const tr: Record<string, string> = {
   "Plane": "Uçak",
   "Rocket": "Roket",
   "Sailboat": "Yelkenli",
+  "Yesterday": "Dün",
+  "Account actions": "Hesap işlemleri",
+  "Archive “{account}”?": "“{account}” arşivlensin mi?",
+  "Its transactions are kept. The account is hidden from lists and forms; you can restore it any time.": "İşlemleri silinmez. Hesap listelerde ve formlarda görünmez; istediğin zaman geri alabilirsin.",
 };

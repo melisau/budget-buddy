@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme.dart';
 import 'common.dart';
 import 'data.dart';
+import 'plan_math.dart' show asNum;
 import 'transactions.dart' show amountText, showAddTransaction;
 import '../core/i18n.dart';
 
@@ -15,6 +16,13 @@ Map<String, String> get _accountTypes => {
   'digital_wallet': t('Dijital cüzdan'),
 };
 const _currencies = {'TRY': 'TRY', 'EUR': 'EUR', 'USD': 'USD', 'GBP': 'GBP'};
+
+const _accountIcons = {
+  'cash': Icons.payments_outlined,
+  'savings': Icons.savings_outlined,
+  'credit_card': Icons.credit_card,
+  'digital_wallet': Icons.account_balance_wallet_outlined,
+};
 
 class AccountsScreen extends StatelessWidget {
   const AccountsScreen({super.key});
@@ -65,6 +73,7 @@ class AccountsScreen extends StatelessWidget {
           .where((a) => a['archivedAt'] != null)
           .toList();
       return [
+        if (items.isNotEmpty) ...[_Totals(items), const Gap()],
         if (items.length >= 2)
           Align(
             alignment: Alignment.centerRight,
@@ -79,7 +88,9 @@ class AccountsScreen extends StatelessWidget {
           Card(
             child: ListTile(
               leading: CircleAvatar(
-                child: Icon(Icons.account_balance_outlined),
+                child: Icon(
+                  _accountIcons[a['type']] ?? Icons.account_balance_outlined,
+                ),
               ),
               title: Text(
                 '${a['name']}',
@@ -88,30 +99,32 @@ class AccountsScreen extends StatelessWidget {
                   color: context.ink,
                 ),
               ),
-              subtitle: Text(
-                '${_accountTypes[a['type']] ?? a['type']} · ${money(a['balance'] as num, '${a['currency']}')}',
-              ),
-              trailing: PopupMenuButton<String>(
-                tooltip: t('Hesap işlemleri'),
-                onSelected: (v) => switch (v) {
-                  'add' => showAddTransaction(
-                    context,
-                    type: 'income',
-                    accountId: '${a['id']}',
-                  ),
-                  'adjust' => _adjust(context, ref, a),
-                  'edit' => _edit(context, ref, a),
-                  _ => _setArchived(context, ref, a, true),
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'add', child: Text(t('Para ekle'))),
-                  PopupMenuItem(
-                    value: 'adjust',
-                    child: Text(t('Bakiyeyi düzelt')),
-                  ),
-                  PopupMenuItem(value: 'edit', child: Text(t('Düzenle'))),
-                  PopupMenuItem(value: 'archive', child: Text(t('Arşivle'))),
-                ],
+              subtitle: Text(_accountTypes[a['type']] ?? '${a['type']}'),
+              contentPadding: const EdgeInsets.only(left: 16, right: 4),
+              trailing: _Balance(
+                money(asNum(a['balance']), '${a['currency']}'),
+                menu: PopupMenuButton<String>(
+                  tooltip: t('Hesap işlemleri'),
+                  onSelected: (v) => switch (v) {
+                    'add' => showAddTransaction(
+                      context,
+                      type: 'income',
+                      accountId: '${a['id']}',
+                    ),
+                    'adjust' => _adjust(context, ref, a),
+                    'edit' => _edit(context, ref, a),
+                    _ => _setArchived(context, ref, a, true),
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'add', child: Text(t('Para ekle'))),
+                    PopupMenuItem(
+                      value: 'adjust',
+                      child: Text(t('Bakiyeyi düzelt')),
+                    ),
+                    PopupMenuItem(value: 'edit', child: Text(t('Düzenle'))),
+                    PopupMenuItem(value: 'archive', child: Text(t('Arşivle'))),
+                  ],
+                ),
               ),
             ),
           ),
@@ -439,6 +452,94 @@ class _AdjustBalanceDialogState extends State<AdjustBalanceDialog> {
           child: Text(t('Kaydet')),
         ),
       ],
+    );
+  }
+}
+
+/// The balance on the right of an account, then its menu. Long amounts shrink
+/// so the name keeps its place.
+class _Balance extends StatelessWidget {
+  const _Balance(this.amount, {required this.menu});
+
+  final String amount;
+  final Widget menu;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * .36,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            amount,
+            style: TextStyle(
+              color: context.ink,
+              fontSize: TypeScale.bodyLarge,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+      menu,
+    ],
+  );
+}
+
+/// Total balance, one line per currency, like the card on the web.
+class _Totals extends StatelessWidget {
+  const _Totals(this.accounts);
+
+  final List<Map<String, dynamic>> accounts;
+
+  @override
+  Widget build(BuildContext context) {
+    final totals = <String, num>{};
+    for (final a in accounts) {
+      totals.update(
+        '${a['currency']}',
+        (sum) => sum + asNum(a['balance']),
+        ifAbsent: () => asNum(a['balance']),
+      );
+    }
+    const soft = TextStyle(color: Color(0xFFC7CEE2));
+    final count = accounts.length;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: heroGradient,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Text(t('Toplam bakiye'), style: soft),
+          for (final MapEntry(:key, :value) in totals.entries)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                money(value, key),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          Text(
+            tx(
+              '$count aktif hesapta, para birimine göre',
+              'Across $count active accounts, grouped by currency',
+              'Über $count aktive Konten, nach Währung gruppiert',
+            ),
+            style: soft,
+          ),
+        ],
+      ),
     );
   }
 }

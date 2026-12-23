@@ -1170,4 +1170,8 @@ export const de: Record<string, string> = {
   "Plane": "Flugzeug",
   "Rocket": "Rakete",
   "Sailboat": "Segelboot",
+  "Yesterday": "Gestern",
+  "Account actions": "Kontoaktionen",
+  "Archive “{account}”?": "„{account}“ archivieren?",
+  "Its transactions are kept. The account is hidden from lists and forms; you can restore it any time.": "Die Transaktionen bleiben erhalten. Das Konto wird in Listen und Formularen ausgeblendet; du kannst es jederzeit wiederherstellen.",
 };

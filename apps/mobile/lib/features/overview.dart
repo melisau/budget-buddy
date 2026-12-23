@@ -188,11 +188,7 @@ class _Balance extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1A2747), Color(0xFF3954AC)],
-        ),
+        gradient: heroGradient,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
