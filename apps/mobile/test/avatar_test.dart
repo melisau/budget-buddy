@@ -31,10 +31,14 @@ void main() {
   test('every icon can be drawn, fits its box and has a name', () {
     const box = Rect.fromLTWH(-.5, -.5, 25, 25);
     for (final MapEntry(:key, :value) in avatarIconPaths.entries) {
-      final bounds = parseSvgPath(value).getBounds();
-      expect(bounds.isEmpty, isFalse, reason: key);
-      expect(box.contains(bounds.topLeft), isTrue, reason: key);
-      expect(box.contains(bounds.bottomRight), isTrue, reason: key);
+      // Points on the outline: getBounds would also count curve handles.
+      final outline = [
+        for (final part in parseSvgPath(value).computeMetrics())
+          for (var at = 0.0; at < part.length; at += .5)
+            part.getTangentForOffset(at)!.position,
+      ];
+      expect(outline, isNotEmpty, reason: key);
+      expect(outline.every(box.contains), isTrue, reason: key);
       expect(avatarLabel(key), isNot(key));
     }
   });
