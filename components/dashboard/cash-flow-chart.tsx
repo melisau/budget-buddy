@@ -2,12 +2,16 @@
 
 import { useId } from "react";
 import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ChartTip } from "@/components/budgetbuddy/analytics-charts";
+import { ZoomableChart, type ZoomChart } from "@/components/dashboard/chart-zoom";
 import { compressedTicks, scaled, shouldCompress } from "@/lib/finance/chart-scale";
 
 export type CashFlowPoint = {
   key: string;
   /** Axis label; empty on days that get no label. */
   label: string;
+  /** Axis label while enlarged, when there is room for every day. */
+  short: string;
   /** Tooltip title, such as "8 Aralık" or "Aralık 2026". */
   title: string;
   income: number;
@@ -20,7 +24,7 @@ type Props = {
   data: CashFlowPoint[];
   locale: string;
   money: (amount: number) => string;
-  names: { income: string; expense: string; count: string; amount: string; compressed: string };
+  names: { title: string; note: string; income: string; expense: string; net: string; count: string; amount: string; compressed: string };
   ariaLabel: string;
 };
 
@@ -48,13 +52,31 @@ export function CashFlowChart({ data, locale, money, names, ariaLabel }: Props) 
   // Bars stay in the bottom third, under the lines, like volume under a price.
   const countTop = Math.max(3, maxCount * 3);
 
+  const amounts = (point: CashFlowPoint) => [
+    { name: names.income, value: money(point.income), color: INCOME },
+    { name: names.expense, value: money(point.expense), color: EXPENSE },
+    { name: names.net, value: money(point.income - point.expense) },
+    ...(showCount ? [{ name: names.count, value: String(point.count ?? 0) }] : []),
+  ];
+  const zoom: ZoomChart = {
+    title: names.title, note: names.note, compress: true,
+    points: data.map((item) => ({ label: item.short, title: item.title })),
+    series: [
+      { name: names.income, color: INCOME, values: data.map((item) => item.income), area: true },
+      { name: names.expense, color: EXPENSE, values: data.map((item) => item.expense), area: true },
+    ],
+    counts: showCount ? { name: names.count, values: data.map((item) => item.count ?? 0) } : undefined,
+    details: (index) => amounts(data[index]),
+    compact: (value) => compact.format(value),
+  };
+
   return (
     <>
-      <ul className="chart-legend cashflow-legend" aria-hidden="true">
+      <ZoomableChart chart={zoom} legend={<ul className="chart-legend cashflow-legend" aria-hidden="true">
         <li><i className="income" />{names.income}</li>
         <li><i className="expense" />{names.expense}</li>
         {showCount && <li><i className="count" />{names.count}</li>}
-      </ul>
+      </ul>}>
       <div className="chart cashflow-chart" role="img" aria-label={ariaLabel}>
         <ResponsiveContainer minWidth={0} initialDimension={{ width: 320, height: 220 }}>
           <ComposedChart data={rows} margin={{ top: 8, right: showCount ? 0 : 8, bottom: 0, left: 0 }}>
@@ -96,11 +118,9 @@ export function CashFlowChart({ data, locale, money, names, ariaLabel }: Props) 
               />
             )}
             <Tooltip
-              labelFormatter={(_, payload) => payload?.[0]?.payload?.title ?? ""}
-              formatter={(_value, name, item) => {
-                const point = item.payload as CashFlowPoint;
-                if (item.dataKey === "count") return [String(point.count ?? 0), name];
-                return [money(item.dataKey === "incomeAt" ? point.income : point.expense), name];
+              content={({ active, payload }) => {
+                const point = payload?.[0]?.payload as CashFlowPoint | undefined;
+                return active && point ? <ChartTip title={point.title} rows={amounts(point)} /> : null;
               }}
             />
             {showCount && <Bar yAxisId="count" dataKey="count" name={names.count} fill={COUNT} fillOpacity={0.35} maxBarSize={4} isAnimationActive={false} />}
@@ -109,6 +129,7 @@ export function CashFlowChart({ data, locale, money, names, ariaLabel }: Props) 
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+      </ZoomableChart>
       {compressed && <p className="cashflow-note">{names.compressed}</p>}
     </>
   );
