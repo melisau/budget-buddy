@@ -48,10 +48,9 @@
   }
   .mobile-back:active { background:var(--c-s-e7eaf1); }
   .mobile-back svg { width:24px; height:24px; }
-  /* Bell and language stay (the app has its own places for them) as plain icon actions. */
+  /* The bell stays as a plain icon action; the language is changed in Settings, as in the app. */
   .work > header .header-bell { border-color:transparent; background:transparent; }
-  .work > header .language-select[data-slot="select-trigger"] { min-width:0; padding-inline:8px; border-color:transparent; background:transparent; box-shadow:none; }
-  .work > header .language-select[data-slot="select-trigger"] > svg { display:none; }
+  .work > header .language-select[data-slot="select-trigger"] { display:none; }
 
   /* Bottom bar: the app's Material navigation bar. */
   .bottom { border-top:0; box-shadow:0 -1px 0 var(--c-s-e7eaf1); }

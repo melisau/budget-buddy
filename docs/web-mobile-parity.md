@@ -14,7 +14,7 @@ mobilde de yapıldıysa satırı güncelle, yapılmadıysa farkı ve Linear kayd
 | Hesapta "Bakiyeyi düzelt": kalan tutarı gir, fark Diğer giderler / Diğer gelir olur | Var (MB-47) | Var (MB-47) | `POST /api/accounts/{id}/adjust` |
 | Hesapta "Para ekle" ve başlangıç bakiyesinin yerine geçtiğini söyleyen not | Var (MB-47) | Var (MB-47) | |
 | Ana sayfa telefonda: koyu bakiye kartında aylık gelir, gider ve tasarruf; altında Bütçeler, Hedefler, Ödemeler, Analiz kısayolları; kategori çubukları | Var (telefon genişliğinde) | Var | Web'de hesap/para birimi filtresi ve grafikteki ay seçici yalnızca webde var |
-| Telefonda üst çubuk: sayfa başlığı (Diğer sayfalarında geri oku), logo yok | Var (telefon genişliğinde) | Var | Bildirim zili ve dil seçici yalnızca webde, başlığın sağında |
+| Telefonda üst çubuk: sayfa başlığı (Diğer sayfalarında geri oku), logo yok | Var (telefon genişliğinde) | Var | Bildirim zili yalnızca webde, başlığın sağında. Dil iki tarafta da Ayarlar'dan değişir; bilgisayarda başlıkta da durur |
 | Telefonda alt menü: Material simgeler, seçili sayfada hap, ortada Ekle | Var (telefon genişliğinde) | Var | |
 | Telefonda sayfanın ana "ekle" düğmesi sağ altta yüzen düğme (Hesap, Hedef, Bütçe ekle, Yeni liste; Aile Grubu'nda grup yokken Grup oluştur) | Var (telefon genişliğinde) | Var | |
 | Aile Grubu: grup kartı (üyeler, Üye davet et, Grubu yönet), sonra ortak alışveriş listesi. Grup oluşturma, silme, ayrılma ve devir "Grubu yönet" altında | Var (telefon genişliğinde) | Var | Yüzen düğme webde "Aile işlemi ekle", mobilde "Ürün ekle"; izleyicide düğme yok. Webde ayrıca aile bakiyesi, harcamalar ve etkinlik kartları var |

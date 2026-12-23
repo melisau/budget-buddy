@@ -34,6 +34,7 @@ const texts: Record<string, readonly [tr: string, de: string]> = {
   "This person is already a member of this family group.": ["Bu kişi zaten aile grubunun üyesi.", "Diese Person ist bereits Mitglied der Familiengruppe."],
   "A maximum of 500 rows can be imported at once.": ["Tek seferde en fazla 500 satır aktarılabilir.", "Es können höchstens 500 Zeilen auf einmal importiert werden."],
   "Column count does not match the header.": ["Sütun sayısı başlıkla uyuşmuyor.", "Die Spaltenzahl passt nicht zur Kopfzeile."],
+  "The description is too long (160 characters at most).": ["Açıklama çok uzun (en fazla 160 karakter).", "Die Beschreibung ist zu lang (höchstens 160 Zeichen)."],
   "Description is required.": ["Açıklama gerekli.", "Eine Beschreibung ist nötig."],
   "Enter a valid non-zero amount.": ["Sıfırdan farklı geçerli bir tutar gir.", "Gib einen gültigen Betrag ungleich null ein."],
   "Enter a valid date (YYYY-MM-DD, DD/MM/YYYY, or DD.MM.YYYY).": ["Geçerli bir tarih gir (YYYY-AA-GG, GG/AA/YYYY ya da GG.AA.YYYY).", "Gib ein gültiges Datum ein (JJJJ-MM-TT, TT/MM/JJJJ oder TT.MM.JJJJ)."],
