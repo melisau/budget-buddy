@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { AccessError, requireAppUser } from "@/lib/auth/authorization";
 import { isTrustedApiWrite } from "@/lib/auth/request-origin";
 import { avatarMaxBytes, isAvatarIcon } from "@/lib/profile/avatar";
-import { readOwnAvatar, saveOwnAvatar } from "@/lib/profile/avatar-server";
+import { availableAvatarIcons, readOwnAvatar, saveOwnAvatar } from "@/lib/profile/avatar-server";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
 function failure(error: unknown) {
@@ -10,7 +10,7 @@ function failure(error: unknown) {
 }
 
 export async function GET() {
-  try { const user = await requireAppUser(); return NextResponse.json((await readOwnAvatar(user.id)).avatar, { headers: { "Cache-Control": "private, no-store" } }); }
+  try { const user = await requireAppUser(); const [{ avatar }, icons] = await Promise.all([readOwnAvatar(user.id), availableAvatarIcons()]); return NextResponse.json({ ...avatar, icons }, { headers: { "Cache-Control": "private, no-store" } }); }
   catch (error) { return failure(error); }
 }
 

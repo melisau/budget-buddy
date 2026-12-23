@@ -1,6 +1,6 @@
 import { publicStorageUrl } from "@/lib/supabase/public-storage-url";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
-import { avatarMaxBytes, isAvatarIcon, ownedAvatarPath, validateAvatarFile, type ProfileAvatarData, type AvatarIcon } from "@/lib/profile/avatar";
+import { avatarIcons, avatarMaxBytes, firstAvatarIcons, isAvatarIcon, ownedAvatarPath, validateAvatarFile, type ProfileAvatarData, type AvatarIcon } from "@/lib/profile/avatar";
 
 const bucket = "budgetbuddy-avatars";
 type Profile = { id: string; avatar_icon?: string | null; avatar_path?: string | null };
@@ -20,6 +20,13 @@ export async function resolveAvatars(profiles: Profile[]): Promise<Map<string, P
     console.error("[avatar] image URLs unavailable");
   }
   return result;
+}
+
+let choices: string[] | null = null;
+/** The icons this database can store: the newer ones need migration 0041. */
+export async function availableAvatarIcons(): Promise<AvatarIcon[]> {
+  choices ??= (await getSupabaseServerClient().rpc("avatar_icon_choices")).data as string[] | null;
+  return choices ? avatarIcons.filter((icon) => choices!.includes(icon)) : firstAvatarIcons;
 }
 
 export async function readOwnAvatar(userId: string) {
